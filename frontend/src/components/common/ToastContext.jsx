@@ -31,7 +31,7 @@ export function ToastProvider({ children }) {
   return (
     <ToastContext.Provider value={value}>
       {children}
-      <div className="pointer-events-none fixed inset-x-4 bottom-[80px] z-[1000] flex flex-col items-center gap-2 sm:left-auto sm:right-5 sm:bottom-5 sm:items-end print:hidden" role="status" aria-live="polite">
+      <div className="pointer-events-none fixed inset-x-4 bottom-[calc(84px+env(safe-area-inset-bottom))] z-[1000] flex flex-col items-center gap-2 sm:left-auto sm:right-5 sm:bottom-5 sm:items-end print:hidden" role="status" aria-live="polite">
         {toasts.map((t) => {
           const Icon = ICONS[t.type];
           return (

@@ -31,7 +31,7 @@ export function Modal({ open, title, onClose, children, footer, size = 'md' }) {
     >
       <div
         className={cn(
-          'flex max-h-[92vh] w-full animate-sheet flex-col rounded-t-[20px] bg-white shadow-pop outline-none sm:animate-pop sm:rounded-[20px]',
+          'flex max-h-[92dvh] w-full animate-sheet flex-col rounded-t-3xl bg-white shadow-pop outline-none sm:animate-pop sm:rounded-3xl',
           SIZES[size],
         )}
         role="dialog"
@@ -40,15 +40,17 @@ export function Modal({ open, title, onClose, children, footer, size = 'md' }) {
         tabIndex={-1}
         ref={panelRef}
       >
-        <div className="flex items-center justify-between gap-3 border-b border-line-3 px-4 pt-4 pb-3">
-          <h2 className="text-base font-extrabold">{title}</h2>
-          <button type="button" className={iconBtn('rounded-[10px]')} onClick={onClose} aria-label="Tutup">
+        {/* pegangan sheet (HP) */}
+        <span className="mx-auto mt-2.5 h-1 w-10 shrink-0 rounded-full bg-line-2 sm:hidden" aria-hidden />
+        <div className="flex items-center justify-between gap-3 border-b border-line-3 px-5 pt-3 pb-3 sm:pt-4">
+          <h2 className="font-display text-lg font-bold">{title}</h2>
+          <button type="button" className={iconBtn()} onClick={onClose} aria-label="Tutup">
             <FiX />
           </button>
         </div>
-        <div className="overflow-y-auto p-4">{children}</div>
+        <div className="overflow-y-auto overscroll-contain px-5 py-4">{children}</div>
         {footer && (
-          <div className="flex flex-wrap items-center gap-2 border-t border-line-3 px-4 pt-3 pb-[calc(12px+env(safe-area-inset-bottom))] sm:justify-end [&>a]:flex-1 [&>button]:flex-1 sm:[&>a]:flex-none sm:[&>button]:min-w-[110px] sm:[&>button]:flex-none">
+          <div className="flex flex-wrap items-center gap-2 border-t border-line-3 px-5 pt-3 pb-[calc(12px+env(safe-area-inset-bottom))] sm:justify-end [&>a]:flex-1 [&>button]:flex-1 sm:[&>a]:flex-none sm:[&>button]:min-w-[110px] sm:[&>button]:flex-none">
             {footer}
           </div>
         )}
@@ -86,7 +88,7 @@ export function ConfirmDialog({ open, title = 'Ya, lanjutkan', message, confirmT
             <Icon />
           </span>
           <h2 className="text-base font-extrabold">{title}</h2>
-          {message && <p className="text-[12.5px] text-muted">{message}</p>}
+          {message && <p className="text-sm text-muted">{message}</p>}
         </div>
         <div className="flex gap-2 px-5 pt-4 pb-5">
           <button type="button" className={btn('soft', 'md', 'flex-1')} onClick={onClose} disabled={busy}>

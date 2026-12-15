@@ -108,7 +108,7 @@ export default function LaporanPenjualan() {
           <div className="mt-3 grid gap-3 lg:grid-cols-2 lg:items-start [&>*]:min-w-0">
             <div className={cardPad}>
               <h3 className="mb-1 text-sm font-extrabold">Per produk</h3>
-              <p className="mb-3 text-[10.5px] text-subtle">Belanja = barang yang dicatat untuk produk ini.</p>
+              <p className="mb-3 text-xs text-subtle">Belanja = barang yang dicatat untuk produk ini.</p>
               <DataTable
                 rowKey="productId"
                 rows={data.topProducts}

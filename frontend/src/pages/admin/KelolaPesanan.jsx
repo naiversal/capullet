@@ -133,7 +133,7 @@ export default function KelolaPesanan() {
               <div className="flex items-start justify-between gap-2">
                 <div>
                   <strong className="text-[13px] font-extrabold">{o.code}</strong>
-                  <small className="block text-[10px] text-subtle">{formatDateTime(o.createdAt)}</small>
+                  <small className="block text-[11.5px] text-subtle">{formatDateTime(o.createdAt)}</small>
                 </div>
                 <StatusBadge status={o.status} />
               </div>
@@ -145,7 +145,7 @@ export default function KelolaPesanan() {
                   <FiShoppingBag aria-hidden /> <span className="truncate">{itemsLabel(o)}</span>
                 </div>
               </div>
-              <div className="flex items-center justify-between text-[10.5px] text-subtle">
+              <div className="flex items-center justify-between text-xs text-subtle">
                 <span>Total · {DELIVERY_METHODS[o.deliveryMethod]}</span>
                 <strong className="text-[13px] font-extrabold text-navy">{formatRupiah(o.total)}</strong>
               </div>

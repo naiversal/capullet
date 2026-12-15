@@ -43,7 +43,7 @@ export default function BarChart({ data = [], valueKey = 'total', label = 'Total
         {ticks.map((t) => (
           <g key={t}>
             <line x1={pad.left} x2={width - pad.right} y1={y(t)} y2={y(t)} className="stroke-line-3" />
-            <text x={pad.left - 8} y={y(t)} dy="0.32em" textAnchor="end" className="fill-subtle text-[9.5px]">
+            <text x={pad.left - 8} y={y(t)} dy="0.32em" textAnchor="end" className="fill-subtle text-[11px]">
               {formatRupiahShort(t)}
             </text>
           </g>
@@ -61,12 +61,12 @@ export default function BarChart({ data = [], valueKey = 'total', label = 'Total
                 compact && <rect x={x} y={baseY - 3} width={barW} height={3} rx={1.5} className="fill-line-3" />
               )}
               {compact && (
-                <text x={x + barW / 2} y={baseY - h - 5} textAnchor="middle" className="fill-navy text-[9.5px] font-bold">
+                <text x={x + barW / 2} y={baseY - h - 5} textAnchor="middle" className="fill-navy text-[11px] font-bold">
                   {Math.round(v / 1000)}
                 </text>
               )}
               {(compact || i % labelEvery === 0) && (
-                <text x={x + barW / 2} y={height - 6} textAnchor="middle" className="fill-subtle text-[9.5px]">
+                <text x={x + barW / 2} y={height - 6} textAnchor="middle" className="fill-subtle text-[11px]">
                   {shortDate(d.date)}
                 </text>
               )}
@@ -87,7 +87,7 @@ export default function BarChart({ data = [], valueKey = 'total', label = 'Total
       </svg>
       {activeDatum && (
         <div
-          className="pointer-events-none absolute flex -translate-x-1/2 -translate-y-full flex-col gap-px rounded-[10px] bg-navy px-2.5 py-[7px] text-[10.5px] whitespace-nowrap text-white shadow-soft"
+          className="pointer-events-none absolute flex -translate-x-1/2 -translate-y-full flex-col gap-px rounded-[10px] bg-navy px-2.5 py-[7px] text-xs whitespace-nowrap text-white shadow-soft"
           style={{ left: Math.min(Math.max(tooltipLeft, 80), width - 80), top: Math.max(0, y(activeDatum[valueKey]) - 14) }}
         >
           <strong>{longDate(activeDatum.date)}</strong>

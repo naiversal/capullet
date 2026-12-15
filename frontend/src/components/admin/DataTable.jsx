@@ -38,7 +38,7 @@ export default function DataTable({ columns, rows, loading, error, onRetry, rowK
                   data-label={c.label}
                   className={cn(
                     'flex items-center justify-between gap-4 border-b border-dashed border-line-3 py-2 text-right last:border-b-0',
-                    'before:shrink-0 before:text-left before:text-[10.5px] before:font-semibold before:text-subtle before:content-[attr(data-label)]',
+                    'before:shrink-0 before:text-left before:text-xs before:font-semibold before:text-subtle before:content-[attr(data-label)]',
                     'lg:table-cell lg:border-solid lg:px-3 lg:py-[11px] lg:align-middle lg:before:content-none lg:last:border-b',
                     c.align === 'right' || c.actions ? 'lg:text-right lg:whitespace-nowrap' : 'lg:text-left',
                     c.actions && 'lg:w-px',
@@ -60,6 +60,6 @@ export default function DataTable({ columns, rows, loading, error, onRetry, rowK
 export const CellStack = ({ title, sub }) => (
   <div className="flex flex-col items-end gap-px lg:items-start">
     <strong>{title}</strong>
-    {sub && <small className="text-[10.5px] text-subtle">{sub}</small>}
+    {sub && <small className="text-xs text-subtle">{sub}</small>}
   </div>
 );

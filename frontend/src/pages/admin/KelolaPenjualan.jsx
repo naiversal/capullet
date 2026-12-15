@@ -112,7 +112,7 @@ export default function KelolaPenjualan() {
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
                   <strong className="text-[13px] font-extrabold">Penjualan #{s.id}</strong>
-                  <small className="flex items-center gap-1 text-[10px] text-subtle">
+                  <small className="flex items-center gap-1 text-[11.5px] text-subtle">
                     <FiCalendar aria-hidden /> {formatDate(s.date)}
                   </small>
                 </div>
@@ -126,7 +126,7 @@ export default function KelolaPenjualan() {
                   <FiFileText aria-hidden className="shrink-0" /> <span className="truncate">{s.note}</span>
                 </div>
               )}
-              <div className="flex items-center justify-between text-[10.5px] text-subtle">
+              <div className="flex items-center justify-between text-xs text-subtle">
                 <span>Total</span>
                 <strong className="text-[13px] font-extrabold text-navy">{formatRupiah(s.total)}</strong>
               </div>
@@ -277,7 +277,7 @@ function SaleForm({ sale, onClose, onSaved }) {
         </div>
         <Field label="Terjual" error={errors.items}>
           <div className="flex flex-col gap-2.5">
-            <div className="hidden grid-cols-[1fr_70px_120px_36px] gap-2 text-[10px] font-semibold text-subtle sm:grid">
+            <div className="hidden grid-cols-[1fr_70px_120px_36px] gap-2 text-[11.5px] font-semibold text-subtle sm:grid">
               <span>Produk</span>
               <span className="text-center">Jumlah</span>
               <span>Harga satuan</span>

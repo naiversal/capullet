@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { FiArrowRight, FiChevronRight, FiCheck, FiAward, FiHeart } from 'react-icons/fi';
+import { FiArrowRight, FiChevronRight, FiCheck, FiAward, FiHeart, FiMessageCircle } from 'react-icons/fi';
 import { productApi, categoryApi, activityApi, reviewApi } from '../../services';
 import { useFetch } from '../../utils/useFetch';
 import ProductCard from '../../components/customer/ProductCard';
@@ -11,10 +11,12 @@ import EventCard from '../../components/customer/EventCard';
 import { Loader, ErrorState } from '../../components/common/Feedback';
 import { formatRupiah } from '../../utils/format';
 import { STORE, assetUrl } from '../../utils/config';
+import { useContent } from '../../services/contentService';
+import { waLink } from '../../utils/formatLinkWhatsApp';
 import heroImg from '../../assets/hero-image.jpg';
 import aboutImg from '../../assets/about-home.jpg';
 import { Container, CtaCard, Faq, Section, SectionHead, ctaBtn } from '../../components/customer/PublicUI';
-import { btn, card, cn, eyebrow, hScroll, linkChev, tag } from '../../utils/ui';
+import { btn, cn, eyebrow, hScroll, linkChev, priceText, tag } from '../../utils/ui';
 
 const BADGES = [
   { icon: FiCheck, label: '100% Halal' },
@@ -28,81 +30,88 @@ export default function HomePage() {
   const categories = useFetch(() => categoryApi.list());
   const activities = useFetch(() => activityApi.list());
   const testimonials = useFetch(() => reviewApi.latest(8));
+  const content = useContent();
   const [reviewOpen, setReviewOpen] = useState(false);
   const newProduct = newest.data?.[0];
 
   return (
     <Container>
-      <div className="lg:mt-6 lg:grid lg:grid-cols-[1.5fr_1fr] lg:items-stretch lg:gap-5">
-        {/* Hero */}
-        <section className="relative mt-3 flex h-[228px] flex-col justify-end gap-1.5 overflow-hidden rounded-[18px] p-[18px] text-white lg:mt-0 lg:h-full lg:min-h-[380px] lg:gap-2.5 lg:rounded-3xl lg:p-10">
-          <img className="absolute inset-0 size-full object-cover" src={heroImg} alt="" />
-          <div className="absolute inset-0 bg-linear-to-r from-black/72 to-black/5" />
-          <p className="relative text-[9.5px] font-bold tracking-[1.4px] text-sky lg:text-xs">Capullet Pangan Lumintu</p>
-          <h1 className="relative text-[28px] leading-[30px] font-extrabold tracking-[-0.5px] text-white lg:text-[54px] lg:leading-[56px]">
-            A TASTE TO
+      {/* Hero – foto produk penuh dengan tagline merek */}
+      <div className="lg:mt-6 lg:grid lg:grid-cols-[1.55fr_1fr] lg:gap-6">
+        <section className="relative -mx-4 flex min-h-[420px] flex-col justify-end overflow-hidden px-5 pt-24 pb-6 text-white sm:mx-0 sm:mt-4 sm:rounded-3xl lg:mt-0 lg:min-h-[520px] lg:p-12">
+          <img className="absolute inset-0 size-full object-cover" src={heroImg} alt="" fetchPriority="high" />
+          <div className="absolute inset-0 bg-linear-to-t from-navy-2/95 via-navy-2/55 to-navy-2/0" />
+          <p className="relative text-sm font-medium text-sky">Capullet Pangan Lumintu</p>
+          <h1 className="relative mt-2 font-display text-[44px] leading-[0.98] font-extrabold tracking-[-0.02em] text-white lg:text-[76px]">
+            A Taste
             <br />
-            REMEMBER.
+            To Remember.
           </h1>
-          <Link to="/produk" className={btn('primary', 'md', 'relative mt-1.5 h-9 self-start rounded-[18px] text-xs lg:h-11 lg:rounded-[22px] lg:px-[22px] lg:text-sm')}>
-            Lihat menu <FiArrowRight />
-          </Link>
+          <p className="relative mt-3 max-w-[360px] text-[15px] leading-relaxed text-white/85 lg:text-lg">Keripik dan frozen food yang renyah, lezat, dan selalu segar.</p>
+          <div className="relative mt-5 flex gap-2.5">
+            <Link to="/produk" className={btn('primary', 'lg', 'min-w-0 flex-1 px-4 sm:flex-none sm:px-6')}>
+              Lihat menu <FiArrowRight />
+            </Link>
+            <a
+              href={waLink(`Halo ${STORE.name}, saya mau pesan.`, content.whatsapp)}
+              target="_blank"
+              rel="noreferrer"
+              className={btn('glass', 'lg', 'min-w-0 flex-1 px-4 backdrop-blur-sm sm:flex-none sm:px-6')}
+            >
+              <FiMessageCircle /> Chat kami
+            </a>
+          </div>
         </section>
 
-        <div className="lg:flex lg:flex-col lg:gap-4">
-          {/* Value badges */}
-          <div className="flex gap-2 pt-3 lg:pt-0">
+        {/* Nilai produk + tentang singkat */}
+        <div className="flex flex-col gap-5 pt-5 lg:pt-0">
+          <ul className="flex flex-wrap justify-between gap-x-3 gap-y-2 rounded-2xl border border-line bg-white px-4 py-3.5 lg:justify-around">
             {BADGES.map(({ icon: Icon, label }) => (
-              <span
-                key={label}
-                className="flex h-[34px] flex-1 items-center justify-center gap-[5px] rounded-[10px] border border-line bg-white text-[10.5px] font-bold whitespace-nowrap lg:h-11 lg:text-[12.5px]"
-              >
-                <Icon aria-hidden className="text-[13px] text-link" /> {label}
-              </span>
+              <li key={label} className="flex items-center gap-1.5 text-[13px] font-semibold whitespace-nowrap lg:gap-2 lg:text-sm">
+                <span className="grid size-7 shrink-0 place-items-center rounded-full bg-sky-soft text-sm text-link">
+                  <Icon aria-hidden />
+                </span>
+                {label}
+              </li>
             ))}
-          </div>
+          </ul>
 
-          {/* Sekilas tentang kami */}
-          <div className="pt-4 lg:flex lg:flex-1 lg:pt-0">
-            <div className={cn(card, 'flex gap-3 p-2.5 lg:flex-1 lg:p-3.5')}>
-              <img src={aboutImg} alt="Produk minuman Capullet" className="h-28 w-[100px] shrink-0 rounded-[10px] object-cover lg:h-auto lg:min-h-[140px] lg:w-[130px]" />
-              <div className="flex min-w-0 flex-col gap-1">
-                <p className={eyebrow}>Tentang Capullet</p>
-                <h3 className="text-sm leading-[17.5px] font-extrabold lg:text-lg lg:leading-[22px]">Cita rasa otentik, dibuat dengan hati.</h3>
-                <p className="text-[10.5px] leading-[14.5px] text-muted lg:text-[13px] lg:leading-[19px]">
-                  Keripik dan frozen food yang renyah, lezat, dan selalu segar.
-                </p>
-                <Link to="/tentang" className="inline-flex items-center gap-[3px] pt-0.5 text-[11px] font-bold text-link lg:text-[13px]">
-                  Kenali kami <FiArrowRight />
-                </Link>
-              </div>
+          <Link to="/tentang" className="group hidden overflow-hidden rounded-3xl bg-white lg:flex lg:flex-1 lg:flex-col">
+            <img src={aboutImg} alt="Produk minuman Capullet" className="h-48 w-full object-cover" />
+            <div className="flex flex-1 flex-col gap-2 p-6">
+              <p className={eyebrow}>Tentang Capullet</p>
+              <h3 className="font-display text-2xl leading-tight font-bold">Cita rasa otentik, dibuat dengan hati.</h3>
+              <p className="text-[15px] leading-relaxed text-muted">Keripik dan frozen food yang renyah, lezat, dan selalu segar.</p>
+              <span className={cn(linkChev, 'mt-auto')}>
+                Kenali kami <FiArrowRight />
+              </span>
             </div>
-          </div>
+          </Link>
         </div>
       </div>
 
-      {/* Menu baru */}
-      {newProduct && (
-        <Section>
-          <SectionHead title="Menu baru!" />
-          <div className="flex items-center gap-3 rounded-2xl bg-linear-to-r from-sky to-sky-2 py-2.5 pr-3 pl-2.5 lg:gap-6 lg:py-3.5 lg:pr-6 lg:pl-3.5">
-            <Link to={`/produk/${newProduct.id}`} className="size-28 shrink-0 overflow-hidden rounded-xl lg:size-40">
-              <ProductImage product={newProduct} />
+      {/* Kategori */}
+      <Section className="pt-8">
+        <SectionHead title="Katalog" subtitle="Semua camilan di satu tempat" to="/produk" linkLabel="Lihat semua" />
+        <div className="grid grid-cols-3 gap-3 lg:gap-6">
+          {(categories.data || []).map((c) => (
+            <Link key={c.id} to={`/produk?kategori=${c.id}`} className="group relative aspect-[3/4] overflow-hidden rounded-2xl bg-sky-soft sm:aspect-[4/3]">
+              {c.image ? (
+                <img src={assetUrl(c.image)} alt="" className="absolute inset-0 size-full object-cover transition duration-300 group-hover:scale-105" />
+              ) : (
+                <span className="absolute inset-0 grid place-items-center font-display text-5xl font-bold text-sky">{c.name.charAt(0)}</span>
+              )}
+              <span className="absolute inset-0 bg-linear-to-t from-navy-2/85 via-navy-2/10 to-transparent" />
+              <span className="absolute inset-x-0 bottom-0 flex flex-col p-3 text-white lg:p-5">
+                <strong className="font-display text-base leading-tight font-bold lg:text-2xl">{c.name}</strong>
+                <span className="text-xs text-white/80 lg:text-sm">{c.productCount} menu</span>
+              </span>
             </Link>
-            <div className="flex min-w-0 flex-1 flex-col gap-1">
-              <span className={cn(tag, 'self-start px-2 font-extrabold')}>Baru</span>
-              <h3 className="text-[15px] leading-[18px] font-extrabold lg:text-2xl lg:leading-7">{newProduct.name}</h3>
-              <p className="text-[10.5px] leading-[14px] lg:max-w-[520px] lg:text-sm lg:leading-5">{newProduct.description}</p>
-              <div className="flex items-center justify-between pt-1 lg:justify-start lg:gap-6">
-                <strong className="text-[15px] font-extrabold lg:text-[22px]">{formatRupiah(newProduct.price)}</strong>
-                <AddToCart product={newProduct} variant="button" label="Tambah" />
-              </div>
-            </div>
-          </div>
-        </Section>
-      )}
+          ))}
+        </div>
+      </Section>
 
-      {/* Produk terlaris */}
+      {/* Produk terlaris – geser di HP, grid di desktop */}
       <Section>
         <SectionHead title="Terlaris" subtitle="Selalu habis duluan!" to="/produk" linkLabel="Lihat semua" />
         {bestSellers.loading ? (
@@ -110,36 +119,48 @@ export default function HomePage() {
         ) : bestSellers.error ? (
           <ErrorState error={bestSellers.error} onRetry={bestSellers.reload} />
         ) : (
-          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3.5 lg:grid-cols-4 lg:gap-5">
-            {bestSellers.data.slice(0, 4).map((p, i) => (
-              <div key={p.id} className={i >= 2 ? 'hidden lg:block' : ''}>
-                <ProductCard product={p} showDescription={false} />
-              </div>
+          <div className={cn(hScroll, 'lg:grid lg:grid-cols-4 lg:overflow-visible')}>
+            {bestSellers.data.slice(0, 6).map((p, i) => (
+              <ProductCard key={p.id} product={p} className={cn('w-[44vw] max-w-[220px] lg:w-auto lg:max-w-none', i >= 4 && 'lg:hidden')} />
             ))}
           </div>
         )}
       </Section>
 
-      {/* Katalog kami (kategori) */}
-      <Section>
-        <SectionHead title="Katalog" subtitle="Semua camilan di satu tempat" to="/produk" linkLabel="Lihat semua" />
-        <div className="grid grid-cols-3 gap-2.5 lg:gap-5">
-          {(categories.data || []).map((c) => (
-            <Link
-              key={c.id}
-              to={`/produk?kategori=${c.id}`}
-              className={cn(card, 'flex flex-col items-center gap-0.5 px-1.5 pt-1.5 pb-2 hover:border-sky lg:px-2.5 lg:pt-2.5 lg:pb-3.5')}
-            >
-              {c.image ? (
-                <img src={assetUrl(c.image)} alt={c.name} className="mb-1 h-[72px] w-full rounded-[9px] object-cover lg:h-[150px] lg:rounded-xl" />
-              ) : (
-                <span className="mb-1 grid h-[72px] w-full place-items-center rounded-[9px] bg-sky-soft text-2xl font-extrabold text-sky lg:h-[150px] lg:text-4xl">{c.name.charAt(0)}</span>
-              )}
-              <strong className="text-xs lg:text-base">{c.name}</strong>
-              <span className="text-[10px] text-muted lg:text-[12.5px]">{c.productCount} menu</span>
+      {/* Menu baru */}
+      {newProduct && (
+        <Section>
+          <SectionHead title="Menu baru!" />
+          <div className="relative overflow-hidden rounded-3xl bg-linear-to-br from-sky to-sky-2 sm:flex sm:items-stretch">
+            <Link to={`/produk/${newProduct.id}`} className="block aspect-[16/10] overflow-hidden sm:aspect-auto sm:w-[44%] sm:shrink-0 lg:w-[38%]">
+              <ProductImage product={newProduct} />
             </Link>
-          ))}
-        </div>
+            <div className="flex flex-1 flex-col gap-2 p-5 lg:justify-center lg:p-10">
+              <span className={cn(tag, 'self-start')}>Baru</span>
+              <h3 className="font-display text-2xl leading-tight font-bold lg:text-[34px]">{newProduct.name}</h3>
+              <p className="text-[15px] leading-relaxed text-navy/80 lg:max-w-[460px] lg:text-base">{newProduct.description}</p>
+              <div className="mt-2 flex items-center justify-between gap-3 lg:justify-start lg:gap-6">
+                <strong className={cn(priceText, 'text-2xl lg:text-[28px]')}>{formatRupiah(newProduct.price)}</strong>
+                <AddToCart product={newProduct} variant="button" label="Tambah" />
+              </div>
+            </div>
+          </div>
+        </Section>
+      )}
+
+      {/* Tentang singkat (HP & tablet) */}
+      <Section className="lg:hidden">
+        <Link to="/tentang" className="flex items-center gap-4 rounded-3xl bg-white p-3 pr-4">
+          <img src={aboutImg} alt="Produk minuman Capullet" className="size-28 shrink-0 rounded-2xl object-cover" />
+          <div className="flex min-w-0 flex-col gap-1">
+            <p className={eyebrow}>Tentang Capullet</p>
+            <h3 className="font-display text-lg leading-tight font-bold">Cita rasa otentik, dibuat dengan hati.</h3>
+            <p className="text-sm leading-snug text-muted">Keripik dan frozen food yang renyah, lezat, dan selalu segar.</p>
+            <span className="mt-0.5 inline-flex items-center gap-1 text-sm font-semibold text-link">
+              Kenali kami <FiArrowRight />
+            </span>
+          </div>
+        </Link>
       </Section>
 
       {/* Kegiatan */}
@@ -165,32 +186,32 @@ export default function HomePage() {
         />
         <div className={hScroll}>
           {(testimonials.data || []).map((r) => (
-            <article key={r.id} className={cn(card, 'flex min-h-[150px] w-60 flex-col gap-2 p-3 lg:min-h-[180px] lg:w-[300px] lg:p-4')}>
-              <p className="text-xs tracking-[1px] text-star" aria-label={`${r.rating} bintang`}>
+            <figure key={r.id} className="flex w-[78vw] max-w-[300px] flex-col gap-3 rounded-2xl border border-line bg-white p-5 lg:w-[340px] lg:max-w-none">
+              <p className="text-base tracking-[2px] text-star" aria-label={`${r.rating} bintang`}>
                 {'★'.repeat(r.rating)}
               </p>
-              <p className="flex-1 text-[11.5px] leading-[16.5px] text-body lg:text-[13.5px] lg:leading-5">“{r.comment}”</p>
-              <div className="flex items-center gap-2 text-[11.5px] font-bold">
-                <span className="grid size-7 shrink-0 place-items-center rounded-full bg-sky-soft text-xs text-link">{r.name.charAt(0).toUpperCase()}</span>
-                <div>
-                  {r.name}
-                  <small className="block text-[10px] font-medium text-subtle">{r.profile || 'Pembeli Capullet'}</small>
-                </div>
-              </div>
-            </article>
+              <blockquote className="flex-1 text-[15px] leading-relaxed text-body">“{r.comment}”</blockquote>
+              <figcaption className="flex items-center gap-2.5 border-t border-line-3 pt-3 text-sm font-semibold">
+                <span className="grid size-9 shrink-0 place-items-center rounded-full bg-sky text-sm text-navy">{r.name.charAt(0).toUpperCase()}</span>
+                <span className="min-w-0">
+                  <span className="block truncate">{r.name}</span>
+                  <small className="block truncate text-xs font-normal text-subtle">{r.profile || 'Pembeli Capullet'}</small>
+                </span>
+              </figcaption>
+            </figure>
           ))}
         </div>
       </Section>
 
-      <div className="lg:grid lg:grid-cols-2 lg:items-start lg:gap-6">
+      <div className="lg:grid lg:grid-cols-[1.2fr_1fr] lg:items-start lg:gap-8">
         {/* FAQ */}
         <Section>
           <SectionHead title="FAQ" subtitle="Sering ditanyakan" />
           <Faq />
         </Section>
 
-        <Section className="hidden lg:block">
-          <CtaCard title="Siap pesan?" text={`Pilih camilan, lalu kirim pesanan lewat WhatsApp.`} stack>
+        <Section>
+          <CtaCard title="Siap pesan?" text="Pilih camilan, lalu kirim pesanan lewat WhatsApp." stack>
             <Link to="/produk" className={ctaBtn('primary')}>
               Lihat katalog
             </Link>

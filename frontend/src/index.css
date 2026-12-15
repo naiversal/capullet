@@ -1,11 +1,31 @@
 @import 'tailwindcss';
 
 /*
+ * Font disimpan di proyek (tanpa Google Fonts) agar cepat & tetap tampil saat offline.
+ * DM Sans  – teks antarmuka & isi (mudah dibaca di layar HP)
+ * Bitter   – judul & harga (slab serif hangat seperti label kemasan makanan rumahan)
+ * Lisensi: SIL Open Font License (lihat src/assets/fonts/OFL-*.txt)
+ */
+@font-face {
+  font-family: 'DM Sans';
+  src: url('./assets/fonts/dm-sans.woff') format('woff');
+  font-weight: 300 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Bitter';
+  src: url('./assets/fonts/bitter.woff') format('woff');
+  font-weight: 400 800;
+  font-display: swap;
+}
+
+/*
  * Design token Capullet – diambil dari Figma "asah".
  * Tailwind v4 membaca token ini sebagai class, mis. bg-navy, text-link, border-line, rounded-card.
  */
 @theme {
-  --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-sans: 'DM Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-display: 'Bitter', Georgia, 'Times New Roman', serif;
 
   --color-navy: #36454f;
   --color-navy-2: #2b3840;
@@ -41,7 +61,7 @@
   --color-wa-dark: #1eb257;
   --color-star: #f5b301;
 
-  --radius-card: 14px;
+  --radius-card: 16px;
 
   /* breakpoint mengikuti desain: 393px mobile, tablet >= 600px, desktop >= 992px */
   --breakpoint-sm: 600px;
@@ -49,6 +69,7 @@
   --breakpoint-xl: 1200px;
 
   --shadow-soft: 0 8px 24px rgb(54 69 79 / 0.08);
+  --shadow-bar: 0 -6px 24px rgb(54 69 79 / 0.1);
   --shadow-pop: 0 20px 50px rgb(54 69 79 / 0.22);
 
   --animate-fade: fade-in 0.15s ease;
@@ -87,7 +108,25 @@
     scroll-behavior: smooth;
   }
   body {
-    @apply bg-bg font-sans text-[13px] leading-[1.45] text-navy antialiased lg:text-sm;
+    @apply bg-bg font-sans text-[15px] leading-normal text-navy antialiased;
+    -webkit-tap-highlight-color: transparent;
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
   }
   /* panah dropdown seragam untuk semua <select> */
   select {

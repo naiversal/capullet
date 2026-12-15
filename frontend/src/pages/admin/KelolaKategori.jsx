@@ -69,12 +69,12 @@ export default function KelolaKategori() {
                 <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <h3 className="text-[13px] font-bold">{c.name}</h3>
-                    <span className="inline-flex items-center gap-1 rounded-full bg-line-3 px-2 py-0.5 text-[9.5px] font-bold whitespace-nowrap">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-line-3 px-2 py-0.5 text-[11px] font-bold whitespace-nowrap">
                       <FiBox /> {c.productCount} produk
                     </span>
                   </div>
-                  <p className="text-[10.5px] text-muted">{c.description || '–'}</p>
-                  <p className="mt-1 flex flex-wrap items-center gap-2 text-[10.5px]">
+                  <p className="text-xs text-muted">{c.description || '–'}</p>
+                  <p className="mt-1 flex flex-wrap items-center gap-2 text-xs">
                     <span>
                       <span className="text-subtle">Slug:</span> <strong>{c.slug}</strong>
                     </span>

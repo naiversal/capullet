@@ -42,10 +42,10 @@ export default function SidebarAdmin({ open, onClose, pending = 0, user, onLogou
           <span className={avatar}>{initial}</span>
           <div className="min-w-0">
             <strong className="block text-[13px]">{user?.name}</strong>
-            <small className="block truncate text-[10.5px] text-muted">{user?.email}</small>
+            <small className="block truncate text-xs text-muted">{user?.email}</small>
           </div>
         </div>
-        <p className="-mb-1 text-[9.5px] font-bold tracking-[0.8px] text-subtle">Menu</p>
+        <p className="-mb-1 text-[11px] font-bold tracking-[0.8px] text-subtle">Menu</p>
         <nav className="-mx-1 flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-1">
           {ADMIN_MENU.map(({ to, label, icon: Icon, end, badge }) => (
             <NavLink
@@ -58,7 +58,7 @@ export default function SidebarAdmin({ open, onClose, pending = 0, user, onLogou
             >
               <Icon aria-hidden className="shrink-0 text-[17px]" />
               <span>{label}</span>
-              {badge === 'pending' && pending > 0 && <span className="ml-auto rounded-full bg-amber px-[7px] py-px text-[10px] font-bold text-white">{pending}</span>}
+              {badge === 'pending' && pending > 0 && <span className="ml-auto rounded-full bg-amber px-[7px] py-px text-[11.5px] font-bold text-white">{pending}</span>}
             </NavLink>
           ))}
         </nav>

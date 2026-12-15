@@ -34,30 +34,33 @@ export default function Kontak() {
     <Page>
       <PageHead title="Kontak" subtitle="Tanya atau pesan, kami siap bantu." />
 
-      <div className="lg:grid lg:grid-cols-2 lg:items-start lg:gap-6">
+      <div className="lg:grid lg:grid-cols-2 lg:items-start lg:gap-8">
         <div>
-          <div className="grid grid-cols-3 gap-2">
+          {/* Kanal kontak – satu baris per kanal agar mudah disentuh */}
+          <ul className={cn(card, 'divide-y divide-line-3 overflow-hidden rounded-3xl')}>
             {contacts.map((c) => (
-              <div key={c.title} className={cn(card, 'flex min-w-0 flex-col items-center gap-0.5 px-1.5 pt-3 pb-2 text-center lg:px-3 lg:pt-5 lg:pb-3.5')}>
-                <span className={cn('mb-1.5 grid size-10 place-items-center rounded-full text-lg', TONES[c.tone])}>
-                  <c.icon />
-                </span>
-                <strong className="text-[12.5px] lg:text-[15px]">{c.title}</strong>
-                <small className="text-[9.5px] break-all text-muted lg:text-xs">{c.value}</small>
-                <a href={c.href} target="_blank" rel="noreferrer" className={btn('soft', 'sm', cn('mt-2 h-7 w-full rounded-[14px] text-[11px] lg:h-[34px] lg:text-[12.5px]', TONES[c.tone]))}>
-                  {c.action}
+              <li key={c.title}>
+                <a href={c.href} target="_blank" rel="noreferrer" className="flex min-h-[72px] items-center gap-3.5 px-4 py-3 transition hover:bg-bg">
+                  <span className={cn('grid size-12 shrink-0 place-items-center rounded-full text-[22px]', TONES[c.tone])}>
+                    <c.icon />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <strong className="block text-[15px] font-semibold">{c.title}</strong>
+                    <span className="block truncate text-sm text-muted">{c.value}</span>
+                  </span>
+                  <span className={cn('inline-flex h-9 shrink-0 items-center rounded-full px-4 text-[13px] font-semibold', TONES[c.tone])}>{c.action}</span>
                 </a>
-              </div>
+              </li>
             ))}
-          </div>
+          </ul>
 
-          <Section>
-            <div className={cn(card, 'p-3')}>
+          <Section className="pt-6 lg:pt-8">
+            <div className={cn(card, 'rounded-3xl p-4 lg:p-5')}>
               <CardTitle icon={FiClock} title="Jam buka" action={<Badge tone={open ? 'success' : 'danger'} dot={false}>{open ? 'Buka' : 'Tutup'}</Badge>} />
               {content.hours.map((h) => (
-                <div key={h.day} className="flex justify-between border-t border-line-3 py-2.5 text-xs">
+                <div key={h.day} className="flex justify-between border-t border-line-3 py-3 text-[15px]">
                   <span className="text-muted">{h.day}</span>
-                  <strong className={cn('font-extrabold', !h.open && 'text-danger')}>{h.time}</strong>
+                  <strong className={cn('font-semibold tabular-nums', !h.open && 'text-danger')}>{h.time}</strong>
                 </div>
               ))}
             </div>
@@ -66,8 +69,8 @@ export default function Kontak() {
 
         <Section className="lg:pt-0">
           <SectionHead title="Lokasi" />
-          <div className={cn(card, 'overflow-hidden')}>
-            <div className="relative h-40 overflow-hidden bg-[#e2efe5] lg:h-[260px]">
+          <div className={cn(card, 'overflow-hidden rounded-3xl')}>
+            <div className="relative h-56 overflow-hidden bg-[#e2efe5] lg:h-[300px]">
               <iframe
                 title="Peta lokasi Capullet"
                 loading="lazy"
@@ -75,19 +78,19 @@ export default function Kontak() {
                 src={`https://www.google.com/maps?q=${encodeURIComponent(content.address)}&output=embed`}
                 className="size-full border-0"
               />
-              <a href={content.maps_url} target="_blank" rel="noreferrer" className={btn('outline', 'sm', 'absolute right-2.5 bottom-2.5 h-7 rounded-[14px] border-0 text-[11px] shadow-soft')}>
-                <FiNavigation /> Buka di Maps
-              </a>
             </div>
-            <div className="flex flex-col gap-1.5 p-3">
-              <strong className="text-[13px]">{content.maps_name}</strong>
-              <div className="flex items-center gap-1 text-[11px] font-bold">
+            <div className="flex flex-col gap-2 p-4 lg:p-5">
+              <strong className="text-base font-semibold">{content.maps_name}</strong>
+              <div className="flex items-center gap-1.5 text-sm font-semibold">
                 5,0 <span className="tracking-[1px] text-star">★★★★★</span>
               </div>
-              <div className="flex items-start gap-2 text-[11px] text-muted">
-                <FiMapPin aria-hidden className="mt-px shrink-0 text-link" />
+              <div className="flex items-start gap-2 text-sm leading-relaxed text-muted">
+                <FiMapPin aria-hidden className="mt-1 shrink-0 text-link" />
                 <span>{content.address}</span>
               </div>
+              <a href={content.maps_url} target="_blank" rel="noreferrer" className={btn('dark', 'md', 'mt-2 w-full sm:w-auto sm:self-start')}>
+                <FiNavigation /> Buka di Maps
+              </a>
             </div>
           </div>
         </Section>

@@ -3,7 +3,7 @@ import { FiChevronRight, FiArrowLeft } from 'react-icons/fi';
 
 /** Breadcrumb "Admin > ..." */
 export const Breadcrumb = ({ items, root = { label: 'Admin', to: '/admin' } }) => (
-  <nav className="mb-1 flex flex-wrap items-center gap-1 text-[11px] text-subtle" aria-label="Jejak halaman">
+  <nav className="mb-1 flex flex-wrap items-center gap-1 text-xs text-subtle" aria-label="Jejak halaman">
     {[root, ...items].map((c, i, all) => (
       <span key={c.label} className="contents">
         {i > 0 && <FiChevronRight aria-hidden />}
@@ -21,17 +21,17 @@ export const Breadcrumb = ({ items, root = { label: 'Admin', to: '/admin' } }) =
 
 /** Header halaman admin: breadcrumb, judul, subjudul, tombol aksi. */
 export const PageHeader = ({ title, subtitle, actions, crumbs, back }) => (
-  <div className="mb-3.5 flex items-end justify-between gap-3">
+  <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
     <div className="flex min-w-0 items-start gap-2.5">
       {back && (
-        <Link to={back} className="grid size-9 shrink-0 place-items-center rounded-[10px] border border-line bg-white text-[17px] text-navy" aria-label="Kembali">
+        <Link to={back} className="grid size-10 shrink-0 place-items-center rounded-full border border-line bg-white text-lg text-navy" aria-label="Kembali">
           <FiArrowLeft />
         </Link>
       )}
       <div>
         {crumbs && <Breadcrumb items={crumbs} />}
-        <h1 className="text-xl font-extrabold tracking-[-0.3px] lg:text-[26px]">{title}</h1>
-        {subtitle && <p className="text-[11.5px] text-muted lg:text-[13px]">{subtitle}</p>}
+        <h1 className="font-display text-2xl leading-tight font-bold lg:text-[30px]">{title}</h1>
+        {subtitle && <p className="mt-0.5 text-[13px] text-muted lg:text-sm">{subtitle}</p>}
       </div>
     </div>
     {actions && <div className="flex shrink-0 gap-2 print:hidden">{actions}</div>}

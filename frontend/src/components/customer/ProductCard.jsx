@@ -2,23 +2,26 @@ import { Link } from 'react-router-dom';
 import ProductImage from './ProductImage';
 import AddToCart from './AddToCart';
 import { formatRupiah } from '../../utils/format';
-import { cn, eyebrow, tag } from '../../utils/ui';
+import { cn, priceText, tag } from '../../utils/ui';
 
-/** Card/Product (Figma): foto, tag Terlaris, kategori, nama, deskripsi, harga, tombol +. */
-export default function ProductCard({ product, showDescription = true }) {
+/** Kartu produk: foto, label Terlaris/Habis, kategori, nama, harga, tombol +. */
+export default function ProductCard({ product, showDescription = false, className = '' }) {
   const soldOut = product.stock < 1;
   return (
-    <Link to={`/produk/${product.id}`} className="flex h-full flex-col overflow-hidden rounded-card border border-line bg-white transition hover:shadow-soft">
-      <div className={cn('relative h-[118px] bg-sky-soft lg:h-[190px]', soldOut && 'opacity-50')}>
-        <ProductImage product={product} />
-        {(soldOut || product.isBestSeller) && <span className={cn(tag, 'absolute top-2 left-2')}>{soldOut ? 'Habis' : 'Terlaris'}</span>}
+    <Link
+      to={`/produk/${product.id}`}
+      className={cn('group flex flex-col overflow-hidden rounded-2xl border border-line bg-white transition hover:border-sky-2 hover:shadow-soft', className)}
+    >
+      <div className={cn('relative aspect-square overflow-hidden bg-sky-soft lg:aspect-[5/4]', soldOut && 'opacity-55')}>
+        <ProductImage product={product} className="transition duration-300 group-hover:scale-[1.03]" />
+        {(soldOut || product.isBestSeller) && <span className={cn(tag, 'absolute top-2.5 left-2.5', soldOut && 'bg-danger')}>{soldOut ? 'Habis' : 'Terlaris'}</span>}
       </div>
-      <div className="flex flex-1 flex-col gap-0.5 px-2.5 pt-2 pb-2.5 lg:gap-1 lg:px-3.5 lg:pt-3 lg:pb-3.5">
-        <p className={eyebrow}>{product.categoryName}</p>
-        <h3 className="text-[13px] leading-[17px] font-bold lg:text-[15px] lg:leading-5">{product.name}</h3>
-        {showDescription && <p className="truncate text-[10.5px] leading-[14px] text-muted lg:text-[12.5px] lg:leading-[18px]">{product.description}</p>}
-        <div className="mt-auto flex items-center justify-between pt-1.5">
-          <span className="text-[13px] font-extrabold lg:text-base">{formatRupiah(product.price)}</span>
+      <div className="flex flex-1 flex-col gap-1 p-3 lg:p-4">
+        <p className="text-xs text-muted">{product.categoryName}</p>
+        <h3 className="line-clamp-2 text-[15px] leading-snug font-semibold lg:text-base">{product.name}</h3>
+        {showDescription && <p className="line-clamp-2 text-[13px] leading-snug text-muted">{product.description}</p>}
+        <div className="mt-auto flex items-center justify-between gap-2 pt-2">
+          <span className={cn(priceText, 'text-base lg:text-lg')}>{formatRupiah(product.price)}</span>
           <AddToCart product={product} />
         </div>
       </div>

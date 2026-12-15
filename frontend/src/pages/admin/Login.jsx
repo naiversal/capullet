@@ -148,7 +148,7 @@ export default function LoginPage() {
 
         </form>
 
-        <p className="mt-auto pt-6 text-[10px] text-subtle lg:col-span-full lg:text-center">© {new Date().getFullYear()} Capullet. All rights reserved.</p>
+        <p className="mt-auto pt-6 text-[11.5px] text-subtle lg:col-span-full lg:text-center">© {new Date().getFullYear()} Capullet. All rights reserved.</p>
       </div>
     </div>
   );

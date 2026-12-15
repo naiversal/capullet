@@ -3,13 +3,13 @@ import { BADGE_TONE, btn, cn } from '../../utils/ui';
 
 export const Spinner = () => <span className="size-8 animate-spin rounded-full border-3 border-sky-soft border-t-link" aria-hidden />;
 
-const State = ({ children }) => <div className="flex flex-col items-center gap-1.5 px-4 py-10 text-center">{children}</div>;
+const State = ({ children }) => <div className="flex flex-col items-center gap-2 px-4 py-12 text-center">{children}</div>;
 const StateIcon = ({ icon: Icon, danger }) => (
-  <span className={cn('mb-1.5 grid size-14 place-items-center rounded-[18px] text-2xl', danger ? 'bg-danger-soft text-danger' : 'bg-sky-soft text-link')}>
+  <span className={cn('mb-1.5 grid size-16 place-items-center rounded-full text-[28px]', danger ? 'bg-danger-soft text-danger' : 'bg-sky-soft text-link')}>
     <Icon />
   </span>
 );
-const StateText = ({ children }) => <p className="mb-2 max-w-80 text-xs text-muted">{children}</p>;
+const StateText = ({ children }) => <p className="mb-2 max-w-80 text-sm text-muted">{children}</p>;
 
 export const Loader = ({ text = 'Memuat…' }) => (
   <State>
@@ -21,7 +21,7 @@ export const Loader = ({ text = 'Memuat…' }) => (
 export const EmptyState = ({ icon = FiInbox, title = 'Belum ada data', text, action }) => (
   <State>
     <StateIcon icon={icon} />
-    <h3 className="text-[15px] font-extrabold">{title}</h3>
+    <h3 className="font-display text-lg font-bold">{title}</h3>
     {text && <StateText>{text}</StateText>}
     {action}
   </State>
@@ -30,7 +30,7 @@ export const EmptyState = ({ icon = FiInbox, title = 'Belum ada data', text, act
 export const ErrorState = ({ error, onRetry }) => (
   <State>
     <StateIcon icon={FiAlertCircle} danger />
-    <h3 className="text-[15px] font-extrabold">Data gagal dimuat</h3>
+    <h3 className="font-display text-lg font-bold">Data gagal dimuat</h3>
     <StateText>{error?.message || 'Cek koneksi internet, lalu coba lagi.'}</StateText>
     {onRetry && (
       <button type="button" className={btn('outline', 'sm')} onClick={onRetry}>
@@ -42,7 +42,7 @@ export const ErrorState = ({ error, onRetry }) => (
 
 /** tone: success | warning | danger | info | dark | purple | neutral */
 export const Badge = ({ tone = 'neutral', children, icon: Icon, dot = true }) => (
-  <span className={cn('inline-flex items-center gap-[5px] whitespace-nowrap rounded-full px-[9px] py-[3px] text-[10px] font-bold', BADGE_TONE[tone])}>
+  <span className={cn('inline-flex items-center gap-[5px] whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-semibold', BADGE_TONE[tone])}>
     {Icon ? <Icon aria-hidden className="text-[11px]" /> : dot && <span className="size-1.5 rounded-full bg-current" />}
     {children}
   </span>
@@ -60,7 +60,7 @@ export const CardTitle = ({ icon: Icon, title, subtitle, action }) => (
       )}
       <div>
         <h3 className="text-sm font-extrabold">{title}</h3>
-        {subtitle && <small className="block text-[10.5px] text-subtle">{subtitle}</small>}
+        {subtitle && <small className="block text-xs text-subtle">{subtitle}</small>}
       </div>
     </div>
     {action}

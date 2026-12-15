@@ -170,7 +170,7 @@ export default function UlasanSentimen() {
                 <div className="flex flex-col items-end gap-0.5 lg:items-start">
                   <SentimentBadge sentiment={r.sentiment} />
                   {r.sentimentScore !== null && (
-                    <small className="text-[10.5px] text-subtle">
+                    <small className="text-xs text-subtle">
                       skor {r.sentimentScore > 0 ? '+' : ''}
                       {r.sentimentScore}
                     </small>

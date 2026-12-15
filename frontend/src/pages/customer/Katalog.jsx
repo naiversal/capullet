@@ -75,10 +75,11 @@ export default function ProductsPage() {
     <Page>
       <PageHead title="Katalog" subtitle="Semua camilan favorit dalam satu tempat!" />
 
-      <div className="lg:flex lg:items-center lg:gap-4">
-        <div className="flex gap-2 lg:w-[380px] lg:shrink-0">
+      {/* Toolbar menempel di bawah header saat menggulir (HP) */}
+      <div className="sticky top-[calc(56px+env(safe-area-inset-top))] z-[100] -mx-4 border-b border-transparent bg-bg/95 px-4 pt-1 pb-3 backdrop-blur-md lg:static lg:mx-0 lg:flex lg:items-center lg:gap-4 lg:bg-transparent lg:px-0 lg:pb-0 lg:backdrop-blur-none">
+        <div className="flex gap-2 lg:w-[400px] lg:shrink-0">
           <SearchBox value={searchInput} onChange={setSearchInput} />
-          <button type="button" className={squareBtn()} onClick={() => setFilterOpen(true)} aria-label="Saring">
+          <button type="button" className={squareBtn('size-12 rounded-full lg:size-11')} onClick={() => setFilterOpen(true)} aria-label="Saring">
             <FiFilter />
             {activeCount > 0 && <span className={countPill}>{activeCount}</span>}
           </button>
@@ -88,7 +89,7 @@ export default function ProductsPage() {
         </div>
       </div>
 
-      <div className="mt-3 mb-2.5 flex items-center justify-between gap-2.5 text-[11px] text-muted lg:text-[13px] [&_strong]:text-navy">
+      <div className="mt-2 mb-4 flex items-center justify-between gap-3 text-sm text-muted lg:mt-6 [&_strong]:font-semibold [&_strong]:text-navy">
         <span>
           Menampilkan <strong>{products.data?.length ?? 0} produk</strong>
           {filters.search && (

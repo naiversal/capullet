@@ -4,13 +4,45 @@
  */
 export const cn = (...classes) => classes.flat().filter(Boolean).join(' ');
 
+/* Kelompok utilitas yang saling menimpa, mis. h-11 (bawaan) vs h-9 (tambahan) */
+const GROUPS = [
+  [/^h-/, 'h'],
+  [/^min-h-/, 'minh'],
+  [/^w-/, 'w'],
+  [/^max-w-/, 'maxw'],
+  [/^size-/, 'size'],
+  [/^rounded(-|$)/, 'rounded'],
+  [/^px-/, 'px'],
+  [/^py-/, 'py'],
+  [/^p-/, 'p'],
+  [/^gap-/, 'gap'],
+  [/^text-(\[\d|xs$|sm$|base$|lg$|xl$|\dxl$)/, 'fs'],
+  [/^bg-/, 'bg'],
+  [/^(relative|absolute|fixed|sticky|static)$/, 'pos'],
+  [/^pt-/, 'pt'],
+  [/^pb-/, 'pb'],
+];
+const groupOf = (cls) => {
+  const i = cls.lastIndexOf(':');
+  const variant = i >= 0 ? cls.slice(0, i + 1) : '';
+  const name = i >= 0 ? cls.slice(i + 1) : cls;
+  const hit = GROUPS.find(([re]) => re.test(name));
+  return hit ? variant + hit[1] : null;
+};
+/** Gabungkan class bawaan dengan tambahan; tambahan menang bila mengatur hal yang sama. */
+export const merge = (base, extra = '') => {
+  if (!extra) return base;
+  const taken = new Set(extra.split(/\s+/).map(groupOf).filter(Boolean));
+  return cn(base.split(/\s+/).filter((c) => !taken.has(groupOf(c))).join(' '), extra);
+};
+
 /* ---------- tombol ---------- */
 const BTN_BASE =
-  'inline-flex items-center justify-center gap-1.5 rounded-xl border border-transparent font-bold leading-none whitespace-nowrap no-underline transition active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50 [&_svg]:shrink-0 [&_svg]:text-[15px]';
+  'inline-flex items-center justify-center gap-2 rounded-full border border-transparent font-semibold leading-none whitespace-nowrap no-underline transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 [&_svg]:shrink-0 [&_svg]:text-[1.1em]';
 const BTN_SIZE = {
-  sm: 'h-8 px-3 text-[11.5px]',
-  md: 'h-10 px-4 text-[12.5px]',
-  lg: 'h-11 px-4 text-[13px]',
+  sm: 'h-9 px-3.5 text-[13px]',
+  md: 'h-11 px-5 text-sm',
+  lg: 'h-12 px-6 text-[15px]',
 };
 const BTN_VARIANT = {
   primary: 'bg-sky text-navy hover:bg-sky-hover',
@@ -24,50 +56,56 @@ const BTN_VARIANT = {
   glass: 'bg-white/12 text-white hover:bg-white/20',
 };
 /** btn('dark' | 'primary' | 'soft' | 'dangerSoft' | 'danger' | 'outline' | 'ghost' | 'wa' | 'glass', 'sm' | 'md' | 'lg', extra) */
-export const btn = (variant = 'dark', size = 'md', extra = '') => cn(BTN_BASE, BTN_SIZE[size], BTN_VARIANT[variant], extra);
+export const btn = (variant = 'dark', size = 'md', extra = '') => merge(cn(BTN_BASE, BTN_SIZE[size], BTN_VARIANT[variant]), extra);
 
-/** Tombol ikon bulat 36px (search, keranjang, tutup). */
+/** Tombol ikon bulat 40px (search, keranjang, tutup). */
 export const iconBtn = (extra = '') =>
-  cn(
-    'relative inline-grid size-9 shrink-0 place-items-center rounded-full border-0 bg-sky-soft text-[17px] text-navy transition hover:bg-sky-soft-hover disabled:cursor-not-allowed disabled:opacity-40',
+  merge(
+    'relative inline-grid size-10 shrink-0 place-items-center rounded-full border-0 bg-sky-soft text-lg text-navy transition hover:bg-sky-soft-hover disabled:cursor-not-allowed disabled:opacity-40',
     extra,
   );
 
 /** Tombol ikon kotak 44px (filter, refresh captcha). */
 export const squareBtn = (extra = '') =>
-  cn('relative grid size-11 shrink-0 place-items-center rounded-xl border border-line-2 bg-white text-base text-navy transition hover:border-navy', extra);
+  merge('relative grid size-11 shrink-0 place-items-center rounded-xl border border-line-2 bg-white text-base text-navy transition hover:border-navy', extra);
 
-/** Tombol + bulat biru di kartu produk. */
+/** Tombol + bulat di kartu produk (40px agar mudah disentuh). */
 export const addBtn =
-  'grid size-7 shrink-0 place-items-center rounded-full bg-sky text-[15px] text-navy transition hover:bg-sky-hover disabled:cursor-not-allowed disabled:bg-line-2 disabled:text-subtle lg:size-9 lg:text-lg';
+  'grid size-10 shrink-0 place-items-center rounded-full bg-sky text-lg text-navy transition hover:bg-sky-hover active:scale-95 disabled:cursor-not-allowed disabled:bg-line-2 disabled:text-subtle';
 
 /** Grid produk: 2 kolom (mobile) → 3 (tablet) → 4 (desktop). */
-export const productGrid = 'grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3.5 lg:grid-cols-4 lg:gap-5';
+export const productGrid = 'grid grid-cols-2 gap-x-3 gap-y-4 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 lg:gap-6';
 /** Angka kecil di pojok tombol filter. */
 export const countPill =
-  'absolute -top-1.5 -right-1.5 grid h-[18px] min-w-[18px] place-items-center rounded-[9px] bg-navy px-[5px] text-[9.5px] font-bold text-white';
+  'absolute -top-1.5 -right-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-navy px-[5px] text-[11px] font-bold text-white';
 
 /* ---------- form ---------- */
+// text-base (16px) di HP supaya iOS tidak zoom otomatis saat input disentuh
 export const inputCls =
-  'w-full min-h-11 rounded-xl border border-line-2 bg-white px-3 py-2.5 text-sm text-navy outline-none transition placeholder:text-placeholder focus:border-link focus:ring-3 focus:ring-sky-soft';
+  'w-full min-h-12 rounded-xl border border-line-2 bg-white px-3.5 py-2.5 text-base text-navy outline-none transition placeholder:text-placeholder focus:border-link focus:ring-3 focus:ring-sky-soft lg:min-h-11 lg:text-sm';
 export const selectCls = cn(inputCls, 'pr-9');
 /** Pembungkus input dengan ikon di kiri (desain Figma: ikon user/phone/pin). */
 export const inputIconWrap =
-  'flex min-h-11 items-center gap-2 rounded-xl border border-line-2 bg-white px-3 transition focus-within:border-link focus-within:ring-3 focus-within:ring-sky-soft [&>svg]:shrink-0 [&>svg]:text-base [&>svg]:text-subtle';
-export const inputBare = 'min-h-[42px] w-full border-0 bg-transparent p-0 text-sm text-navy outline-none placeholder:text-placeholder';
+  'flex min-h-12 items-center gap-2.5 rounded-xl border border-line-2 bg-white px-3.5 transition focus-within:border-link focus-within:ring-3 focus-within:ring-sky-soft lg:min-h-11 [&>svg]:shrink-0 [&>svg]:text-lg [&>svg]:text-subtle';
+export const inputBare = 'min-h-[46px] w-full border-0 bg-transparent p-0 text-base text-navy outline-none placeholder:text-placeholder lg:min-h-[42px] lg:text-sm';
 
 /* ---------- permukaan ---------- */
 export const card = 'rounded-card border border-line bg-white';
-export const cardPad = cn(card, 'p-3.5');
-export const eyebrow = 'text-[9px] font-bold tracking-[0.6px] text-link uppercase lg:text-[10.5px]';
-export const linkChev = 'inline-flex items-center gap-0.5 whitespace-nowrap border-0 bg-transparent p-0 text-[11px] font-semibold text-link lg:text-[13px] [&_svg]:text-xs';
-export const tag = 'inline-flex items-center gap-1 whitespace-nowrap rounded-[10px] bg-navy px-[7px] py-[3px] text-[9px] font-bold text-white';
+export const cardPad = cn(card, 'p-4');
+/** Label kecil di atas judul (kategori produk, dsb). */
+export const eyebrow = 'text-xs font-semibold text-link';
+export const linkChev = 'inline-flex min-h-9 items-center gap-0.5 whitespace-nowrap border-0 bg-transparent p-0 text-sm font-semibold text-link [&_svg]:text-base';
+export const tag = 'inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-navy px-2.5 py-1 text-[11px] font-semibold text-white';
 export const noScrollbar = '[scrollbar-width:none] [&::-webkit-scrollbar]:hidden';
-export const hScroll = cn('-mr-4 flex snap-x snap-mandatory gap-2.5 overflow-x-auto pr-4 lg:mr-0 lg:pr-0 [&>*]:shrink-0 [&>*]:snap-start', noScrollbar);
+/** Baris geser horizontal yang menembus tepi layar di HP (padding tetap sejajar konten). */
+export const hScroll = cn(
+  '-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pb-1 lg:mx-0 lg:scroll-px-0 lg:gap-5 lg:px-0 [&>*]:shrink-0 [&>*]:snap-start',
+  noScrollbar,
+);
 
 export const chip = (active) =>
   cn(
-    'inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-2xl border px-3.5 text-xs font-semibold transition',
+    'inline-flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-4 text-sm font-semibold transition lg:h-9',
     active ? 'border-navy bg-navy text-white' : 'border-line-2 bg-white text-muted hover:border-navy',
   );
 
@@ -75,13 +113,13 @@ export const chip = (active) =>
 export const optionCard = (active, row = false) =>
   cn(
     'relative flex cursor-pointer rounded-xl bg-white transition focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-link',
-    row ? 'flex-row items-center gap-2.5 px-3 py-[11px]' : 'flex-col gap-1.5 p-2.5',
+    row ? 'flex-row items-center gap-3 px-3.5 py-3' : 'flex-col gap-1.5 p-3',
     active ? 'border-[1.5px] border-navy bg-sky-soft' : 'border border-line-2',
-    active && (row ? 'px-[11.5px] py-[10.5px]' : 'p-[9.5px]'),
+    active && (row ? 'px-[13.5px] py-[11.5px]' : 'p-[11.5px]'),
   );
 export const radioDot = (active) =>
   cn(
-    'relative size-3.5 shrink-0 rounded-full border-[1.5px]',
+    'relative size-4 shrink-0 rounded-full border-[1.5px]',
     active ? 'border-navy after:absolute after:inset-[2.5px] after:rounded-full after:bg-navy' : 'border-subtle',
   );
 
@@ -117,10 +155,12 @@ export const DOT_COLOR = {
 };
 
 /* ---------- tipografi halaman ---------- */
-export const pageTitle = 'text-xl font-extrabold tracking-[-0.3px] lg:text-[30px]';
-export const pageSub = 'text-xs text-muted lg:text-sm';
-export const sectionTitle = 'text-base font-extrabold lg:text-2xl';
-export const sectionSub = 'text-[11px] text-muted lg:text-[13.5px]';
+export const pageTitle = 'font-display text-[26px] leading-tight font-bold tracking-[-0.01em] lg:text-[40px]';
+export const pageSub = 'text-sm text-muted lg:text-base';
+export const sectionTitle = 'font-display text-xl leading-tight font-bold lg:text-[28px]';
+export const sectionSub = 'text-[13px] text-muted lg:text-[15px]';
+/** Angka harga (Bitter, angka sejajar). */
+export const priceText = 'font-display font-bold tabular-nums';
 
 /* ---------- admin ---------- */
 /** Grid kartu daftar admin: 1 kolom (mobile) → 2 (tablet) → 3 (desktop lebar). */

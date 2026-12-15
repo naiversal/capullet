@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { FiChevronRight, FiShoppingCart } from 'react-icons/fi';
+import { FiChevronRight, FiShoppingCart, FiArrowLeft } from 'react-icons/fi';
 import { productApi } from '../../services';
 import { useFetch } from '../../utils/useFetch';
 import { useCart } from '../../components/customer/CartContext';
@@ -12,7 +12,7 @@ import { Page, Section, SectionHead } from '../../components/customer/PublicUI';
 import { QuantityInput } from '../../components/common/Form';
 import { Loader, ErrorState } from '../../components/common/Feedback';
 import { formatRupiah } from '../../utils/format';
-import { btn, cn, eyebrow, productGrid, tag } from '../../utils/ui';
+import { btn, cn, eyebrow, hScroll, iconBtn, priceText, tag } from '../../utils/ui';
 
 export default function ProductDetailPage() {
   const { id } = useParams();
@@ -55,8 +55,8 @@ export default function ProductDetailPage() {
   };
 
   return (
-    <Page>
-      <nav className="mb-3 flex flex-wrap items-center gap-1 text-[11px] text-subtle" aria-label="Breadcrumb">
+    <Page className="pt-0 pb-32 sm:pt-5 lg:pt-10 lg:pb-4">
+      <nav className="mb-4 hidden flex-wrap items-center gap-1 text-sm text-subtle sm:flex" aria-label="Breadcrumb">
         <Link to="/produk" className="text-subtle hover:text-link">
           Katalog
         </Link>
@@ -68,53 +68,75 @@ export default function ProductDetailPage() {
         <span className="font-semibold text-link">{p.name}</span>
       </nav>
 
-      <div className="grid gap-3.5 lg:grid-cols-2 lg:gap-10 [&>*]:min-w-0">
-        <div className="relative aspect-[4/3] overflow-hidden rounded-[18px] bg-sky-soft lg:aspect-square">
+      <div className="grid gap-5 lg:grid-cols-2 lg:gap-12 [&>*]:min-w-0">
+        {/* Foto – penuh selebar layar di HP */}
+        <div className="relative -mx-4 aspect-square overflow-hidden bg-sky-soft sm:mx-0 sm:aspect-[4/3] sm:rounded-3xl lg:aspect-square">
           <ProductImage product={p} />
-          {p.isBestSeller && <span className={cn(tag, 'absolute top-3 left-3')}>Terlaris</span>}
-        </div>
-        <div>
-          <p className={eyebrow}>{p.categoryName}</p>
-          <h1 className="mt-0.5 text-xl font-extrabold lg:text-[30px]">{p.name}</h1>
-          {p.sold > 0 && <p className="mt-1 text-[11px] text-muted">{p.sold} terjual</p>}
-          <p className="mt-2.5 mb-1.5 text-[22px] font-extrabold lg:text-[28px]">{formatRupiah(price)}</p>
-          <p className="text-[12.5px] leading-[1.55] text-muted lg:text-[15px]">{p.description}</p>
-          <p
-            className={cn(
-              'mt-2.5 mb-3.5 inline-flex items-center gap-1.5 text-[11px] font-semibold',
-              soldOut ? 'text-danger' : p.stock <= 5 ? 'text-warning' : 'text-success',
-            )}
+          <button
+            type="button"
+            className={iconBtn('absolute top-3 left-3 bg-white/90 shadow-soft backdrop-blur-sm sm:hidden')}
+            onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/produk'))}
+            aria-label="Kembali"
           >
-            <span className="size-1.5 rounded-full bg-current" />
-            {soldOut ? 'Stok habis' : `Sisa ${p.stock}`}
-          </p>
+            <FiArrowLeft />
+          </button>
+          {p.isBestSeller && <span className={cn(tag, 'absolute top-4 right-4 sm:top-4 sm:left-4 sm:right-auto')}>Terlaris</span>}
+        </div>
+
+        <div className="lg:py-2">
+          <p className={eyebrow}>{p.categoryName}</p>
+          <h1 className="mt-1 font-display text-[28px] leading-tight font-bold lg:text-[40px]">{p.name}</h1>
+          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+            <p className={cn(priceText, 'text-[26px] lg:text-[32px]')}>{formatRupiah(price)}</p>
+            <p
+              className={cn(
+                'inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[13px] font-semibold',
+                soldOut ? 'bg-danger-soft text-danger' : p.stock <= 5 ? 'bg-warning-soft text-warning' : 'bg-success-soft text-success',
+              )}
+            >
+              <span className="size-1.5 rounded-full bg-current" />
+              {soldOut ? 'Stok habis' : `Sisa ${p.stock}`}
+            </p>
+            {p.sold > 0 && <p className="text-[13px] text-muted">{p.sold} terjual</p>}
+          </div>
+          <p className="mt-4 text-[15px] leading-relaxed text-muted lg:text-base">{p.description}</p>
 
           {p.canFry && !soldOut && (
-            <div className="mb-3">
-              <p className="mb-1.5 text-[11.5px] font-semibold">Penyajian</p>
+            <div className="mt-6">
+              <p className="mb-2.5 text-[15px] font-semibold">Penyajian</p>
               <FryOptions product={p} value={fried} onChange={setFried} />
             </div>
           )}
 
-          {!soldOut && (
-            <div className="grid grid-cols-[auto_1fr] items-center gap-2 lg:flex">
-              <QuantityInput size="lg" value={Math.min(qty, Math.max(1, maxQty))} onChange={setQty} max={Math.max(1, maxQty)} />
-              <button type="button" className={btn('soft', 'md', 'h-[42px] lg:flex-1')} onClick={() => handleAdd(false)} disabled={maxQty < 1} aria-label="Tambah ke keranjang">
-                <FiShoppingCart /> <span className="max-[420px]:hidden">Keranjang</span>
-              </button>
-              <button type="button" className={btn('dark', 'md', 'col-span-full h-[42px] lg:flex-1')} onClick={() => handleAdd(true)} disabled={maxQty < 1}>
-                Beli sekarang
-              </button>
-            </div>
-          )}
           {inCart > 0 && (
-            <p className="mt-2.5 text-[11px] text-muted">
+            <p className="mt-4 text-sm text-muted">
               {inCart} item sudah di{' '}
-              <Link to="/keranjang" className="text-link">
+              <Link to="/keranjang" className="font-semibold text-link">
                 keranjang
               </Link>
               .
             </p>
+          )}
+
+          {/* Bar aksi – menempel di bawah layar pada HP, biasa di desktop */}
+          {!soldOut && (
+            <div className="fixed inset-x-0 bottom-0 z-[150] border-t border-line bg-white/95 px-4 pt-3 pb-[calc(12px+env(safe-area-inset-bottom))] shadow-bar backdrop-blur-md lg:static lg:mt-8 lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none lg:backdrop-blur-none">
+              <div className="mx-auto flex max-w-[640px] items-center gap-2 lg:max-w-none lg:gap-3">
+                <QuantityInput size="lg" value={Math.min(qty, Math.max(1, maxQty))} onChange={setQty} max={Math.max(1, maxQty)} />
+                <button
+                  type="button"
+                  className={btn('soft', 'lg', 'w-12 shrink-0 px-0 lg:w-auto lg:flex-1 lg:px-6')}
+                  onClick={() => handleAdd(false)}
+                  disabled={maxQty < 1}
+                  aria-label="Tambah ke keranjang"
+                >
+                  <FiShoppingCart /> <span className="hidden lg:inline">Keranjang</span>
+                </button>
+                <button type="button" className={btn('dark', 'lg', 'min-w-0 flex-1')} onClick={() => handleAdd(true)} disabled={maxQty < 1}>
+                  Beli sekarang
+                </button>
+              </div>
+            </div>
           )}
         </div>
       </div>
@@ -122,14 +144,13 @@ export default function ProductDetailPage() {
       {relatedList.length > 0 && (
         <Section>
           <SectionHead title="Mungkin kamu suka" to={`/produk?kategori=${p.categoryId}`} linkLabel="Lihat semua" />
-          <div className={productGrid}>
+          <div className={cn(hScroll, 'sm:grid sm:grid-cols-3 sm:overflow-visible lg:grid-cols-4')}>
             {relatedList.slice(0, 4).map((x) => (
-              <ProductCard key={x.id} product={x} />
+              <ProductCard key={x.id} product={x} className="w-[44vw] max-w-[220px] sm:w-auto sm:max-w-none" />
             ))}
           </div>
         </Section>
       )}
-
     </Page>
   );
 }

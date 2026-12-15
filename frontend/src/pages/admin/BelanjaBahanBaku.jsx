@@ -186,7 +186,7 @@ function PurchaseForm({ purchase, onClose, onSaved }) {
     }
   };
 
-  const small = 'text-[10px] font-semibold text-subtle';
+  const small = 'text-[11.5px] font-semibold text-subtle';
 
   return (
     <Modal

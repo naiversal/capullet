@@ -17,12 +17,12 @@ export function FryOptions({ product, value, onChange }) {
       ].map((o) => (
         <label key={o.label} className={optionCard(value === o.fried)}>
           <input type="radio" className="sr-only" name={`fry-${product.id}`} checked={value === o.fried} onChange={() => onChange(o.fried)} />
-          <span className="flex items-center justify-between text-[17px]">
+          <span className="flex items-center justify-between text-xl">
             <o.icon aria-hidden />
             <span className={radioDot(value === o.fried)} />
           </span>
-          <strong className="text-[11.5px] leading-[14px]">{o.label}</strong>
-          <small className="text-[9.5px] text-muted">{o.note}</small>
+          <strong className="text-[15px] leading-tight font-semibold">{o.label}</strong>
+          <small className="text-[13px] text-muted">{o.note}</small>
         </label>
       ))}
     </div>
@@ -63,7 +63,7 @@ export default function AddToCart({ product, variant = 'icon', label = 'Tambah',
           <FiPlus />
         </button>
       ) : (
-        <button type="button" className={cn(btn('dark', 'sm', 'h-7 rounded-[14px] px-3.5 text-[11px] lg:h-[38px] lg:rounded-[19px] lg:px-6 lg:text-[13px]'), className)} onClick={handleClick} disabled={soldOut}>
+        <button type="button" className={btn('dark', 'md', className)} onClick={handleClick} disabled={soldOut}>
           {label}
         </button>
       )}
@@ -75,12 +75,12 @@ export default function AddToCart({ product, variant = 'icon', label = 'Tambah',
           title={product.name}
           onClose={() => setOpen(false)}
           footer={
-            <button type="button" className={btn('dark', 'lg')} onClick={() => add(fried)}>
+            <button type="button" className={btn('dark', 'lg', 'w-full')} onClick={() => add(fried)}>
               <FiCheck /> Tambah · {formatRupiah(product.price + (fried ? product.fryPrice : 0))}
             </button>
           }
         >
-          <p className="mb-3 text-xs text-muted">Frozen atau sudah digoreng?</p>
+          <p className="mb-3 text-sm text-muted">Frozen atau sudah digoreng?</p>
           <FryOptions product={product} value={fried} onChange={setFried} />
         </Modal>
       </span>

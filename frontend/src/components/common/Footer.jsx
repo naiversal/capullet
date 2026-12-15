@@ -5,23 +5,23 @@ import { STORE } from '../../utils/config';
 import { waLink } from '../../utils/formatLinkWhatsApp';
 import { NAV } from './Navbar';
 
-/** Footer gelap (Figma: Footer) – logo, deskripsi, alamat, sosial media & jam operasional (dari Kelola Konten). */
+/** Footer gelap – info toko, menu & jam operasional (dari Kelola Konten). */
 export default function Footer() {
   const content = useContent();
-  const social = 'grid size-8 place-items-center rounded-full bg-white/10 text-[15px] text-sky hover:bg-white/18';
+  const social = 'grid size-11 place-items-center rounded-full bg-white/10 text-lg text-sky transition hover:bg-white/18';
   return (
-    <footer className="mt-9 bg-navy pt-5 pb-[84px] text-foot lg:mt-14 lg:pt-12 lg:pb-6">
-      <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-3 px-4 lg:grid lg:grid-cols-[1.4fr_1fr_1fr] lg:gap-8 lg:px-8">
-        <div className="flex flex-col gap-3 lg:gap-3.5">
-          <Link to="/" className="self-start rounded-lg bg-white px-2 py-1" aria-label="Beranda">
-            <img src="/logo.png" alt={STORE.name} className="h-[22px] w-14 object-contain lg:h-8 lg:w-20" />
+    <footer className="mt-12 bg-navy pt-8 pb-[calc(96px+env(safe-area-inset-bottom))] text-foot lg:mt-20 lg:pt-14 lg:pb-8">
+      <div className="mx-auto grid w-full max-w-[1200px] gap-8 px-4 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr] lg:gap-10 lg:px-8">
+        <div className="flex flex-col gap-4 sm:col-span-2 lg:col-span-1">
+          <Link to="/" className="self-start rounded-xl bg-white px-2.5 py-1.5" aria-label="Beranda">
+            <img src="/logo.png" alt={STORE.name} className="h-7 w-[72px] object-contain lg:h-8 lg:w-20" />
           </Link>
-          <p className="text-[11px] leading-4 lg:text-[13px] lg:leading-5">{content.footer_description}</p>
-          <div className="flex items-start gap-2 text-[11px] leading-4 lg:text-[13px] lg:leading-5">
-            <FiMapPin aria-hidden className="mt-px shrink-0 text-sm text-sky" />
+          <p className="max-w-[420px] text-sm leading-relaxed">{content.footer_description}</p>
+          <p className="flex max-w-[420px] items-start gap-2.5 text-sm leading-relaxed">
+            <FiMapPin aria-hidden className="mt-0.5 shrink-0 text-base text-sky" />
             <span>{content.address}</span>
-          </div>
-          <div className="flex gap-2">
+          </p>
+          <div className="flex gap-2.5">
             <a href={waLink(`Halo ${STORE.name}, saya mau tanya.`, content.whatsapp)} target="_blank" rel="noreferrer" aria-label="WhatsApp" className={social}>
               <FiMessageCircle />
             </a>
@@ -33,26 +33,32 @@ export default function Footer() {
             </a>
           </div>
         </div>
-        <div className="hidden flex-col gap-2.5 text-[13px] lg:flex">
-          <h4 className="mb-1 text-sm font-bold text-white">Jelajahi</h4>
-          {NAV.map((n) => (
-            <Link key={n.to} to={n.to} className="text-foot hover:text-white">
-              {n.label}
-            </Link>
-          ))}
+        <div>
+          <h4 className="mb-3 font-display text-base font-bold text-white">Jelajahi</h4>
+          <ul className="grid grid-cols-2 gap-x-4 text-sm sm:grid-cols-1">
+            {NAV.map((n) => (
+              <li key={n.to}>
+                <Link to={n.to} className="inline-flex min-h-10 items-center text-foot hover:text-white">
+                  {n.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
         </div>
-        <div className="hidden flex-col gap-2.5 text-[13px] lg:flex">
-          <h4 className="mb-1 text-sm font-bold text-white">Jam buka</h4>
-          {content.hours.map((h) => (
-            <span key={h.day}>
-              {h.day}: {h.time}
-            </span>
-          ))}
-          <Link to="/keranjang" className="text-foot hover:text-white">
-            Keranjang
-          </Link>
+        <div>
+          <h4 className="mb-3 font-display text-base font-bold text-white">Jam buka</h4>
+          <dl className="flex flex-col gap-2 text-sm">
+            {content.hours.map((h) => (
+              <div key={h.day} className="flex justify-between gap-4 sm:flex-col sm:gap-0.5 lg:flex-row">
+                <dt>{h.day}</dt>
+                <dd className={h.open ? 'font-semibold text-white' : 'text-subtle'}>{h.time}</dd>
+              </div>
+            ))}
+          </dl>
         </div>
-        <p className="border-t border-white/12 pt-2.5 text-[10px] text-subtle lg:col-span-full lg:text-xs">© {new Date().getFullYear()} Capullet. All rights reserved.</p>
+        <p className="border-t border-white/12 pt-5 text-xs text-subtle sm:col-span-2 lg:col-span-full">
+          © {new Date().getFullYear()} Capullet. All rights reserved.
+        </p>
       </div>
     </footer>
   );

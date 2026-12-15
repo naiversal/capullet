@@ -5,12 +5,12 @@ import { DELIVERY_METHODS, PAYMENT_METHODS, STORE } from '../../utils/config';
 import { waLink } from '../../utils/formatLinkWhatsApp';
 import { Page } from '../../components/customer/PublicUI';
 import { useContent } from '../../services/contentService';
-import { btn, card, cn } from '../../utils/ui';
+import { btn, card, cn, priceText } from '../../utils/ui';
 
 const Row = ({ label, children, total }) => (
-  <div className={cn('flex justify-between gap-3 py-[3px] text-xs', total && 'mt-1.5 border-t border-dashed border-line-2 pt-2')}>
+  <div className={cn('flex justify-between gap-3 py-1 text-sm', total && 'mt-2 border-t border-dashed border-line-2 pt-3')}>
     <span className="text-muted">{label}</span>
-    {total ? <strong className="text-[15px] font-extrabold">{children}</strong> : <span className="text-right">{children}</span>}
+    {total ? <strong className={cn(priceText, 'text-xl')}>{children}</strong> : <span className="text-right">{children}</span>}
   </div>
 );
 
@@ -23,12 +23,12 @@ export default function OrderSuccessPage() {
 
   return (
     <Page className="max-w-[560px]">
-      <div className={cn(card, 'flex flex-col items-center gap-2.5 px-4 py-6 text-center')}>
-        <span className="grid size-16 place-items-center rounded-full bg-success-soft text-[30px] text-success">
+      <div className={cn(card, 'flex flex-col items-center gap-3 rounded-3xl px-5 py-8 text-center')}>
+        <span className="grid size-20 place-items-center rounded-full bg-success-soft text-[38px] text-success">
           <FiCheck />
         </span>
-        <h1 className="text-lg font-extrabold">Pesanan dibuat!</h1>
-        <p className="text-xs text-muted">
+        <h1 className="font-display text-[26px] font-bold">Pesanan dibuat!</h1>
+        <p className="text-[15px] leading-relaxed text-muted">
           No. pesanan <strong className="text-navy">{code}</strong>.{' '}
           {state?.opened
             ? 'Tekan Kirim di WhatsApp agar pesananmu diterima.'
@@ -39,12 +39,12 @@ export default function OrderSuccessPage() {
         </a>
 
         {order && (
-          <div className="w-full rounded-xl bg-bg p-3 text-left">
+          <div className="w-full rounded-2xl bg-bg p-4 text-left">
             <Row label="Tanggal">{formatDateTime(order.createdAt)}</Row>
             <Row label="Nama">{order.customerName}</Row>
             <Row label="Pengiriman">{DELIVERY_METHODS[order.deliveryMethod]}</Row>
             <Row label="Pembayaran">{PAYMENT_METHODS[order.paymentMethod]}</Row>
-            <div className="mt-1.5 border-t border-dashed border-line-2 pt-1.5">
+            <div className="mt-2 border-t border-dashed border-line-2 pt-2">
               {order.items.map((it) => (
                 <Row key={`${it.productId}-${it.fried}`} label={`${it.name}${it.fried ? ' (digoreng)' : ''} × ${it.qty}`}>
                   {formatRupiah(it.subtotal)}

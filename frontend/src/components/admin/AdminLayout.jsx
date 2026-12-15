@@ -54,7 +54,7 @@ export default function AdminLayout() {
           </button>
           <div className="flex items-center gap-1.5 lg:invisible">
             <img src="/logo.png" alt={STORE.name} className="h-[30px] w-[76px] object-contain" />
-            <span className="rounded-lg bg-navy px-[7px] py-0.5 text-[9px] font-extrabold tracking-[0.4px] text-sky">ADMIN</span>
+            <span className="rounded-lg bg-navy px-[7px] py-0.5 text-[11px] font-extrabold tracking-[0.4px] text-sky">ADMIN</span>
           </div>
           <span className={avatar} title={user?.name}>
             {initial}
@@ -63,7 +63,7 @@ export default function AdminLayout() {
         <main className="w-full max-w-[1280px] min-w-0 flex-1 px-4 pt-4 pb-2 lg:px-7 lg:pt-6">
           <Outlet />
         </main>
-        <p className="pt-5 pb-6 text-center text-[10px] text-subtle print:hidden">© {new Date().getFullYear()} Capullet. All rights reserved.</p>
+        <p className="pt-5 pb-6 text-center text-[11.5px] text-subtle print:hidden">© {new Date().getFullYear()} Capullet. All rights reserved.</p>
       </div>
 
       <ConfirmDialog

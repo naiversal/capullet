@@ -8,9 +8,9 @@ export const StatCard = ({ label, value, hint, icon: Icon, tone = 'sky' }) => (
         <Icon />
       </span>
     )}
-    <p className="text-lg font-extrabold break-words lg:text-[22px]">{value}</p>
-    <p className="text-[11px] text-muted lg:text-xs">{label}</p>
-    {hint && <p className="text-[10px] text-subtle">{hint}</p>}
+    <p className="font-display text-xl font-bold break-words tabular-nums lg:text-2xl">{value}</p>
+    <p className="text-[13px] text-muted">{label}</p>
+    {hint && <p className="text-xs text-subtle">{hint}</p>}
   </div>
 );
 
@@ -19,7 +19,7 @@ export const StatGrid = ({ children }) => <div className="mb-3.5 grid grid-cols-
 /** Judul seksi kecil di halaman admin ("Ringkasan", "Pesanan terbaru"). */
 export const SectionTitle = ({ title, action }) => (
   <div className="mt-1 mb-2.5 flex items-center justify-between gap-2.5">
-    <h2 className="text-[15px] font-extrabold">{title}</h2>
+    <h2 className="font-display text-lg font-bold">{title}</h2>
     {action}
   </div>
 );

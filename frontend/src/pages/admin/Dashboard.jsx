@@ -39,8 +39,8 @@ export default function Dashboard() {
     <>
       <section className="relative mb-4 flex items-center justify-between gap-3 overflow-hidden rounded-2xl border border-line bg-[linear-gradient(90deg,rgb(234_247_255/0.96)_55%,rgb(234_247_255/0.75))] px-4 py-3.5">
         <div>
-          <small className="text-[10.5px] font-semibold text-link">{today}</small>
-          <h2 className="text-lg font-extrabold">Halo, Admin!</h2>
+          <small className="text-xs font-semibold text-link">{today}</small>
+          <h2 className="font-display text-2xl font-bold">Halo, Admin!</h2>
           <p className="text-[11.5px] text-muted">Ini kondisi toko hari ini.</p>
         </div>
         <span className="grid size-[42px] shrink-0 place-items-center rounded-xl bg-navy text-xl text-sky">
@@ -74,7 +74,7 @@ export default function Dashboard() {
                 </span>
                 <span className="min-w-0">
                   <strong className="block text-[12.5px]">{m.title}</strong>
-                  <small className="block text-[10px] text-muted">{m.sub}</small>
+                  <small className="block text-[11.5px] text-muted">{m.sub}</small>
                 </span>
               </Link>
             ))}
@@ -84,7 +84,7 @@ export default function Dashboard() {
               </span>
               <span className="min-w-0">
                 <strong className="block text-[12.5px]">Lihat toko</strong>
-                <small className="block text-[10px] text-foot">Tampilan pembeli</small>
+                <small className="block text-[11.5px] text-foot">Tampilan pembeli</small>
               </span>
             </a>
           </div>
@@ -121,7 +121,7 @@ export default function Dashboard() {
                 </span>
                 <div className="min-w-0 flex-1">
                   <strong className="block text-[12.5px]">{o.code}</strong>
-                  <small className="text-[10.5px] text-muted">
+                  <small className="text-xs text-muted">
                     {o.customerName} · {formatDate(o.createdAt)}
                   </small>
                 </div>

@@ -78,7 +78,7 @@ export default function LaporanBelanja() {
           {data.byProduct.length > 0 && (
             <div className={cn(cardPad, 'mt-3')}>
               <h3 className="mb-1 text-sm font-extrabold">Per produk</h3>
-              <p className="mb-3 text-[10.5px] text-subtle">
+              <p className="mb-3 text-xs text-subtle">
                 Barang yang dicatat untuk produk tertentu. Belanja umum: {formatRupiah(data.summary.generalSpending)}.
               </p>
               <DataTable

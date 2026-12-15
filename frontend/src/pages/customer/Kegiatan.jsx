@@ -26,7 +26,7 @@ export default function ActivitiesPage() {
     <Page>
       <PageHead title="Kegiatan" subtitle="Temui Capullet di berbagai acara" />
 
-      <div className={cn('mb-3 flex gap-2 overflow-x-auto', noScrollbar)}>
+      <div className={cn('-mx-4 mb-5 flex gap-2 overflow-x-auto px-4 lg:mx-0 lg:px-0', noScrollbar)}>
         {FILTERS.map((f) => (
           <button key={f} type="button" className={chip(filter === f)} onClick={() => setFilter(f)}>
             {f}
@@ -41,7 +41,7 @@ export default function ActivitiesPage() {
       ) : data.length === 0 ? (
         <EmptyState icon={FiCalendar} title="Belum ada kegiatan" text="Nantikan acara berikutnya, ya!" />
       ) : (
-        <div className="grid grid-cols-2 items-start gap-2.5 sm:grid-cols-3 lg:gap-5">
+        <div className="grid items-start gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-6">
           {data.map((a) => (
             <EventCard key={a.id} activity={a} onOpen={setDetail} />
           ))}
@@ -52,7 +52,7 @@ export default function ActivitiesPage() {
         <SectionHead title="Galeri" subtitle="Momen bersama pembeli" />
         <div className={hScroll}>
           {[...(data || []).map((a) => assetUrl(a.image)).filter(Boolean), ...EXTRA_GALLERY].map((src) => (
-            <img key={src} src={src} alt="Galeri kegiatan Capullet" loading="lazy" className="h-24 w-[132px] rounded-xl object-cover lg:h-40 lg:w-[220px]" />
+            <img key={src} src={src} alt="Galeri kegiatan Capullet" loading="lazy" className="h-32 w-[46vw] max-w-[220px] rounded-2xl object-cover lg:h-44 lg:w-[260px] lg:max-w-none" />
           ))}
         </div>
       </Section>
@@ -68,7 +68,7 @@ export default function ActivitiesPage() {
       <Modal open={Boolean(detail)} title={detail?.title || ''} onClose={() => setDetail(null)}>
         {detail && (
           <div>
-            {detail.image && <img src={assetUrl(detail.image)} alt={detail.title} className="mb-3 aspect-[2/1] w-full rounded-xl object-cover" />}
+            {detail.image && <img src={assetUrl(detail.image)} alt={detail.title} className="mb-4 aspect-[16/10] w-full rounded-2xl object-cover" />}
             <DetailList
               rows={[
                 ['Lokasi', detail.location],
@@ -76,7 +76,7 @@ export default function ActivitiesPage() {
                 ['Tanggal', formatDate(detail.date)],
               ]}
             />
-            <p className="text-[13px] leading-relaxed text-muted">{detail.description}</p>
+            <p className="text-[15px] leading-relaxed text-muted">{detail.description}</p>
           </div>
         )}
       </Modal>

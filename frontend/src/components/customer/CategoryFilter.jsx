@@ -9,9 +9,9 @@ import { chip, cn, inputCls, noScrollbar } from '../../utils/ui';
 export function SearchBox({ value, onChange, placeholder = 'Cari camilan…', autoFocus, inputRef }) {
   return (
     <div className="relative min-w-0 flex-1">
-      <FiSearch aria-hidden className="absolute top-1/2 left-3 -translate-y-1/2 text-base text-subtle" />
+      <FiSearch aria-hidden className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-lg text-subtle" />
       <input
-        className={cn(inputCls, 'pr-9 pl-9 text-[13px]')}
+        className={cn(inputCls, 'pr-10 pl-10')}
         ref={inputRef}
         type="search"
         value={value}
@@ -21,7 +21,7 @@ export function SearchBox({ value, onChange, placeholder = 'Cari camilan…', au
         autoFocus={autoFocus}
       />
       {value && (
-        <button type="button" className="absolute top-1/2 right-1.5 grid -translate-y-1/2 border-0 bg-transparent p-1.5 text-subtle" onClick={() => onChange('')} aria-label="Hapus pencarian">
+        <button type="button" className="absolute top-1/2 right-1 grid size-10 -translate-y-1/2 place-items-center rounded-full border-0 bg-transparent text-lg text-subtle" onClick={() => onChange('')} aria-label="Hapus pencarian">
           <FiX />
         </button>
       )}
@@ -37,7 +37,7 @@ export function SortSelect({ value, onChange, extraOptions = [] }) {
       <select
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="h-6 cursor-pointer border-0 bg-transparent bg-size-[12px] bg-position-[right_0_center] py-0 pr-[18px] pl-0 text-[11px] font-medium text-muted outline-none [field-sizing:content] lg:text-[13px]"
+        className="h-10 cursor-pointer rounded-full border border-line-2 bg-white bg-size-[14px] bg-position-[right_12px_center] py-0 pr-9 pl-4 text-sm font-medium text-navy outline-none [field-sizing:content] focus:border-link"
       >
         {[...SORT_OPTIONS, ...extraOptions].map((o) => (
           <option key={o.value} value={o.value}>
@@ -52,7 +52,7 @@ export function SortSelect({ value, onChange, extraOptions = [] }) {
 /** Chip kategori: Semua (jumlah) + tiap kategori. */
 export function CategoryChips({ categories = [], value, onChange, total }) {
   return (
-    <div className={cn('flex gap-2 overflow-x-auto pb-0.5', noScrollbar)} role="tablist" aria-label="Kategori">
+    <div className={cn('-mx-4 flex gap-2 overflow-x-auto px-4 pb-0.5 lg:mx-0 lg:px-0', noScrollbar)} role="tablist" aria-label="Kategori">
       <button type="button" role="tab" aria-selected={!value} className={chip(!value)} onClick={() => onChange('')}>
         Semua {total !== undefined && <span className={!value ? 'text-sky' : 'text-subtle'}>{total}</span>}
       </button>
@@ -78,7 +78,7 @@ export function FilterPanel({ value, onChange, showStatus = false }) {
   return (
     <div>
       <div className="mb-4">
-        <h4 className="mb-2 text-xs font-bold">Harga</h4>
+        <h4 className="mb-2.5 text-sm font-semibold">Harga</h4>
         <div className="flex items-center gap-2">
           <input className={inputCls} type="number" min="0" inputMode="numeric" placeholder="Rp min" value={value.minPrice} onChange={(e) => set('minPrice', e.target.value)} aria-label="Harga minimum" />
           <span className="text-subtle">–</span>
@@ -87,7 +87,7 @@ export function FilterPanel({ value, onChange, showStatus = false }) {
       </div>
       {showStatus && (
         <div className="mb-4">
-          <h4 className="mb-2 text-xs font-bold">Status</h4>
+          <h4 className="mb-2.5 text-sm font-semibold">Status</h4>
           <div className="flex flex-wrap gap-2">
             {[
               ['', 'Semua'],
@@ -101,8 +101,8 @@ export function FilterPanel({ value, onChange, showStatus = false }) {
           </div>
         </div>
       )}
-      <label className="mt-1 mb-2.5 flex cursor-pointer items-center gap-2.5 text-xs">
-        <input type="checkbox" className="size-[18px] accent-navy" checked={value.inStock} onChange={(e) => set('inStock', e.target.checked)} />
+      <label className="mt-1 mb-2.5 flex min-h-11 cursor-pointer items-center gap-3 text-[15px]">
+        <input type="checkbox" className="size-5 accent-navy" checked={value.inStock} onChange={(e) => set('inStock', e.target.checked)} />
         <span>Hanya yang ada stok</span>
       </label>
     </div>

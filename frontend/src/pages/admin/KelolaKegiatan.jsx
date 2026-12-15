@@ -79,7 +79,7 @@ export default function KelolaKegiatan() {
               </div>
               <div className="flex flex-col gap-1">
                 <h3 className="text-[13px] font-bold">{a.title}</h3>
-                <div className="flex flex-wrap gap-x-3 gap-y-1 text-[10.5px] text-muted">
+                <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted">
                   <span className="inline-flex items-center gap-1">
                     <FiMapPin /> {a.location || '–'}
                   </span>
