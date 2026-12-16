@@ -220,28 +220,6 @@ CREATE TABLE order_items (
 );
 
 -- ========================================
--- KEGIATAN
--- ========================================
-CREATE TABLE kegiatan (
-    id_kegiatan INT AUTO_INCREMENT PRIMARY KEY,
-    judul VARCHAR(200) NOT NULL,
-    tanggal_kegiatan DATE,
-    slug VARCHAR(200) NOT NULL UNIQUE,                                                      -- (tambahan, tidak di ERD)
-    deskripsi VARCHAR(1000),                                                                -- (tambahan, tidak di ERD)
-    gambar VARCHAR(255),                                                                    -- (tambahan, tidak di ERD)
-    lokasi VARCHAR(200),                                                                    -- (tambahan, tidak di ERD)
-    kategori ENUM('Event', 'Bazar Rutin') NOT NULL DEFAULT 'Event',                         -- (tambahan, tidak di ERD)
-    label VARCHAR(40) NULL,                                                                 -- (tambahan, tidak di ERD)
-    is_aktif BOOLEAN DEFAULT TRUE,                                                          -- (tambahan, tidak di ERD)
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,                                         -- (tambahan, tidak di ERD)
-    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP              -- (tambahan, tidak di ERD)
-);
-
-INSERT INTO kegiatan (judul, slug, deskripsi, gambar, lokasi, kategori, label) VALUES
-('Kita Indonesia Pasar Seni Tradisional', 'kita-indonesia-pasar-seni-tradisional', 'Capullet turut berpartisipasi dalam acara Kita Indonesia Pasar Seni Tradisional yang diselenggarakan oleh RBI Samarinda di Halaman GOR Segiri, memberikan kesempatan bagi pengunjung untuk menikmati berbagai produk unggulan kami.', 'images/kita-indonesia-pasar-seni-tradisional.jpg', 'Halaman GOR Segiri', 'Event', NULL),
-('Pojok UMKM', 'pojok-umkm', 'Setiap akhir pekan, Capullet hadir di Lobby Hotel Puri Senyiur dalam acara Pojok UMKM. Ini adalah kesempatan emas untuk menemukan dan membeli produk-produk spesial kami langsung di lokasi dengan suasana yang nyaman.', 'images/pojok-umkm.jpg', 'Lobby Hotel Puri Senyiur', 'Bazar Rutin', 'Akhir Pekan');
-
--- ========================================
 -- FAQ
 -- ========================================
 CREATE TABLE faq (
