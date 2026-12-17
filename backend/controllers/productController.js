@@ -174,3 +174,88 @@ exports.remove = async (req, res) => {
   removeUpload(current._row.gambar_utama);
   ok(res, null, 'Produk dihapus');
 };
+
+// ---------- Generator Deskripsi Produk (Gen AI) ----------
+// Meneruskan data produk ke ai-service (FastAPI, ai-service/api/main.py → POST /api/generate-description).
+const AI_SERVICE_URL = (process.env.AI_SERVICE_URL || 'http://localhost:8000').replace(/\/+$/, '');
+const AI_TIMEOUT_MS = Number(process.env.AI_TIMEOUT_MS) || 30000;
+
+/** Gabungkan hasil AI menjadi satu teks deskripsi (tagline + paragraf + poin keunggulan). */
+const composeDescription = ({ tagline, description, highlights }) => {
+  const withStop = (s) => (s && !/[.!?…]$/.test(s) ? `${s}.` : s);
+  const head = [withStop(trim(tagline)), trim(description)].filter(Boolean).join(' ');
+  const bullets = highlights.map((h) => `• ${h}`).join('\n');
+  return [head, bullets].filter(Boolean).join('\n\n').slice(0, 2000);
+};
+
+// Kirim error langsung agar pesan 502/503 tetap terbaca admin (error handler global menyamarkan status ≥ 500).
+const aiError = (res, status, message) => res.status(status).json({ success: false, message });
+
+// POST /api/products/generate-description  { name, categoryId, price, mainIngredients }  (admin)
+exports.generateDescription = async (req, res) => {
+  const b = req.body || {};
+  const errors = {};
+  const name = trim(b.name);
+  const price = toNumber(b.price);
+  const categoryId = Number(b.categoryId);
+  const highlights = trim(b.mainIngredients)
+    .split(/[,;\n]/)
+    .map((s) => s.trim())
+    .filter(Boolean)
+    .slice(0, 10);
+  if (!name) errors.name = 'Isi nama produk dulu';
+  if (!(price > 0)) errors.price = 'Isi harga dulu';
+  const cat = categoryId ? await query('SELECT nama_kategori FROM kategori WHERE id_kategori = ?', [categoryId]) : [];
+  if (!cat.length) errors.categoryId = 'Pilih kategori dulu';
+  assertValid(errors, 'Lengkapi nama, kategori, dan harga sebelum membuat deskripsi AI');
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), AI_TIMEOUT_MS);
+  let response;
+  try {
+    response = await fetch(`${AI_SERVICE_URL}/api/generate-description`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({
+        name,
+        category: cat[0].nama_kategori,
+        price: Math.round(price),
+        highlights,
+        sentiment_summary: null,
+        tone: 'ramah_kuliner',
+      }),
+      signal: controller.signal,
+    });
+  } catch (err) {
+    console.error('[ai-service]', err.message);
+    return aiError(
+      res,
+      err.name === 'AbortError' ? 504 : 503,
+      err.name === 'AbortError'
+        ? 'Layanan AI terlalu lama merespons. Coba lagi sebentar lagi.'
+        : 'Layanan AI tidak dapat dihubungi. Pastikan ai-service sudah berjalan.',
+    );
+  } finally {
+    clearTimeout(timer);
+  }
+
+  let json = {};
+  try {
+    json = await response.json();
+  } catch {
+    /* respons tanpa body */
+  }
+  if (!response.ok) {
+    const detail = typeof json.detail === 'string' ? json.detail : 'Data yang dikirim ke layanan AI tidak valid';
+    console.error('[ai-service]', response.status, JSON.stringify(json.detail || json));
+    return aiError(res, 502, detail);
+  }
+
+  const result = {
+    tagline: trim(json.tagline),
+    description: trim(json.description),
+    highlights: Array.isArray(json.highlights_bullet) ? json.highlights_bullet.map((h) => trim(String(h))).filter(Boolean) : [],
+  };
+  if (!result.description) return aiError(res, 502, 'Layanan AI tidak mengembalikan deskripsi. Coba lagi.');
+  return ok(res, { ...result, text: composeDescription(result) }, 'Deskripsi berhasil dibuat');
+};

@@ -8,6 +8,9 @@ const product = require('../controllers/productController');
 router.get('/', optionalAuth, asyncHandler(product.list));
 router.get('/:id', optionalAuth, asyncHandler(product.detail));
 
+// Generator deskripsi produk dengan AI (meneruskan ke ai-service) – admin
+router.post('/generate-description', requireAuth, asyncHandler(product.generateDescription));
+
 // Manajemen produk – admin
 router.post('/', requireAuth, uploadImage('produk'), asyncHandler(product.create));
 router.put('/:id', requireAuth, uploadImage('produk'), asyncHandler(product.update));

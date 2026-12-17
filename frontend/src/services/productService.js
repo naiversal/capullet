@@ -17,6 +17,8 @@ export const productApi = {
   create: (data) => api.post('/products', withImage(data)),
   update: (id, data) => api.put(`/products/${id}`, withImage(data)),
   remove: (id) => api.del(`/products/${id}`),
+  /** Buat deskripsi dengan AI. data: { name, categoryId, price, mainIngredients } → { tagline, description, highlights, text } */
+  generateDescription: (data) => api.post('/products/generate-description', data),
 };
 
 export const reviewApi = {

@@ -99,7 +99,7 @@ export default function ProductDetailPage() {
             </p>
             {p.sold > 0 && <p className="text-[13px] text-muted">{p.sold} terjual</p>}
           </div>
-          <p className="mt-4 text-[15px] leading-relaxed text-muted lg:text-base">{p.description}</p>
+          <p className="mt-4 text-[15px] leading-relaxed whitespace-pre-line text-muted lg:text-base">{p.description}</p>
 
           {p.canFry && !soldOut && (
             <div className="mt-6">
