@@ -13,17 +13,16 @@ USE capullet;
 SET NAMES utf8mb4;
 
 -- ---------------------------------------------------------------------
--- 1. CHECK kolom sumber  →  PILIH SATU blok sesuai database kalian, hapus tanda -- di depannya.
---    Cek jenis database dengan:  SELECT VERSION();   (ada tulisan "MariaDB" = blok B)
+-- 1. CHECK kolom sumber (aktif untuk MySQL 8)
+--    Nama CHECK otomatis di MySQL: testimoni_chk_1 = rating, testimoni_chk_2 = sumber, testimoni_chk_3 = sentimen.
+--    Bila memakai MariaDB / XAMPP: beri tanda -- pada 2 baris MySQL dan hapus -- pada baris MariaDB.
 --    Lewati bagian ini bila database di-import ulang dari capullet.sql terbaru.
 -- ---------------------------------------------------------------------
+-- MySQL 8
+ALTER TABLE testimoni DROP CHECK testimoni_chk_2;
+ALTER TABLE testimoni ADD CONSTRAINT chk_testimoni_sumber CHECK (sumber IN ('asli', 'google', 'dummy'));
 
--- A. MySQL 8: CHECK otomatis bernama testimoni_chk_2 (1 = rating, 2 = sumber, 3 = sentimen).
---    Kalau ragu, cek namanya dengan: SHOW CREATE TABLE testimoni;
--- ALTER TABLE testimoni DROP CHECK testimoni_chk_2;
--- ALTER TABLE testimoni ADD CONSTRAINT chk_testimoni_sumber CHECK (sumber IN ('asli', 'google', 'dummy'));
-
--- B. MariaDB / XAMPP: CHECK menempel pada kolom, jadi kolomnya didefinisikan ulang.
+-- MariaDB / XAMPP (CHECK menempel pada kolom, jadi kolomnya didefinisikan ulang)
 -- ALTER TABLE testimoni MODIFY sumber VARCHAR(10) NOT NULL DEFAULT 'asli' CHECK (sumber IN ('asli', 'google', 'dummy'));
 
 -- ---------------------------------------------------------------------
