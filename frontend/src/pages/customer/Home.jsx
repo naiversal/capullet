@@ -37,7 +37,7 @@ export default function HomePage() {
       {/* Hero – foto produk penuh dengan tagline merek */}
       <div className="lg:mt-6 lg:grid lg:grid-cols-[1.55fr_1fr] lg:gap-6">
         <section className="relative -mx-4 flex min-h-[420px] flex-col justify-end overflow-hidden px-5 pt-24 pb-6 text-white sm:mx-0 sm:mt-4 sm:rounded-3xl lg:mt-0 lg:min-h-[520px] lg:p-12">
-          <img className="absolute inset-0 size-full object-cover" src={heroImg} alt="" fetchPriority="high" />
+          <img className="absolute inset-0 size-full object-cover object-[85%_50%] scale-125 -translate-y-[6%]" src={heroImg} alt="" fetchPriority="high" />
           <div className="absolute inset-0 bg-linear-to-t from-navy-2/95 via-navy-2/55 to-navy-2/0" />
           <p className="relative text-sm font-medium text-sky">Capullet Pangan Lumintu</p>
           <h1 className="relative mt-2 font-display text-[44px] leading-[0.98] font-extrabold tracking-[-0.02em] text-white lg:text-[76px]">

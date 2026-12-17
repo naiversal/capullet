@@ -108,14 +108,25 @@ const reportRange = (query) => {
 // (sama seperti data awal capullet.sql). URL publiknya: /uploads/images/produk-123.jpg
 const UPLOAD_ROOT = path.join(__dirname, '..', 'uploads');
 const IMAGE_DIR = 'images';
-/** Path database → URL publik */
+/**
+ * Path database → URL publik, ditambah ?v=<waktu ubah file>.
+ * Gambar di /uploads di-cache browser 7 hari; dengan versi ini, begitu file diganti
+ * (nama sama), URL-nya ikut berubah sehingga browser langsung mengambil gambar baru.
+ */
 const imageUrl = (dbPath) => {
   if (!dbPath) return null;
   if (/^(https?:)?\/\//.test(dbPath) || dbPath.startsWith('/')) return dbPath;
-  return `/uploads/${dbPath}`;
+  let version = '';
+  try {
+    const target = path.join(UPLOAD_ROOT, dbPath);
+    if (target.startsWith(UPLOAD_ROOT + path.sep)) version = `?v=${Math.floor(fs.statSync(target).mtimeMs)}`;
+  } catch {
+    // file tidak ada → URL tanpa versi
+  }
+  return `/uploads/${dbPath}${version}`;
 };
-/** URL publik / path database → path database */
-const toDbPath = (value) => (value ? String(value).replace(/^\/?uploads\//, '') : null);
+/** URL publik / path database → path database (tanpa ?v=) */
+const toDbPath = (value) => (value ? String(value).replace(/^\/?uploads\//, '').replace(/\?.*$/, '') : null);
 /** Hapus file lama di folder uploads (abaikan bila tidak ada) */
 const removeUpload = (dbPath) => {
   if (!dbPath || /^(https?:)?\/\//.test(dbPath)) return;

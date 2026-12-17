@@ -24,6 +24,15 @@ backend/uploads/**/*
 !backend/uploads/images/kita-indonesia-pasar-seni-tradisional.jpg
 !backend/uploads/images/lemongrass.jpg
 !backend/uploads/images/pojok-umkm.jpg
+!backend/uploads/images/cappuccino-cincau.jpg
+!backend/uploads/images/chococizz-risol.jpg
+!backend/uploads/images/coffee-jelly-dessert.jpg
+!backend/uploads/images/es-yahuut.jpg
+!backend/uploads/images/jasuke-risol.jpg
+!backend/uploads/images/kulit-nobg.png
+!backend/uploads/images/matcha-cincau.jpg
+!backend/uploads/images/rougut-risol.jpg
+!backend/uploads/images/spicy-chicken-risol.jpg
 
 # Log & OS
 logs/
