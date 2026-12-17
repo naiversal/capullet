@@ -25,6 +25,12 @@ const BADGES = [
 
 export default function HomePage() {
   const bestSellers = useFetch(() => productApi.list({ sort: 'popular' }));
+  // "Terlaris" = produk yang dicentang Terlaris oleh admin (sama dengan label di kartu produk).
+  // Bila belum ada yang dicentang, tampilkan 3 produk dengan penjualan terbanyak.
+  const flagged = (bestSellers.data || []).filter((p) => p.isBestSeller);
+  const topSellers = flagged.length
+    ? flagged
+    : (bestSellers.data || []).filter((p) => p.sold > 0).sort((a, b) => b.sold - a.sold).slice(0, 3);
   const newest = useFetch(() => productApi.list({ sort: 'newest' }));
   const categories = useFetch(() => categoryApi.list());
   const testimonials = useFetch(() => reviewApi.latest(5));
@@ -37,7 +43,7 @@ export default function HomePage() {
       {/* Hero – foto produk penuh dengan tagline merek */}
       <div className="lg:mt-6 lg:grid lg:grid-cols-[1.55fr_1fr] lg:gap-6">
         <section className="relative -mx-4 flex min-h-[420px] flex-col justify-end overflow-hidden px-5 pt-24 pb-6 text-white sm:mx-0 sm:mt-4 sm:rounded-3xl lg:mt-0 lg:min-h-[520px] lg:p-12">
-          <img className="absolute inset-0 size-full object-cover object-[85%_50%] scale-125 -translate-y-[6%]" src={heroImg} alt="" fetchPriority="high" />
+          <img className="absolute inset-0 size-full object-cover" src={heroImg} alt="" fetchPriority="high" />
           <div className="absolute inset-0 bg-linear-to-t from-navy-2/95 via-navy-2/55 to-navy-2/0" />
           <p className="relative text-sm font-medium text-sky">Capullet Pangan Lumintu</p>
           <h1 className="relative mt-2 font-display text-[44px] leading-[0.98] font-extrabold tracking-[-0.02em] text-white lg:text-[76px]">
@@ -109,7 +115,8 @@ export default function HomePage() {
         </div>
       </Section>
 
-      {/* Produk terlaris – geser di HP, grid di desktop */}
+      {/* Produk terlaris – geser di HP, grid di desktop; disembunyikan bila tidak ada */}
+      {(bestSellers.loading || bestSellers.error || topSellers.length > 0) && (
       <Section>
         <SectionHead title="Terlaris" subtitle="Selalu habis duluan!" to="/produk" linkLabel="Lihat semua" />
         {bestSellers.loading ? (
@@ -118,12 +125,13 @@ export default function HomePage() {
           <ErrorState error={bestSellers.error} onRetry={bestSellers.reload} />
         ) : (
           <div className={cn(hScroll, 'lg:grid lg:grid-cols-4 lg:overflow-visible')}>
-            {bestSellers.data.slice(0, 6).map((p, i) => (
-              <ProductCard key={p.id} product={p} className={cn('w-[44vw] max-w-[220px] lg:w-auto lg:max-w-none', i >= 4 && 'lg:hidden')} />
+            {topSellers.slice(0, 4).map((p) => (
+              <ProductCard key={p.id} product={p} className="w-[44vw] max-w-[220px] lg:w-auto lg:max-w-none" />
             ))}
           </div>
         )}
       </Section>
+      )}
 
       {/* Menu baru */}
       {newProduct && (

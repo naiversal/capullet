@@ -10,15 +10,21 @@ import { formatRupiah, formatRupiahShort } from '../../utils/format';
  *   tetap bisa dilihat dengan mengarahkan kursor / mengetuk grafik.
  * data: [{ date: 'YYYY-MM-DD', total: number, ... }]
  */
-export default function LineChart({ data = [], valueKey = 'total', label = 'Total', height = 220, extra, compact = false }) {
+export default function LineChart({ data = [], valueKey = 'total', label = 'Total', height: minHeight = 220, extra, compact = false, fill = false, className = '' }) {
   const wrapRef = useRef(null);
   const [width, setWidth] = useState(320);
+  const [boxHeight, setBoxHeight] = useState(minHeight);
+  // fill: tinggi grafik mengikuti tinggi wadah (mis. kartu yang direntangkan grid), minimal `height`
+  const height = fill ? Math.max(minHeight, Math.round(boxHeight)) : minHeight;
   const [active, setActive] = useState(null);
 
   useEffect(() => {
     const el = wrapRef.current;
     if (!el) return undefined;
-    const ro = new ResizeObserver(([entry]) => setWidth(Math.max(240, entry.contentRect.width)));
+    const ro = new ResizeObserver(([entry]) => {
+      setWidth(Math.max(240, entry.contentRect.width));
+      setBoxHeight(entry.contentRect.height);
+    });
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
@@ -57,8 +63,9 @@ export default function LineChart({ data = [], valueKey = 'total', label = 'Tota
   const tooltipLeft = active !== null ? cx(active) : 0;
 
   return (
-    <div className="relative w-full min-w-0" ref={wrapRef}>
-      <svg width={width} height={height} role="img" aria-label={`Grafik ${label}`} className="block overflow-visible font-sans">
+    <div className={`relative w-full min-w-0 ${className}`} ref={wrapRef} style={fill ? { minHeight } : undefined}>
+      {/* mode fill: svg absolut agar tidak ikut menentukan tinggi wadah (mencegah grafik "mengunci" tinggi) */}
+      <svg width={width} height={height} role="img" aria-label={`Grafik ${label}`} className={`block overflow-visible font-sans ${fill ? 'absolute inset-x-0 top-0' : ''}`}>
         <defs>
           <linearGradient id="lineChartArea" x1="0" x2="0" y1="0" y2="1">
             <stop offset="0%" stopColor="var(--color-sky)" stopOpacity="0.45" />

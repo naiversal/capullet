@@ -50,7 +50,7 @@ export default function Dashboard() {
 
       {/* HP: Pesanan terbaru → Stok menipis → Grafik (paling bawah).
           Desktop: grafik di kolom kiri, pesanan & stok di kolom kanan. */}
-      <div className="lg:grid lg:grid-cols-[1.4fr_1fr] lg:items-start lg:gap-4">
+      <div className="lg:grid lg:grid-cols-[1.4fr_1fr] lg:gap-4">
         <div className="lg:col-start-2 lg:row-start-1">
           <SectionTitle
             title="Pesanan terbaru"
@@ -106,7 +106,8 @@ export default function Dashboard() {
           )}
         </div>
 
-        <div className={cn(card, 'mt-4 p-3.5 lg:col-start-1 lg:row-start-1 lg:mt-0')}>
+        {/* desktop: kartu grafik setinggi kolom kanan (ikut memanjang bila ada "Stok menipis") */}
+        <div className={cn(card, 'mt-4 flex flex-col p-3.5 lg:col-start-1 lg:row-start-1 lg:mt-0')}>
           <CardTitle
             title="Omzet 7 hari"
             subtitle="dalam ribu Rp"
@@ -116,7 +117,7 @@ export default function Dashboard() {
               </Link>
             }
           />
-          <LineChart data={data.last7} label="Omzet" height={170} compact />
+          <LineChart data={data.last7} label="Omzet" height={170} compact fill className="flex-1" />
         </div>
       </div>
     </>

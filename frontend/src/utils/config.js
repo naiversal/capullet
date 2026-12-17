@@ -12,8 +12,10 @@ export const STORE = {
   name: 'Capullet',
   legalName: 'Capullet Pangan Lumintu',
   tagline: 'A Taste To Remember',
-  /** Halaman semua ulasan Capullet di Google Maps (place ID dari data Outscraper) */
-  googleReviewsUrl: 'https://search.google.com/local/reviews?placeid=ChIJjWXISLV_9i0RYfprZEsAsOc',
+  /** Halaman Capullet di Google Maps (format Maps URLs resmi; place ID dari data Outscraper).
+   *  Di HP otomatis membuka aplikasi Google Maps bila terpasang. */
+  googleReviewsUrl:
+    'https://www.google.com/maps/search/?api=1&query=Keripik%20usus%20dan%20kulit%20samarinda%20Capullet&query_place_id=ChIJjWXISLV_9i0RYfprZEsAsOc',
 };
 
 /** Nilai awal konten situs – dipakai bila backend belum mengirim / key belum diisi. */
