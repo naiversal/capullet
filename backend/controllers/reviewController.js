@@ -6,9 +6,15 @@
 const { query } = require('../config/db');
 const { ok, fail, assertValid, trim, toBool, nowSql, toIso } = require('../config/helpers');
 
-const MODEL = 'leksikon-id-v1';
+// Model utama: Naive Bayes TF-IDF dari ai-service (ai-service/api/main.py → POST /api/sentiment).
+// Bila ai-service tidak bisa dihubungi, dipakai analisis leksikon di bawah sebagai cadangan.
+const LEXICON_MODEL = 'leksikon-id-v1';
+const AI_SERVICE_URL = (process.env.AI_SERVICE_URL || 'http://localhost:8000').replace(/\/+$/, '');
+const AI_SENTIMENT_TIMEOUT_MS = Number(process.env.AI_SENTIMENT_TIMEOUT_MS) || 5000;
+const AI_BATCH = 500; // batas jumlah teks per permintaan ke ai-service
+const LOW_CONFIDENCE = 0.6; // di bawah ini, rating bintang dipakai sebagai penentu
 
-// ---------- analisis sentimen berbasis leksikon (bahasa Indonesia) ----------
+// ---------- analisis sentimen berbasis leksikon (cadangan, bahasa Indonesia) ----------
 const POSITIVE = [
   'enak', 'lezat', 'nikmat', 'sedap', 'mantap', 'mantul', 'mantab', 'gurih', 'renyah', 'krispi', 'crispy',
   'segar', 'fresh', 'lembut', 'empuk', 'wangi', 'harum', 'suka', 'puas', 'bagus', 'baik', 'rapi', 'rapih',
@@ -55,7 +61,59 @@ function analyzeSentiment(text = '', rating = null) {
   if (!label && rating) label = rating >= 4 ? 'positif' : rating <= 2 ? 'negatif' : null;
   return { label, score: Number(normalized.toFixed(4)) };
 }
+
+/** Label dari rating bintang (≥4 positif, ≤2 negatif, 3 / kosong = tidak ditentukan). */
+const labelFromRating = (rating) => (rating ? (rating >= 4 ? 'positif' : rating <= 2 ? 'negatif' : null) : null);
+
+/** Panggil model Naive Bayes di ai-service untuk sekumpulan teks. */
+async function predictWithModel(texts) {
+  const results = [];
+  let modelName = null;
+  for (let i = 0; i < texts.length; i += AI_BATCH) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), AI_SENTIMENT_TIMEOUT_MS);
+    try {
+      const response = await fetch(`${AI_SERVICE_URL}/api/sentiment`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({ texts: texts.slice(i, i + AI_BATCH) }),
+        signal: controller.signal,
+      });
+      if (!response.ok) throw new Error(`ai-service membalas HTTP ${response.status}`);
+      const data = await response.json();
+      modelName = data.model;
+      results.push(...data.results);
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+  return { modelName, results };
+}
+
+/**
+ * Analisis sentimen untuk banyak ulasan sekaligus.
+ * @param {{ text: string, rating: number|null }[]} items
+ * @returns {Promise<{ label: 'positif'|'negatif'|null, score: number, model: string }[]>}
+ */
+async function analyzeMany(items) {
+  if (!items.length) return [];
+  try {
+    const { modelName, results } = await predictWithModel(items.map((it) => it.text));
+    return results.map((r, i) => {
+      // model ragu (mis. ulasan campuran) → ikuti rating bila ada
+      const byRating = r.confidence < LOW_CONFIDENCE ? labelFromRating(items[i].rating) : null;
+      return { label: byRating || r.label || labelFromRating(items[i].rating), score: r.score, model: modelName };
+    });
+  } catch (err) {
+    console.warn('[sentimen] ai-service tidak tersedia, memakai leksikon:', err.message);
+    return items.map((it) => ({ ...analyzeSentiment(it.text, it.rating), model: LEXICON_MODEL }));
+  }
+}
+
+const analyzeOne = async (text, rating) => (await analyzeMany([{ text, rating }]))[0];
+
 exports.analyzeSentiment = analyzeSentiment;
+exports.analyzeMany = analyzeMany;
 
 const mapReview = (r) => ({
   id: r.id_testimoni,
@@ -90,11 +148,11 @@ exports.create = async (req, res) => {
   else if (comment.length > 1000) errors.comment = 'Ulasan maksimal 1000 karakter';
   assertValid(errors, 'Ulasan belum lengkap');
 
-  const s = analyzeSentiment(comment, rating);
+  const s = await analyzeOne(comment, rating);
   const result = await query(
     `INSERT INTO testimoni (nama_pemberi, profil, rating, isi_testimoni, sumber, sentimen, skor_sentimen, model_sentimen, dianalisis_at)
      VALUES (?, ?, ?, ?, 'asli', ?, ?, ?, ?)`,
-    [name, profile || null, rating, comment, s.label, s.score, MODEL, nowSql()],
+    [name, profile || null, rating, comment, s.label, s.score, s.model, nowSql()],
   );
   const [row] = await query(`${SELECT} WHERE t.id_testimoni = ?`, [result.insertId]);
   ok(res, mapReview(row), 'Terima kasih atas ulasan Anda!', 201);
@@ -110,7 +168,7 @@ exports.latest = async (req, res) => {
   ok(res, rows.map(mapReview));
 };
 
-// GET /api/reviews?search=&sentiment=positif|negatif|belum&rating=&source=asli|dummy&status=active|hidden  (admin)
+// GET /api/reviews?search=&sentiment=positif|negatif|belum&rating=&source=asli|google|dummy&status=active|hidden  (admin)
 exports.list = async (req, res) => {
   const q = req.query;
   const where = [];
@@ -119,7 +177,7 @@ exports.list = async (req, res) => {
     where.push('t.rating = ?');
     params.push(Number(q.rating));
   }
-  if (['asli', 'dummy'].includes(q.source)) {
+  if (['asli', 'google', 'dummy'].includes(q.source)) {
     where.push('t.sumber = ?');
     params.push(q.source);
   }
@@ -160,15 +218,16 @@ exports.setActive = async (req, res) => {
 exports.analyze = async (req, res) => {
   const all = toBool(req.body?.all);
   const rows = await query(`SELECT * FROM testimoni ${all ? '' : 'WHERE sentimen IS NULL OR skor_sentimen IS NULL'}`);
+  const analyses = await analyzeMany(rows.map((r) => ({ text: r.isi_testimoni, rating: r.rating ? Number(r.rating) : null })));
   let updated = 0;
-  for (const r of rows) {
-    const s = analyzeSentiment(r.isi_testimoni, r.rating ? Number(r.rating) : null);
+  for (const [i, r] of rows.entries()) {
+    const s = analyses[i];
     // label yang sudah diisi manual (mis. data dummy berlabel) dipertahankan, kecuali diminta analisis ulang semua
     const label = all || !r.sentimen ? s.label : r.sentimen;
     await query('UPDATE testimoni SET sentimen = ?, skor_sentimen = ?, model_sentimen = ?, dianalisis_at = ? WHERE id_testimoni = ?', [
       label,
       s.score,
-      all || !r.sentimen ? MODEL : r.model_sentimen || 'label-manual',
+      all || !r.sentimen ? s.model : r.model_sentimen || 'label-manual',
       nowSql(),
       r.id_testimoni,
     ]);

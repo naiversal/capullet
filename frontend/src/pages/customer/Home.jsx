@@ -183,7 +183,7 @@ export default function HomePage() {
                 <span className="grid size-9 shrink-0 place-items-center rounded-full bg-sky text-sm text-navy">{r.name.charAt(0).toUpperCase()}</span>
                 <span className="min-w-0">
                   <span className="block truncate">{r.name}</span>
-                  <small className="block truncate text-xs font-normal text-subtle">{r.profile || 'Pembeli Capullet'}</small>
+                  <small className="block truncate text-xs font-normal text-subtle">{r.source === 'google' ? 'Ulasan Google' : 'Pembeli Capullet'}</small>
                 </span>
               </figcaption>
             </figure>

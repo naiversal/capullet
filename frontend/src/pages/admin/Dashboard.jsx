@@ -1,12 +1,12 @@
 import { Link } from 'react-router-dom';
 import { LuBanknote } from 'react-icons/lu';
-import { FiShoppingCart, FiClock, FiPackage, FiChevronRight, FiUser, FiTruck, FiBarChart2, FiFileText, FiShoppingBag } from 'react-icons/fi';
+import { FiShoppingCart, FiClock, FiChevronRight, FiUser, FiTruck, FiShoppingBag, FiPlus } from 'react-icons/fi';
 import { reportApi } from '../../services';
 import { useAuth } from '../../components/common/AuthContext';
 import { useFetch } from '../../utils/useFetch';
 import { Loader, ErrorState, CardTitle } from '../../components/common/Feedback';
 import { StatCard, StatGrid, SectionTitle } from '../../components/admin/StatCard';
-import { card, cn, linkChev } from '../../utils/ui';
+import { btn, card, cn, linkChev } from '../../utils/ui';
 import { StatusBadge } from '../../components/common/Shared';
 import LineChart from '../../components/admin/LineChart';
 import { formatRupiah, formatDate } from '../../utils/format';
@@ -19,17 +19,6 @@ export default function Dashboard() {
   if (error) return <ErrorState error={error} onRetry={reload} />;
 
   const today = new Date().toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
-
-  // menu pintas: hanya 4 halaman yang paling sering dibuka
-  const menu = [
-    { to: '/admin/produk', icon: FiPackage, title: 'Produk', sub: `${data.totalProducts} produk` },
-    { to: '/admin/belanja', icon: FiTruck, title: 'Belanja bahan', sub: `${data.totalPurchases} catatan` },
-    { to: '/admin/laporan/belanja', icon: FiFileText, title: 'Laporan belanja', sub: 'Pengeluaran bahan' },
-    { to: '/admin/laporan/penjualan', icon: FiBarChart2, title: 'Laporan penjualan', sub: 'Omzet & terlaris' },
-  ];
-
-  const tile = 'flex min-w-0 items-center gap-2.5 rounded-card border p-3';
-  const tileIcon = 'grid size-8 shrink-0 place-items-center rounded-[9px] text-base';
 
   return (
     <>
@@ -50,58 +39,24 @@ export default function Dashboard() {
         </span>
       </section>
 
-      <SectionTitle
-        title="Ringkasan"
-        action={
-          <Link to="/admin/penjualan" className={linkChev}>
-            Penjualan <FiChevronRight />
-          </Link>
-        }
-      />
+      {/* Ringkasan sekaligus menu pintas: tiap kartu membuka halaman terkait */}
+      <SectionTitle title="Ringkasan" />
       <StatGrid>
-        <StatCard icon={LuBanknote} tone="navy" value={formatRupiah(data.monthRevenue)} label="Penjualan bulan ini" />
-        <StatCard icon={FiTruck} tone="sky" value={formatRupiah(data.monthSpending)} label="Belanja bulan ini" />
-        <StatCard icon={FiClock} tone="amber" value={data.pendingOrders} label="Menunggu konfirmasi" />
-        <StatCard icon={FiShoppingBag} tone="blue" value={formatRupiah(data.todayRevenue || 0)} label="Penjualan hari ini" />
+        <StatCard to="/admin/laporan/penjualan" icon={LuBanknote} tone="navy" value={formatRupiah(data.monthRevenue)} label="Penjualan bulan ini" />
+        <StatCard to="/admin/laporan/belanja" icon={FiTruck} tone="sky" value={formatRupiah(data.monthSpending)} label="Belanja bulan ini" />
+        <StatCard to="/admin/pesanan?status=pending" icon={FiClock} tone="amber" value={data.pendingOrders} label="Menunggu konfirmasi" />
+        <StatCard to="/admin/penjualan" icon={FiShoppingBag} tone="blue" value={formatRupiah(data.todayRevenue || 0)} label="Penjualan hari ini" />
       </StatGrid>
 
+      {/* HP: Pesanan terbaru → Stok menipis → Grafik (paling bawah).
+          Desktop: grafik di kolom kiri, pesanan & stok di kolom kanan. */}
       <div className="lg:grid lg:grid-cols-[1.4fr_1fr] lg:items-start lg:gap-4">
-        <div>
-          <SectionTitle title="Menu" />
-          <div className="mb-4 grid grid-cols-2 gap-2.5 md:grid-cols-4 lg:grid-cols-2">
-            {menu.map((m) => (
-              <Link key={m.to} to={m.to} className={cn(tile, 'border-line bg-white text-navy hover:border-sky')}>
-                <span className={cn(tileIcon, 'bg-sky-soft text-link')}>
-                  <m.icon />
-                </span>
-                <span className="min-w-0">
-                  <strong className="block text-[12.5px]">{m.title}</strong>
-                  <small className="block text-[11.5px] text-muted">{m.sub}</small>
-                </span>
-              </Link>
-            ))}
-          </div>
-
-          <div className={cn(card, 'mb-4 p-3.5')}>
-            <CardTitle
-              title="Omzet 7 hari"
-              subtitle="dalam ribu Rp"
-              action={
-                <Link to="/admin/laporan/penjualan" className={linkChev}>
-                  Lihat laporan <FiChevronRight />
-                </Link>
-              }
-            />
-            <LineChart data={data.last7} label="Omzet" height={170} compact />
-          </div>
-        </div>
-
-        <div>
+        <div className="lg:col-start-2 lg:row-start-1">
           <SectionTitle
             title="Pesanan terbaru"
             action={
-              <Link to="/admin/pesanan" className={linkChev}>
-                Lihat semua <FiChevronRight />
+              <Link to="/admin/pesanan?baru=1" className={btn('dark', 'sm', 'rounded-[10px]')}>
+                <FiPlus /> Tambah pesanan
               </Link>
             }
           />
@@ -125,9 +80,14 @@ export default function Dashboard() {
               </Link>
             ))}
           </div>
+          <div className="mt-1 flex justify-end">
+            <Link to="/admin/pesanan" className={linkChev}>
+              Lihat semua pesanan <FiChevronRight />
+            </Link>
+          </div>
 
           {data.lowStock.length > 0 && (
-            <div className={cn(card, 'mt-4 p-3.5')}>
+            <div className={cn(card, 'mt-3 p-3.5')}>
               <CardTitle
                 title="Stok menipis"
                 action={
@@ -144,6 +104,19 @@ export default function Dashboard() {
               ))}
             </div>
           )}
+        </div>
+
+        <div className={cn(card, 'mt-4 p-3.5 lg:col-start-1 lg:row-start-1 lg:mt-0')}>
+          <CardTitle
+            title="Omzet 7 hari"
+            subtitle="dalam ribu Rp"
+            action={
+              <Link to="/admin/laporan/penjualan" className={linkChev}>
+                Lihat laporan <FiChevronRight />
+              </Link>
+            }
+          />
+          <LineChart data={data.last7} label="Omzet" height={170} compact />
         </div>
       </div>
     </>

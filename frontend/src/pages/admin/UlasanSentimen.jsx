@@ -135,7 +135,8 @@ export default function UlasanSentimen() {
           </Select>
           <Select value={source} onChange={(e) => setSource(e.target.value)} aria-label="Saring sumber">
             <option value="">Semua sumber</option>
-            <option value="asli">Asli</option>
+            <option value="asli">Website</option>
+            <option value="google">Google</option>
             <option value="dummy">Dummy</option>
           </Select>
         </div>
@@ -159,6 +160,7 @@ export default function UlasanSentimen() {
                   <p>{r.comment}</p>
                   <div className="mt-1 flex flex-wrap justify-end gap-1 lg:justify-start">
                     {r.source === 'dummy' && <Badge tone="neutral">Contoh</Badge>}
+                    {r.source === 'google' && <Badge tone="info">Google</Badge>}
                     {!r.isActive && <Badge tone="warning">Disembunyikan</Badge>}
                   </div>
                 </div>

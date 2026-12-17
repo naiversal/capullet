@@ -78,7 +78,7 @@ CREATE TABLE testimoni (
     id_testimoni INT AUTO_INCREMENT PRIMARY KEY,
     nama_pemberi VARCHAR(100) NOT NULL,
     rating INT NULL CHECK (rating IS NULL OR (rating >= 1 AND rating <= 5)),
-    sumber VARCHAR(10) NOT NULL DEFAULT 'asli' CHECK (sumber IN ('asli', 'dummy')),
+    sumber VARCHAR(10) NOT NULL DEFAULT 'asli' CHECK (sumber IN ('asli', 'google', 'dummy')),  -- google = hasil scraping Google Maps
     isi_testimoni VARCHAR(1000) NOT NULL,
     sentimen VARCHAR(10) NULL CHECK (sentimen IS NULL OR sentimen IN ('positif', 'negatif')),
     skor_sentimen DECIMAL(5, 4) NULL,

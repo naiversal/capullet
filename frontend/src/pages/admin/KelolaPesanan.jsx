@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { FiPlus, FiEye, FiEdit2, FiTrash2, FiMessageCircle, FiShoppingCart, FiClock, FiTruck, FiUser, FiShoppingBag, FiTrendingUp, FiPieChart, FiCheckCircle } from 'react-icons/fi';
 import { orderApi, productApi } from '../../services';
 import { useFetch, useDebounce } from '../../utils/useFetch';
@@ -27,8 +28,13 @@ const itemsLabel = (o) => o.items.map((it) => `${it.qty}× ${it.name}${it.fried 
  */
 export default function KelolaPesanan() {
   const toast = useToast();
+  // pintasan dari Dashboard: ?baru=1 langsung membuka form, ?status=pending langsung menyaring status
+  const [searchParams, setSearchParams] = useSearchParams();
   const [search, setSearch] = useState('');
-  const [status, setStatus] = useState('');
+  const [status, setStatus] = useState(() => {
+    const s = searchParams.get('status');
+    return s && ORDER_STATUS[s] ? s : '';
+  });
   const [date, setDate] = useState('');
   const q = useDebounce(search);
   const params = { search: q, status, start: date, end: date };
@@ -36,7 +42,13 @@ export default function KelolaPesanan() {
   const orders = useFetch(() => orderApi.list(params), [JSON.stringify(params)]);
 
   const [detail, setDetail] = useState(null);
-  const [editing, setEditing] = useState(null);
+  const [editing, setEditing] = useState(() => (searchParams.get('baru') === '1' ? {} : null));
+
+  // parameter dibersihkan dari URL setelah dibaca, supaya refresh tidak membuka form lagi
+  useEffect(() => {
+    if (searchParams.has('baru') || searchParams.has('status')) setSearchParams({}, { replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const reloadAll = () => {
     all.reload();

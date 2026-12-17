@@ -1,3 +1,6 @@
 fastapi>=0.110
 uvicorn[standard]>=0.29
 google-genai>=1.0
+# versi scikit-learn HARUS sama dengan saat model dilatih (model_sentimen_kuliner.joblib dibuat dengan 1.6.1)
+scikit-learn==1.6.1
+joblib>=1.3

@@ -5,7 +5,7 @@ import { reviewApi } from '../../services';
 import { useToast } from '../common/ToastContext';
 import { btn, inputCls } from '../../utils/ui';
 
-const EMPTY = { name: '', profile: '', rating: 0, comment: '' };
+const EMPTY = { name: '', rating: 0, comment: '' };
 
 /** Use case: Buat Ulasan – modal "Tulis ulasan" di beranda. Ulasan berlaku untuk toko (tabel testimoni). */
 export default function ReviewModal({ open, onClose, onCreated }) {
@@ -28,7 +28,7 @@ export default function ReviewModal({ open, onClose, onCreated }) {
     if (Object.keys(errs).length) return;
     setSaving(true);
     try {
-      await reviewApi.create({ name: form.name, profile: form.profile, rating: form.rating, comment: form.comment });
+      await reviewApi.create({ name: form.name, rating: form.rating, comment: form.comment });
       toast.success('Ulasan terkirim. Terima kasih!');
       setForm(EMPTY);
       onCreated?.();
@@ -63,9 +63,6 @@ export default function ReviewModal({ open, onClose, onCreated }) {
         </Field>
         <Field label="Nama" required error={errors.name} htmlFor="rv-name">
           <input className={inputCls} id="rv-name" value={form.name} onChange={(e) => set('name', e.target.value)} placeholder="Nama kamu" maxLength={100} />
-        </Field>
-        <Field label="Status (opsional)" hint="Mis. Pelanggan setia" error={errors.profile} htmlFor="rv-profile">
-          <input className={inputCls} id="rv-profile" value={form.profile} onChange={(e) => set('profile', e.target.value)} maxLength={100} />
         </Field>
         <Field label="Ulasan" required error={errors.comment} htmlFor="rv-comment" hint={`${form.comment.length}/500`}>
           <textarea

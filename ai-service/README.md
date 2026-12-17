@@ -48,3 +48,18 @@ Model **Multinomial Naive Bayes (TF-IDF Bigram, `ngram_range=(1, 2)`, `sublinear
 ## 5. Fitur Generatif AI & Serving REST API
 * **Fitur Generatif AI (`analisis_ulasan_kuliner`):** Mengelompokkan ulasan hasil prediksi `model_sentimen_kuliner.joblib` menjadi sentimen positif dan negatif, lalu mengirim ringkasan serta daftar keluhan ke `gemini-3.5-flash-lite` untuk menghasilkan ringkasan ulasan dan 3 rekomendasi perbaikan usaha kuliner.
 * **Artefak & REST API:** Model terbaik disimpan ke `model_sentimen_kuliner.joblib` dan kamus slang ke `slang_dict.json` agar dapat dimuat oleh layanan *backend* untuk melayani prediksi sentimen dan rekomendasi bisnis secara daring.
+## 6. Menjalankan Layanan & Endpoint
+```bash
+cd ai-service
+python -m venv venv && source venv/bin/activate   # Windows: venv\Scripts\activate
+pip install -r requirements.txt                   # scikit-learn dikunci 1.6.1 (versi saat model dilatih)
+uvicorn api.main:app --port 8000
+```
+
+| Method | Endpoint | Keterangan |
+| :--- | :--- | :--- |
+| GET | `/health` | Cek layanan & nama model sentimen |
+| POST | `/api/sentiment` | Body `{ "texts": ["...", "..."] }` (1–500 teks) → `{ model, results: [{ label, score, confidence }] }`. `score` = P(positif) − P(negatif) |
+| POST | `/api/generate-description` | Generator deskripsi produk (butuh `GEMINI_API_KEY`) |
+
+Backend (`backend/controllers/reviewController.js`) memanggil `/api/sentiment` setiap ada ulasan baru dan saat admin menekan tombol analisis. Bila keyakinan model < 0,6 (ulasan campuran) dan ulasan memiliki rating, label mengikuti rating. Bila layanan ini mati, backend otomatis memakai analisis leksikon cadangan (`leksikon-id-v1`).
