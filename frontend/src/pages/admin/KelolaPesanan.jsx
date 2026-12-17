@@ -1,5 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useMemo, useState } from 'react';
 import { FiPlus, FiEye, FiEdit2, FiTrash2, FiMessageCircle, FiShoppingCart, FiClock, FiTruck, FiUser, FiShoppingBag, FiTrendingUp, FiPieChart, FiCheckCircle } from 'react-icons/fi';
 import { orderApi, productApi } from '../../services';
 import { useFetch, useDebounce } from '../../utils/useFetch';
@@ -38,16 +37,6 @@ export default function KelolaPesanan() {
 
   const [detail, setDetail] = useState(null);
   const [editing, setEditing] = useState(null);
-  const location = useLocation();
-  const navigate = useNavigate();
-
-  // tombol "Buat pesanan" di Dashboard membuka formulir pesanan baru
-  useEffect(() => {
-    if (location.state?.newOrder) {
-      setEditing({});
-      navigate(location.pathname, { replace: true, state: null });
-    }
-  }, [location.state, location.pathname, navigate]);
 
   const reloadAll = () => {
     all.reload();
@@ -78,7 +67,7 @@ export default function KelolaPesanan() {
     <>
       <PageHeader
         crumbs={[{ label: 'Pesanan' }]}
-        title="Pesanan online"
+        title="Pesanan"
         subtitle="Pesanan Selesai otomatis tercatat di Penjualan"
         actions={
           <button type="button" className={btn('dark', 'md', 'h-10 rounded-[10px] px-4')} onClick={() => setEditing({})}>
@@ -285,7 +274,10 @@ function OrderForm({ order, onClose, onSaved }) {
     const p = productMap[it.productId];
     return p ? p.price + (it.fried && p.canFry ? p.fryPrice : 0) : 0;
   };
-  const total = form.items.reduce((s, it) => s + linePrice(it) * (Number(it.qty) || 0), 0) + (Number(form.shippingCost) || 0);
+  // ongkir hanya berlaku untuk pengiriman kurir; ambil sendiri selalu 0
+  const isKurir = form.deliveryMethod === 'kurir';
+  const shippingCost = isKurir ? Math.max(0, Number(form.shippingCost) || 0) : 0;
+  const total = form.items.reduce((s, it) => s + linePrice(it) * (Number(it.qty) || 0), 0) + shippingCost;
 
   const submit = async (e) => {
     e.preventDefault();
@@ -301,12 +293,12 @@ function OrderForm({ order, onClose, onSaved }) {
     try {
       const payload = {
         ...form,
-        shippingCost: Number(form.shippingCost) || 0,
+        shippingCost,
         items: items.map((it) => ({ productId: Number(it.productId), qty: Number(it.qty), fried: it.fried })),
       };
       if (isNew) {
         // pesanan baru memakai alur checkout yang sama (status awal Menunggu),
-        // lalu ongkir & status yang dipilih admin langsung disimpan
+        // lalu ongkir (kurir) & status yang dipilih admin langsung disimpan
         const created = await orderApi.create(payload);
         if (payload.status !== 'pending' || payload.shippingCost > 0) await orderApi.update(created.id, payload);
         toast.success(`Pesanan ${created.code} dibuat`);
@@ -351,9 +343,6 @@ function OrderForm({ order, onClose, onSaved }) {
           <Field label="WhatsApp" error={errors.phone} htmlFor="sf-phone">
             <input className={inputCls} id="sf-phone" type="tel" value={form.phone} onChange={(e) => set('phone', e.target.value)} placeholder="0812…" />
           </Field>
-          <Field label="Ongkir" hint="Isi setelah ongkir disepakati" htmlFor="sf-ship">
-            <input className={inputCls} id="sf-ship" type="number" min="0" value={form.shippingCost} onChange={(e) => set('shippingCost', e.target.value)} />
-          </Field>
           <Field label="Status" htmlFor="sf-status">
             <Select id="sf-status" value={form.status} onChange={(e) => set('status', e.target.value)}>
               {Object.entries(ORDER_STATUS).map(([k, v]) => (
@@ -381,6 +370,26 @@ function OrderForm({ order, onClose, onSaved }) {
               ))}
             </Select>
           </Field>
+          {/* ongkir hanya bisa diisi bila pengiriman lewat kurir */}
+          {isKurir ? (
+            <Field label="Ongkir" hint="Isi setelah ongkir disepakati" htmlFor="sf-ship">
+              <input
+                className={inputCls}
+                id="sf-ship"
+                type="number"
+                min="0"
+                step="1000"
+                inputMode="numeric"
+                value={form.shippingCost}
+                onChange={(e) => set('shippingCost', e.target.value)}
+                placeholder="0"
+              />
+            </Field>
+          ) : (
+            <Field label="Ongkir" hint="Pilih Kurir untuk mengisi ongkir">
+              <p className="flex min-h-12 items-center rounded-xl border border-dashed border-line-2 bg-bg px-3.5 text-sm text-subtle lg:min-h-11">Gratis · ambil sendiri</p>
+            </Field>
+          )}
         </div>
         {form.deliveryMethod === 'kurir' && (
           <Field label="Alamat" error={errors.address} htmlFor="sf-address">

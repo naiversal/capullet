@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { FiMinus, FiPlus, FiStar } from 'react-icons/fi';
+import { FiMinus, FiPlus, FiStar, FiTrash2 } from 'react-icons/fi';
 import { cn } from '../../utils/ui';
 
 export function Field({ label, error, hint, children, htmlFor, className = '' }) {
@@ -32,14 +32,22 @@ export function Field({ label, error, hint, children, htmlFor, className = '' })
 export function QuantityInput({ value, onChange, min = 1, max = 99, size }) {
   const set = (v) => onChange(Math.max(min, Math.min(max, Number.isNaN(v) ? min : v)));
   const lg = size === 'lg';
+  // min = 0 (keranjang): saat jumlah tinggal 1, tombol kurang berubah jadi ikon hapus
+  const willRemove = min === 0 && value <= 1;
   const btnCls = cn(
-    'grid shrink-0 place-items-center rounded-full border-0 text-navy transition active:scale-95 disabled:cursor-not-allowed disabled:opacity-35',
+    'grid shrink-0 place-items-center rounded-full border-0 transition active:scale-95 disabled:cursor-not-allowed disabled:opacity-35',
     lg ? 'size-11 text-lg' : 'size-9 text-base',
   );
   return (
     <div className="inline-flex items-center rounded-full border border-line-2 bg-white p-0.5">
-      <button type="button" className={cn(btnCls, 'bg-transparent hover:bg-bg')} onClick={() => set(value - 1)} disabled={value <= min} aria-label="Kurangi jumlah">
-        <FiMinus />
+      <button
+        type="button"
+        className={cn(btnCls, willRemove ? 'bg-transparent text-danger hover:bg-danger-soft' : 'bg-transparent text-navy hover:bg-bg')}
+        onClick={() => set(value - 1)}
+        disabled={value <= min}
+        aria-label={willRemove ? 'Hapus produk' : 'Kurangi jumlah'}
+      >
+        {willRemove ? <FiTrash2 /> : <FiMinus />}
       </button>
       <input
         type="number"
@@ -47,11 +55,14 @@ export function QuantityInput({ value, onChange, min = 1, max = 99, size }) {
         value={value}
         min={min}
         max={max}
-        onChange={(e) => set(parseInt(e.target.value, 10))}
+        onChange={(e) => {
+          // kolom dikosongkan saat mengetik: abaikan, jangan langsung dianggap 0
+          if (e.target.value !== '') set(parseInt(e.target.value, 10));
+        }}
         aria-label="Jumlah"
         className={cn('[appearance:textfield] border-0 bg-transparent p-0 text-center font-semibold tabular-nums outline-none', lg ? 'h-11 w-10 text-base' : 'h-9 w-8 text-[15px]')}
       />
-      <button type="button" className={cn(btnCls, 'bg-sky hover:bg-sky-hover')} onClick={() => set(value + 1)} disabled={value >= max} aria-label="Tambah jumlah">
+      <button type="button" className={cn(btnCls, 'bg-sky text-navy hover:bg-sky-hover')} onClick={() => set(value + 1)} disabled={value >= max} aria-label="Tambah jumlah">
         <FiPlus />
       </button>
     </div>

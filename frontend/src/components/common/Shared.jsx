@@ -4,7 +4,7 @@ import { useAuth } from './AuthContext';
 import { Badge, Loader } from './Feedback';
 import { ORDER_STATUS, SENTIMENT_META } from '../../utils/config';
 import { toDateKey, addDays, startOfMonthKey } from '../../utils/format';
-import { chip, cn, inputCls, noScrollbar } from '../../utils/ui';
+import { chip, cn, inputCls, merge, noScrollbar } from '../../utils/ui';
 
 /** Lindungi halaman admin: wajib login (use case Login). */
 export function ProtectedRoute({ children }) {
@@ -42,9 +42,15 @@ export function DateRangeFilter({ value, onChange, allowEmpty = false }) {
     const r = p.range();
     return r.start === value.start && r.end === value.end;
   });
+  // kolom tanggal selalu 2 kolom berdampingan (dulu turun bertumpuk di HP sempit);
+  // appearance-none + rata kiri agar iOS tidak melebarkan kolom tanggal melewati kotaknya
+  const dateCls = merge(
+    inputCls,
+    'min-w-0 appearance-none px-2.5 max-[359px]:text-sm [&::-webkit-date-and-time-value]:text-left [&::-webkit-calendar-picker-indicator]:ml-1',
+  );
   return (
-    <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-      <div className={cn('flex gap-2 overflow-x-auto', noScrollbar)}>
+    <div className="flex flex-col gap-3 xl:flex-row xl:items-end xl:justify-between">
+      <div className={cn('-mx-4 flex gap-2 overflow-x-auto px-4 xl:mx-0 xl:px-0', noScrollbar)}>
         {allowEmpty && (
           <button type="button" className={chip(!value.start && !value.end)} onClick={() => onChange({ start: '', end: '' })}>
             Semua
@@ -56,10 +62,15 @@ export function DateRangeFilter({ value, onChange, allowEmpty = false }) {
           </button>
         ))}
       </div>
-      <div className="flex flex-wrap items-center gap-2 text-[11px] text-subtle sm:flex-nowrap">
-        <input className={cn(inputCls, 'min-w-0 flex-[1_1_130px] text-xs')} type="date" value={value.start} max={value.end || undefined} onChange={(e) => onChange({ ...value, start: e.target.value })} aria-label="Dari tanggal" />
-        <span className="hidden min-[421px]:inline">s.d.</span>
-        <input className={cn(inputCls, 'min-w-0 flex-[1_1_130px] text-xs')} type="date" value={value.end} min={value.start || undefined} onChange={(e) => onChange({ ...value, end: e.target.value })} aria-label="Sampai tanggal" />
+      <div className="grid grid-cols-2 gap-2 sm:max-w-[400px] xl:w-[360px] xl:shrink-0">
+        <label className="flex min-w-0 flex-col gap-1">
+          <span className="text-xs font-medium text-subtle">Dari</span>
+          <input className={dateCls} type="date" value={value.start} max={value.end || undefined} onChange={(e) => onChange({ ...value, start: e.target.value })} />
+        </label>
+        <label className="flex min-w-0 flex-col gap-1">
+          <span className="text-xs font-medium text-subtle">Sampai</span>
+          <input className={dateCls} type="date" value={value.end} min={value.start || undefined} onChange={(e) => onChange({ ...value, end: e.target.value })} />
+        </label>
       </div>
     </div>
   );

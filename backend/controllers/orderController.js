@@ -138,7 +138,32 @@ async function syncSale(conn, orderId, adminId) {
   }
 }
 
-// POST /api/orders – pelanggan checkout dari website
+/**
+ * Nomor urut pesanan berikutnya = nomor terbesar yang sudah ada + 1
+ * (mis. terakhir ORD-2026-007 → 8). Dipakai pesanan pelanggan maupun pesanan manual admin,
+ * jadi nomornya tetap berurutan walau ada pesanan yang dihapus (id_order AUTO_INCREMENT bisa loncat).
+ */
+async function nextOrderSeq(conn) {
+  const rows = await query("SELECT order_number FROM orders WHERE order_number LIKE 'ORD-%'", [], conn);
+  return rows.reduce((max, r) => Math.max(max, Number(String(r.order_number).split('-').pop()) || 0), 0) + 1;
+}
+
+/** Beri nomor ORD-TAHUN-NNN; bila bentrok dengan pesanan lain yang dibuat bersamaan, coba nomor berikutnya. */
+async function assignOrderNumber(conn, id) {
+  const [row] = await query('SELECT created_at FROM orders WHERE id_order = ?', [id], conn);
+  const year = row?.created_at ? localDateKey(row.created_at).slice(0, 4) : todayKey().slice(0, 4);
+  for (let attempt = 0; ; attempt += 1) {
+    const code = `ORD-${year}-${String((await nextOrderSeq(conn)) + attempt).padStart(3, '0')}`;
+    try {
+      await query('UPDATE orders SET order_number = ? WHERE id_order = ?', [code, id], conn);
+      return code;
+    } catch (err) {
+      if (err.code !== 'ER_DUP_ENTRY' || attempt >= 4) throw err;
+    }
+  }
+}
+
+// POST /api/orders – pelanggan checkout dari website (dipakai juga oleh "Buat pesanan" di admin)
 exports.create = async (req, res) => {
   const b = req.body || {};
   validateCustomer({ ...b, status: undefined });
@@ -164,9 +189,7 @@ exports.create = async (req, res) => {
       conn,
     );
     const id = result.insertId;
-    const [row] = await query('SELECT created_at FROM orders WHERE id_order = ?', [id], conn);
-    const year = row?.created_at ? localDateKey(row.created_at).slice(0, 4) : todayKey().slice(0, 4);
-    await query('UPDATE orders SET order_number = ? WHERE id_order = ?', [`ORD-${year}-${String(id).padStart(3, '0')}`, id], conn);
+    await assignOrderNumber(conn, id);
     await insertItems(conn, id, items);
     return findOrder(id, conn);
   });
@@ -210,7 +233,9 @@ exports.update = async (req, res) => {
     // bila pesanan sudah tercatat sebagai penjualan, stok yang terpotong olehnya dihitung tersedia kembali
     const finalItems = current.saleId ? await buildItemsAllowingReserved(conn, b.items, current) : await buildItems(conn, b.items);
     const subtotal = finalItems.reduce((s, it) => s + it.subtotal, 0);
-    const shipping = Math.max(0, Number(b.shippingCost ?? current.shippingCost) || 0);
+    // ongkir hanya untuk pengiriman kurir; ambil sendiri selalu 0
+    const delivery = b.deliveryMethod || current.deliveryMethod;
+    const shipping = delivery === 'kurir' ? Math.max(0, Number(b.shippingCost ?? current.shippingCost) || 0) : 0;
     await query(
       `UPDATE orders SET customer_name = ?, customer_phone = ?, customer_address = ?, delivery_method = ?, payment_method = ?,
          notes = ?, subtotal = ?, shipping_cost = ?, total_amount = ?, status = ? WHERE id_order = ?`,
@@ -218,7 +243,7 @@ exports.update = async (req, res) => {
         trim(b.customerName),
         normalizePhone(b.phone),
         trim(b.address),
-        b.deliveryMethod || current.deliveryMethod,
+        delivery,
         b.paymentMethod || current.paymentMethod,
         trim(b.note) || null,
         subtotal,

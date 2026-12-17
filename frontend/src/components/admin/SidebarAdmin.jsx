@@ -7,7 +7,7 @@ export const ADMIN_MENU = [
   { to: '/admin', label: 'Beranda', icon: FiGrid, end: true },
   { to: '/admin/produk', label: 'Produk', icon: FiPackage },
   { to: '/admin/kategori', label: 'Kategori', icon: FiTag },
-  { to: '/admin/pesanan', label: 'Pesanan online', icon: FiShoppingCart, badge: 'pending' },
+  { to: '/admin/pesanan', label: 'Pesanan', icon: FiShoppingCart, badge: 'pending' },
   { to: '/admin/penjualan', label: 'Penjualan', icon: FiShoppingBag },
   { to: '/admin/belanja', label: 'Belanja bahan', icon: FiTruck },
   { to: '/admin/laporan/penjualan', label: 'Laporan penjualan', icon: FiBarChart2 },

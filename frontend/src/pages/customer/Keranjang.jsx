@@ -8,6 +8,7 @@ import { productApi, orderApi } from '../../services';
 import ProductImage from '../../components/customer/ProductImage';
 import { QuantityInput, Field } from '../../components/common/Form';
 import { EmptyState } from '../../components/common/Feedback';
+import { ConfirmDialog } from '../../components/common/Modal';
 import { formatRupiah, isValidPhone } from '../../utils/format';
 import { orderWaLink } from '../../utils/formatLinkWhatsApp';
 import { useContent } from '../../services/contentService';
@@ -53,6 +54,14 @@ export default function CartPage() {
   });
   const [errors, setErrors] = useState({});
   const [submitting, setSubmitting] = useState(false);
+  // produk yang menunggu konfirmasi hapus (dari tombol hapus atau jumlah dikurangi ke 0)
+  const [removing, setRemoving] = useState(null);
+
+  const confirmRemove = () => {
+    removeItem(removing.key);
+    toast.info(`${removing.name} dihapus dari keranjang`);
+    setRemoving(null);
+  };
 
   // Perbarui harga & stok terbaru dari server
   useEffect(() => {
@@ -162,7 +171,7 @@ export default function CartPage() {
                     <button
                       type="button"
                       className="-mt-2 -mr-2 grid size-10 shrink-0 place-items-center rounded-full border-0 bg-transparent text-lg text-subtle hover:bg-danger-soft hover:text-danger"
-                      onClick={() => removeItem(it.key)}
+                      onClick={() => setRemoving(it)}
                       aria-label={`Hapus ${it.name}`}
                     >
                       <FiTrash2 />
@@ -170,7 +179,9 @@ export default function CartPage() {
                   </div>
                   <div className="flex items-center justify-between gap-2">
                     <span className={cn(priceText, 'text-base lg:text-lg')}>{formatRupiah(it.price)}</span>
-                    {!it.unavailable && <QuantityInput value={it.qty} max={it.stock} onChange={(q) => updateQty(it.key, q)} />}
+                    {!it.unavailable && (
+                      <QuantityInput value={it.qty} min={0} max={it.stock} onChange={(q) => (q < 1 ? setRemoving(it) : updateQty(it.key, q))} />
+                    )}
                   </div>
                 </div>
               </div>
@@ -253,6 +264,15 @@ export default function CartPage() {
           </div>
         </div>
       </form>
+
+      <ConfirmDialog
+        open={Boolean(removing)}
+        title="Hapus dari keranjang?"
+        message={removing ? `${removing.name}${removing.fried ? ' (digoreng)' : ''} akan dihapus dari keranjang.` : ''}
+        confirmText="Hapus"
+        onConfirm={confirmRemove}
+        onClose={() => setRemoving(null)}
+      />
     </Page>
   );
 }

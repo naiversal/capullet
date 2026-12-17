@@ -6,6 +6,8 @@ import { formatRupiah, formatRupiahShort } from '../../utils/format';
  * - mode default: sumbu Y + grid samar (laporan).
  * - mode `compact`: gaya "Tren penjualan" di Figma – tanpa sumbu Y, nilai (ribu Rp) di atas batang,
  *   batang terakhir (hari ini) berwarna gelap, hari tanpa transaksi tampil sebagai garis tipis.
+ *   Bila batang banyak (mis. 30 hari di HP), label tanggal dijarangkan dan hanya nilai tertinggi
+ *   yang ditulis supaya tidak bertumpuk; nilai lain tetap bisa dilihat dengan mengetuk batang.
  * data: [{ date: 'YYYY-MM-DD', total: number, ... }]
  */
 export default function BarChart({ data = [], valueKey = 'total', label = 'Total', height = 220, extra, compact = false }) {
@@ -30,7 +32,19 @@ export default function BarChart({ data = [], valueKey = 'total', label = 'Total
   const ticks = compact ? [] : Array.from({ length: Math.round(niceMax / step) + 1 }, (_, i) => i * step);
   const slot = data.length ? innerW / data.length : innerW;
   const barW = Math.max(2, Math.min(compact ? 22 : 24, slot * 0.6));
-  const labelEvery = Math.ceil(data.length / Math.max(1, Math.floor(innerW / 52)));
+  const labelEvery = compact
+    ? Math.max(1, Math.ceil(38 / slot)) // ±38px per label tanggal "17 Des"
+    : Math.ceil(data.length / Math.max(1, Math.floor(innerW / 52)));
+  // label terakhir yang mepet tepi kanan digeser ke kiri, jadi label sebelumnya perlu jarak lebih
+  const lastShifted = pad.left + slot * (data.length - 0.5) > width - 22;
+  const showDate = (i) => {
+    if (!compact) return i % labelEvery === 0;
+    const fromEnd = data.length - 1 - i;
+    return fromEnd % labelEvery === 0 && (fromEnd === 0 || fromEnd * slot >= (lastShifted ? 56 : 38));
+  };
+  // compact: semua angka ditulis hanya bila tiap batang cukup lebar; selain itu cukup angka tertinggi
+  const showAllValues = slot >= 28;
+  const peakIndex = data.reduce((best, d, i) => (d[valueKey] > (data[best]?.[valueKey] ?? -1) ? i : best), -1);
   const y = (v) => pad.top + innerH - (niceMax ? (v / niceMax) * innerH : 0);
   const baseY = pad.top + innerH;
 
@@ -60,13 +74,14 @@ export default function BarChart({ data = [], valueKey = 'total', label = 'Total
               ) : (
                 compact && <rect x={x} y={baseY - 3} width={barW} height={3} rx={1.5} className="fill-line-3" />
               )}
-              {compact && (
-                <text x={x + barW / 2} y={baseY - h - 5} textAnchor="middle" className="fill-navy text-[11px] font-bold">
+              {compact && (showAllValues || (i === peakIndex && v > 0)) && (
+                <text x={x + barW / 2} y={baseY - h - 5} textAnchor={edgeAnchor(x + barW / 2, width)} className="fill-navy text-[11px] font-bold">
                   {Math.round(v / 1000)}
                 </text>
               )}
-              {(compact || i % labelEvery === 0) && (
-                <text x={x + barW / 2} y={height - 6} textAnchor="middle" className="fill-subtle text-[11px]">
+              {/* label tanggal dijarangkan, dihitung dari batang terakhir agar "hari ini" selalu berlabel */}
+              {showDate(i) && (
+                <text x={x + barW / 2} y={height - 6} textAnchor={edgeAnchor(x + barW / 2, width)} className="fill-subtle text-[11px]">
                   {shortDate(d.date)}
                 </text>
               )}
@@ -99,6 +114,13 @@ export default function BarChart({ data = [], valueKey = 'total', label = 'Total
       )}
     </div>
   );
+}
+
+/** Teks di dekat tepi kiri/kanan diratakan ke dalam supaya tidak terpotong. */
+function edgeAnchor(cx, width) {
+  if (cx < 22) return 'start';
+  if (cx > width - 22) return 'end';
+  return 'middle';
 }
 
 function niceStep(v) {

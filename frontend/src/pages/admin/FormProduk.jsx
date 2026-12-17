@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useNavigate, useParams } from 'react-router-dom';
-import { FiUpload, FiImage, FiX, FiCornerUpLeft, FiSave, FiEdit3, FiZap, FiRefreshCw } from 'react-icons/fi';
+import { FiUpload, FiImage, FiX, FiCornerUpLeft, FiSave, FiEdit3, FiZap, FiRefreshCw, FiEye } from 'react-icons/fi';
 import { productApi, categoryApi } from '../../services';
 import { useFetch } from '../../utils/useFetch';
 import { useToast } from '../../components/common/ToastContext';
@@ -11,6 +12,48 @@ import { Field } from '../../components/common/Form';
 import { readImageFile } from '../../utils/image';
 import { assetUrl } from '../../utils/config';
 import { btn, cardPad, cn, inputCls, optionCard, radioDot } from '../../utils/ui';
+
+/** Pop up gambar ukuran penuh (klik latar / tombol X / Esc untuk menutup). */
+function ImagePreview({ src, name, onClose }) {
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
+  useEffect(() => {
+    const onKey = (e) => e.key === 'Escape' && closeRef.current();
+    document.addEventListener('keydown', onKey);
+    document.body.classList.add('overflow-hidden');
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.body.classList.remove('overflow-hidden');
+    };
+  }, []);
+  return createPortal(
+    <div
+      className="fixed inset-0 z-[950] flex animate-fade flex-col bg-[#11181d]/95 p-4 pt-[calc(16px+env(safe-area-inset-top))] pb-[calc(16px+env(safe-area-inset-bottom))] sm:p-8"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Pratinjau foto produk"
+      onMouseDown={(e) => e.target === e.currentTarget && onClose()}
+    >
+      <div className="mb-3 flex items-center justify-between gap-3 text-white">
+        <span className="min-w-0 truncate text-sm">{name || 'Foto produk'}</span>
+        <button
+          type="button"
+          className="grid size-10 shrink-0 place-items-center rounded-full border-0 bg-white/15 text-lg text-white transition hover:bg-white/25"
+          onClick={onClose}
+          aria-label="Tutup pratinjau"
+          autoFocus
+        >
+          <FiX />
+        </button>
+      </div>
+      {/* foto dibentangkan memenuhi area yang tersedia, proporsinya tetap */}
+      <div className="relative min-h-0 flex-1" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+        <img src={src} alt={name || 'Foto produk'} className="absolute inset-0 size-full animate-pop object-contain" />
+      </div>
+    </div>,
+    document.body,
+  );
+}
 
 function YesNo({ name, value, onChange }) {
   return (
@@ -77,6 +120,7 @@ export default function FormProduk() {
   const [saving, setSaving] = useState(false);
   const [descMode, setDescMode] = useState('manual');
   const [generating, setGenerating] = useState(false);
+  const [previewOpen, setPreviewOpen] = useState(false);
 
   useEffect(() => {
     if (product.data) {
@@ -205,10 +249,26 @@ export default function FormProduk() {
           <div className="relative mb-3 aspect-[16/10] overflow-hidden rounded-card border-2 border-dashed border-line-2 bg-bg">
             {form.image ? (
               <>
-                <img src={assetUrl(form.image)} alt="Pratinjau produk" className="size-full object-cover" />
+                {/* arahkan kursor → muncul overlay "Preview"; klik → lihat foto penuh */}
                 <button
                   type="button"
-                  className="absolute top-2 right-2 grid size-[30px] place-items-center rounded-full border-0 bg-black/55 text-white"
+                  className="group block size-full cursor-zoom-in border-0 bg-transparent p-0 outline-none"
+                  onClick={() => setPreviewOpen(true)}
+                  aria-label="Lihat foto ukuran penuh"
+                >
+                  <img src={assetUrl(form.image)} alt="Pratinjau produk" className="size-full object-cover transition duration-200 group-hover:scale-[1.03]" />
+                  <span className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 bg-navy/55 text-white opacity-0 transition duration-200 group-hover:opacity-100 group-focus-visible:opacity-100">
+                    <FiEye className="text-[26px]" aria-hidden />
+                    <span className="text-sm font-semibold">Preview</span>
+                  </span>
+                  {/* layar sentuh (tanpa hover): tanda kecil bahwa foto bisa diketuk */}
+                  <span className="absolute bottom-2 left-2 hidden items-center gap-1 rounded-full bg-black/55 px-2.5 py-1 text-xs font-semibold text-white [@media(hover:none)]:inline-flex">
+                    <FiEye aria-hidden /> Preview
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  className="absolute top-2 right-2 z-10 grid size-[30px] place-items-center rounded-full border-0 bg-black/55 text-white"
                   onClick={() => {
                     set('image', null);
                     setFileName('');
@@ -317,6 +377,8 @@ export default function FormProduk() {
           </button>
         </div>
       </form>
+
+      {previewOpen && form.image && <ImagePreview src={assetUrl(form.image)} name={fileName} onClose={() => setPreviewOpen(false)} />}
     </>
   );
 }
