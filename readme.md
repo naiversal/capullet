@@ -43,25 +43,46 @@ Pastikan perangkat lunak berikut sudah terpasang di komputer Anda sebelum menjal
    * Nyalakan layanan server MySQL di komputer Anda.
    * Buat database baru (misalnya `capullet_db`) melalui phpMyAdmin, MySQL Workbench, atau terminal.
    * Jika terdapat file skema/migrasi `.sql` di dalam proyek, impor file tersebut ke dalam database yang baru dibuat.
-
-3. **Instal Dependensi:**
+3. **Aktifkan Virtual Environtment Python**
+   * Masuk ke direktore ai-service terlebih dahulu
+   ```bash
+   cd \ai-service\
+   ```
+   * Lalu ketikkan perintah seperti dibawah ini:
+   ```bash
+   python -m venv .venv
+   ```
+   * Setelah itu, ketikkan perintah seperti ini:
+   ```bash
+   .\.venv\Scripts\Activate.ps1
+   ```
+4. **Instal Dependensi:**
    Jalankan perintah berikut untuk mengunduh seluruh paket yang dibutuhkan proyek (sesuaikan jika folder *frontend* dan *backend* dipisah):
    ```bash
    npm install
    ```
 
-4. **Konfigurasi Environment Variable:**
+5. **Konfigurasi Environment Variable:**
    Salin file `.env.example` menjadi `.env` (atau buat file `.env` baru jika belum ada), lalu sesuaikan konfigurasi koneksi database MySQL dan port server:
    ```bash
    cp .env.example .env
    ```
 
-5. **Jalankan Aplikasi:**
+6. **Jalankan Aplikasi:**
    Jalankan server pengembangan untuk memulai aplikasi secara lokal:
    ```bash
    npm run dev
    ```
    *(Catatan: Jika folder frontend dan backend terpisah, buka dua terminal berbeda dan jalankan perintah server pada masing-masing direktori).*
+   
+   Untuk menjalankan fitur AI Generative, masuk kedalam Virtual Environtment terlebih dahulu. 
+   ```bash
+   .\.venv\Scripts\Activate.ps1
+   ```
+   Lalu, jalankan perintah seperti ini:
+   ```bash
+   uvicorn api.main:app --reload --port 8000
+   ```
 
 ---
 
