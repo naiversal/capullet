@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { FiLogOut, FiMenu } from 'react-icons/fi';
 import SidebarAdmin from './SidebarAdmin';
 import { useAuth } from '../common/AuthContext';
@@ -48,7 +48,9 @@ export default function AdminLayout() {
           <button type="button" className={iconBtn('rounded-[10px] lg:hidden')} onClick={() => setOpen(true)} aria-label="Buka menu" aria-expanded={open}>
             <FiMenu />
           </button>
-          <img src="/logo.png" alt={STORE.name} className="h-[30px] w-[76px] object-contain lg:invisible" />
+          <Link to="/admin" className="lg:invisible" aria-label={`${STORE.name} – ke dashboard`}>
+            <img src="/logo.png" alt={STORE.name} className="h-[30px] w-[76px] object-contain" />
+          </Link>
           {/* penyeimbang selebar tombol menu agar logo tetap di tengah */}
           <span aria-hidden className="size-10 shrink-0 lg:hidden" />
         </header>

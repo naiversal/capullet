@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Select from '../../components/common/Select';
 import { FiTrash2, FiMessageSquare, FiStar, FiSmile, FiMeh, FiFrown, FiPieChart, FiEye, FiEyeOff, FiCpu } from 'react-icons/fi';
 import { reviewApi } from '../../services';
 import { useFetch, useDebounce } from '../../utils/useFetch';
+import Pagination from '../../components/common/Pagination';
 import { useToast } from '../../components/common/ToastContext';
 import { EmptyState, CardTitle, Badge } from '../../components/common/Feedback';
 import { StatCard, StatGrid, SectionTitle } from '../../components/admin/StatCard';
@@ -31,6 +32,20 @@ export default function UlasanSentimen() {
   const params = { search: q, sentiment, source, rating, status };
   const reviews = useFetch(() => reviewApi.list(params), [JSON.stringify(params)]);
   const [deleting, setDeleting] = useState(null);
+
+  // pagination di sisi klien: 10 ulasan per halaman, kembali ke halaman 1 saat saringan berubah
+  const PAGE_SIZE = 10;
+  const [page, setPage] = useState(1);
+  const listRef = useRef(null);
+  const allRows = reviews.data?.reviews || [];
+  const totalPages = Math.max(1, Math.ceil(allRows.length / PAGE_SIZE));
+  const currentPage = Math.min(page, totalPages); // mis. setelah hapus ulasan terakhir di halaman terakhir
+  const pageRows = allRows.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
+  useEffect(() => setPage(1), [JSON.stringify(params)]); // eslint-disable-line react-hooks/exhaustive-deps
+  const goToPage = (p) => {
+    setPage(p);
+    listRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
 
   const summary = reviews.data?.summary;
   const pct = (n) => (summary?.total ? `${Math.round((n / summary.total) * 100)}%` : '0%');
@@ -142,12 +157,12 @@ export default function UlasanSentimen() {
         </div>
       </div>
 
-      <div className="lg:rounded-card lg:border lg:border-line lg:bg-white lg:p-1">
+      <div ref={listRef} className="scroll-mt-20 lg:rounded-card lg:border lg:border-line lg:bg-white lg:p-1">
         <DataTable
           loading={reviews.loading}
           error={reviews.error}
           onRetry={reviews.reload}
-          rows={reviews.data?.reviews}
+          rows={pageRows}
           empty={<EmptyState icon={FiMessageSquare} title="Tidak ada ulasan" text="Coba ganti pilihan saringan." />}
           columns={[
             { key: 'name', label: 'Pembeli', render: (r) => <CellStack title={r.name} sub={[r.profile, formatDate(r.createdAt)].filter(Boolean).join(' · ')} /> },
@@ -204,6 +219,7 @@ export default function UlasanSentimen() {
             },
           ]}
         />
+        <Pagination page={currentPage} pageSize={PAGE_SIZE} total={allRows.length} onChange={goToPage} label="ulasan" />
       </div>
 
       <ConfirmDialog

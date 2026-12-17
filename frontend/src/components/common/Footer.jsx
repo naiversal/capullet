@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { FiMapPin, FiMessageCircle, FiInstagram, FiMail } from 'react-icons/fi';
+import { FiMapPin, FiMessageCircle, FiInstagram, FiMail, FiLock } from 'react-icons/fi';
 import { useContent } from '../../services/contentService';
 import { STORE } from '../../utils/config';
 import { waLink } from '../../utils/formatLinkWhatsApp';
@@ -10,7 +10,7 @@ export default function Footer() {
   const content = useContent();
   const social = 'grid size-11 place-items-center rounded-full bg-white/10 text-lg text-sky transition hover:bg-white/18';
   return (
-    <footer className="mt-12 bg-navy pt-8 pb-[calc(96px+env(safe-area-inset-bottom))] text-foot lg:mt-20 lg:pt-14 lg:pb-8">
+    <footer className="mt-12 bg-navy shadow-[0_2px_0_0_var(--color-navy)] pt-8 pb-[calc(96px+env(safe-area-inset-bottom))] text-foot lg:mt-20 lg:pt-14 lg:pb-8">
       <div className="mx-auto grid w-full max-w-[1200px] gap-8 px-4 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr] lg:gap-10 lg:px-8">
         <div className="flex flex-col gap-4 sm:col-span-2 lg:col-span-1">
           <Link to="/" className="self-start rounded-xl bg-white px-2.5 py-1.5" aria-label="Beranda">
@@ -56,9 +56,14 @@ export default function Footer() {
             ))}
           </dl>
         </div>
-        <p className="border-t border-white/12 pt-5 text-xs text-subtle sm:col-span-2 lg:col-span-full">
-          © {new Date().getFullYear()} Capullet. All rights reserved.
-        </p>
+        <div className="flex items-center justify-between gap-4 border-t border-white/12 pt-5 text-xs text-subtle sm:col-span-2 lg:col-span-full">
+          <p>© {new Date().getFullYear()} Capullet. All rights reserved.</p>
+          {/* Akses panel admin: sengaja kecil & pudar agar tidak mengganggu pembeli. /admin → login bila belum masuk. */}
+          <Link to="/admin" className="-my-2.5 inline-flex shrink-0 items-center gap-1 py-2.5 text-subtle no-underline transition hover:text-white">
+            <FiLock aria-hidden className="text-[11px]" />
+            Masuk admin
+          </Link>
+        </div>
       </div>
     </footer>
   );

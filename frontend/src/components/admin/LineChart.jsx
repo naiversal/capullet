@@ -41,7 +41,7 @@ export default function LineChart({ data = [], valueKey = 'total', label = 'Tota
     return fromEnd % labelEvery === 0 && (fromEnd === 0 || fromEnd * slot >= (lastShifted ? 56 : 38));
   };
   const showAllValues = slot >= 28;
-  const showDots = slot >= 10; // titik disembunyikan bila data terlalu rapat (kecuali yang aktif / terakhir)
+  const dotR = slot >= 14 ? 3.5 : slot >= 8 ? 2.5 : 2; // titik selalu tampil, mengecil bila data rapat (mis. 30 hari di HP)
   const peakIndex = data.reduce((best, d, i) => (d[valueKey] > (data[best]?.[valueKey] ?? -1) ? i : best), -1);
   const y = (v) => pad.top + innerH - (niceMax ? (v / niceMax) * innerH : 0);
   const cx = (i) => pad.left + slot * i + slot / 2;
@@ -96,15 +96,13 @@ export default function LineChart({ data = [], valueKey = 'total', label = 'Tota
           const isActive = active === i;
           return (
             <g key={d.date}>
-              {(showDots || isActive || isLast) && (
-                <circle
-                  cx={px}
-                  cy={py}
-                  r={isActive ? 5 : 3.5}
-                  strokeWidth={2}
-                  className={`transition-all ${isLast ? 'fill-navy stroke-navy' : 'fill-white stroke-link'}`}
-                />
-              )}
+              <circle
+                cx={px}
+                cy={py}
+                r={isActive ? Math.max(5, dotR + 2) : dotR}
+                strokeWidth={dotR < 3 ? 1.5 : 2}
+                className={`transition-all ${isLast ? 'fill-navy stroke-navy' : 'fill-white stroke-link'}`}
+              />
               {compact && (showAllValues || (i === peakIndex && v > 0)) && (
                 <text x={px} y={py - 8} textAnchor={edgeAnchor(px, width)} className="fill-navy text-[11px] font-bold">
                   {Math.round(v / 1000)}

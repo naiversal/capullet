@@ -23,7 +23,7 @@ export const productApi = {
 
 export const reviewApi = {
   /** Publik: ulasan positif terbaru untuk bagian "Kata Mereka" */
-  latest: (limit = 8) => api.get('/reviews/latest', { limit }),
+  latest: (limit = 5) => api.get('/reviews/latest', { limit }),
   /** Ulasan untuk toko (bukan per produk) */
   create: (data) => api.post('/reviews', data),
   /** Admin – params: search, sentiment (positif|negatif|belum), rating, source, status */

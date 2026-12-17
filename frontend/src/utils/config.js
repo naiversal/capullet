@@ -12,6 +12,8 @@ export const STORE = {
   name: 'Capullet',
   legalName: 'Capullet Pangan Lumintu',
   tagline: 'A Taste To Remember',
+  /** Halaman semua ulasan Capullet di Google Maps (place ID dari data Outscraper) */
+  googleReviewsUrl: 'https://search.google.com/local/reviews?placeid=ChIJjWXISLV_9i0RYfprZEsAsOc',
 };
 
 /** Nilai awal konten situs – dipakai bila backend belum mengirim / key belum diisi. */

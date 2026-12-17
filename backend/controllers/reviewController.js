@@ -158,12 +158,15 @@ exports.create = async (req, res) => {
   ok(res, mapReview(row), 'Terima kasih atas ulasan Anda!', 201);
 };
 
-// GET /api/reviews/latest?limit=8  (publik – "Kata Mereka" di beranda)
+// GET /api/reviews/latest?limit=5  (publik – "Kata pembeli" di beranda)
+// Hanya ulasan "sangat positif": aktif, sentimen positif, bintang 5, teks minimal 40 karakter
+// (agar tidak didominasi ulasan satu-dua kata). Urut skor sentimen tertinggi, lalu terbaru.
+const MIN_TESTIMONIAL_LENGTH = 40;
 exports.latest = async (req, res) => {
-  const limit = Math.min(Math.max(Number(req.query.limit) || 8, 1), 20);
+  const limit = Math.min(Math.max(Number(req.query.limit) || 5, 1), 5);
   const rows = await query(
-    `${SELECT} WHERE t.is_aktif = 1 AND t.sentimen = 'positif' AND (t.rating IS NULL OR t.rating >= 4)
-     ORDER BY t.created_at DESC, t.id_testimoni DESC LIMIT ${limit}`,
+    `${SELECT} WHERE t.is_aktif = 1 AND t.sentimen = 'positif' AND t.rating = 5 AND CHAR_LENGTH(t.isi_testimoni) >= ${MIN_TESTIMONIAL_LENGTH}
+     ORDER BY t.skor_sentimen DESC, t.created_at DESC, t.id_testimoni DESC LIMIT ${limit}`,
   );
   ok(res, rows.map(mapReview));
 };

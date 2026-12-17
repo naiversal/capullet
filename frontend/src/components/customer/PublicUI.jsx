@@ -43,12 +43,13 @@ export function SectionHead({ title, subtitle, to, linkLabel, action }) {
 export const ctaBtn = (variant) => btn(variant, 'md', 'flex-1 lg:min-w-[160px] lg:flex-none');
 
 /** Kartu ajakan gelap (Siap memesan? / Ingin berkolaborasi?). */
-export function CtaCard({ title, text, icon: Icon, stack = false, children }) {
+export function CtaCard({ title, text, icon: Icon, stack = false, className = '', children }) {
   return (
     <div
       className={cn(
         'relative flex flex-col gap-1.5 overflow-hidden rounded-3xl bg-navy p-5 text-white lg:p-9',
         !stack && 'lg:flex-row lg:items-center lg:justify-between lg:gap-8',
+        className,
       )}
     >
       <span className="absolute -top-10 -right-8 size-40 rounded-full bg-sky/12" aria-hidden />

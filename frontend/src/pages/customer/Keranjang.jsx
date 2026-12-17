@@ -142,7 +142,7 @@ export default function CartPage() {
   if (placed.current) return null;
 
   return (
-    <Page className="pb-44 lg:pb-4">
+    <Page className="pb-48 lg:pb-4">
       <PageHead title="Keranjang" subtitle="Ringkasan pesanan & detail pemesanan" />
 
       <form className="lg:grid lg:grid-cols-[1fr_420px] lg:items-start lg:gap-6" onSubmit={submit} noValidate>
@@ -250,8 +250,8 @@ export default function CartPage() {
             </Field>
           </section>
 
-          {/* Bar checkout – menempel di atas tab bawah pada HP */}
-          <div className="fixed inset-x-0 bottom-[calc(64px+env(safe-area-inset-bottom))] z-[150] border-t border-line bg-white/95 px-4 py-3 shadow-bar backdrop-blur-md lg:static lg:mt-4 lg:rounded-3xl lg:border lg:p-4 lg:shadow-none">
+          {/* Bar checkout – kartu melayang tepat di atas tab bawah (pil) pada HP */}
+          <div className="fixed inset-x-3 bottom-[calc(92px+env(safe-area-inset-bottom))] z-[150] mx-auto max-w-[520px] rounded-[22px] border border-line/70 bg-white px-4 py-3 shadow-[0_10px_30px_rgb(54_69_79/0.16)] lg:static lg:mx-0 lg:mt-4 lg:max-w-none lg:rounded-3xl lg:border-line lg:p-4 lg:shadow-none">
             <div className="mx-auto flex max-w-[640px] items-center gap-3 lg:max-w-none">
               <div className="shrink-0">
                 <span className="block text-xs text-muted">Total</span>

@@ -34,12 +34,14 @@ export default function Kontak() {
     <Page>
       <PageHead title="Kontak" subtitle="Tanya atau pesan, kami siap bantu." />
 
-      {/* Urutan: Lokasi → Jam buka → Kontak. Desktop: peta di kiri, jam & kontak di kanan. */}
-      <div className="lg:grid lg:grid-cols-2 lg:items-start lg:gap-8">
-        <Section className="pt-0 lg:pt-0">
+      {/* HP: Lokasi → Jam buka → Kontak.
+          Desktop: peta di kiri (tinggi mengikuti kolom kanan), kanan: Hubungi kami lalu Jam buka,
+          sehingga judul "Lokasi" & "Hubungi kami" sejajar dan bawah kedua kolom rata. */}
+      <div className="lg:grid lg:grid-cols-2 lg:grid-rows-[auto_1fr] lg:gap-x-8">
+        <Section className="pt-0 lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:flex lg:flex-col lg:pt-0">
           <SectionHead title="Lokasi" />
-          <div className={cn(card, 'overflow-hidden rounded-3xl')}>
-            <div className="relative h-56 overflow-hidden bg-[#e2efe5] lg:h-[300px]">
+          <div className={cn(card, 'overflow-hidden rounded-3xl lg:flex lg:flex-1 lg:flex-col')}>
+            <div className="relative h-56 overflow-hidden bg-[#e2efe5] lg:h-auto lg:min-h-[220px] lg:flex-1">
               <iframe
                 title="Peta lokasi Capullet"
                 loading="lazy"
@@ -64,9 +66,8 @@ export default function Kontak() {
           </div>
         </Section>
 
-        <div>
-          <Section className="pt-6 lg:pt-0">
-            <div className={cn(card, 'rounded-3xl p-4 lg:p-5')}>
+          <Section className="pt-6 lg:col-start-2 lg:row-start-2 lg:pt-6">
+            <div className={cn(card, 'rounded-3xl p-4 lg:h-full lg:p-5')}>
               <CardTitle icon={FiClock} title="Jam buka" action={<Badge tone={open ? 'success' : 'danger'} dot={false}>{open ? 'Buka' : 'Tutup'}</Badge>} />
               {content.hours.map((h) => (
                 <div key={h.day} className="flex justify-between border-t border-line-3 py-3 text-[15px]">
@@ -77,7 +78,7 @@ export default function Kontak() {
             </div>
           </Section>
 
-          <Section className="pt-6 lg:pt-8">
+          <Section className="pt-6 lg:col-start-2 lg:row-start-1 lg:pt-0">
             <SectionHead title="Hubungi kami" />
             <ul className={cn(card, 'divide-y divide-line-3 overflow-hidden rounded-3xl')}>
               {contacts.map((c) => (
@@ -96,7 +97,6 @@ export default function Kontak() {
               ))}
             </ul>
           </Section>
-        </div>
       </div>
     </Page>
   );

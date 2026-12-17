@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { FiArrowRight, FiChevronRight, FiCheck, FiAward, FiHeart, FiMessageCircle } from 'react-icons/fi';
+import { FiArrowRight, FiChevronRight, FiCheck, FiAward, FiHeart, FiMessageCircle, FiExternalLink } from 'react-icons/fi';
 import { productApi, categoryApi, reviewApi } from '../../services';
 import { useFetch } from '../../utils/useFetch';
 import ProductCard from '../../components/customer/ProductCard';
@@ -27,7 +27,7 @@ export default function HomePage() {
   const bestSellers = useFetch(() => productApi.list({ sort: 'popular' }));
   const newest = useFetch(() => productApi.list({ sort: 'newest' }));
   const categories = useFetch(() => categoryApi.list());
-  const testimonials = useFetch(() => reviewApi.latest(8));
+  const testimonials = useFetch(() => reviewApi.latest(5));
   const content = useContent();
   const [reviewOpen, setReviewOpen] = useState(false);
   const newProduct = newest.data?.[0];
@@ -178,7 +178,7 @@ export default function HomePage() {
               <p className="text-base tracking-[2px] text-star" aria-label={`${r.rating} bintang`}>
                 {'★'.repeat(r.rating)}
               </p>
-              <blockquote className="flex-1 text-[15px] leading-relaxed text-body">“{r.comment}”</blockquote>
+              <blockquote className="line-clamp-6 flex-1 text-[15px] leading-relaxed text-body" title={r.comment}>“{r.comment}”</blockquote>
               <figcaption className="flex items-center gap-2.5 border-t border-line-3 pt-3 text-sm font-semibold">
                 <span className="grid size-9 shrink-0 place-items-center rounded-full bg-sky text-sm text-navy">{r.name.charAt(0).toUpperCase()}</span>
                 <span className="min-w-0">
@@ -189,17 +189,29 @@ export default function HomePage() {
             </figure>
           ))}
         </div>
+        <div className="mt-4 flex justify-center">
+          <a
+            href={STORE.googleReviewsUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex min-h-11 items-center gap-2 rounded-full border border-line-2 bg-white px-5 text-sm font-semibold text-navy transition hover:border-navy"
+          >
+            Lihat semua ulasan di Google Maps <FiExternalLink aria-hidden />
+          </a>
+        </div>
       </Section>
 
-      <div className="lg:grid lg:grid-cols-[1.2fr_1fr] lg:items-start lg:gap-8">
-        {/* FAQ */}
-        <Section>
-          <SectionHead title="FAQ" subtitle="Sering ditanyakan" />
-          <Faq />
-        </Section>
-
-        <Section>
-          <CtaCard title="Siap pesan?" text="Pilih camilan, lalu kirim pesanan lewat WhatsApp." stack>
+      {/* FAQ + "Siap pesan?": desktop sejajar – kartu dimulai di baris yang sama dengan daftar FAQ dan sama tinggi */}
+      <Section>
+        <div className="lg:grid lg:grid-cols-[1.2fr_1fr] lg:gap-x-8">
+          <div className="lg:col-start-1 lg:row-start-1">
+            <SectionHead title="FAQ" subtitle="Sering ditanyakan" />
+          </div>
+          <div className="lg:col-start-1 lg:row-start-2">
+            <Faq />
+          </div>
+          <div className="pt-9 lg:col-start-2 lg:row-start-2 lg:pt-0">
+          <CtaCard title="Siap pesan?" text="Pilih camilan, lalu kirim pesanan lewat WhatsApp." stack className="lg:h-full lg:justify-center">
             <Link to="/produk" className={ctaBtn('primary')}>
               Lihat katalog
             </Link>
@@ -207,8 +219,9 @@ export default function HomePage() {
               Chat kami
             </Link>
           </CtaCard>
-        </Section>
-      </div>
+          </div>
+        </div>
+      </Section>
 
       <ReviewModal open={reviewOpen} onClose={() => setReviewOpen(false)} onCreated={testimonials.reload} />
     </Container>

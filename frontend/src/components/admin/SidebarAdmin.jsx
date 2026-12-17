@@ -1,4 +1,4 @@
-import { NavLink } from 'react-router-dom';
+import { Link, NavLink } from 'react-router-dom';
 import { FiGrid, FiTag, FiPackage, FiShoppingCart, FiShoppingBag, FiTruck, FiBarChart2, FiFileText, FiMessageSquare, FiLogOut, FiX, FiGlobe, FiEdit } from 'react-icons/fi';
 import { STORE } from '../../utils/config';
 import { btn, cn, iconBtn } from '../../utils/ui';
@@ -32,7 +32,9 @@ export default function SidebarAdmin({ open, onClose, pending = 0, user, onLogou
         aria-label="Menu admin"
       >
         <div className="flex items-center justify-between">
-          <img src="/logo.png" alt={STORE.name} className="h-8 w-20 object-contain" />
+          <Link to="/admin" onClick={() => onClose()} aria-label={`${STORE.name} – ke dashboard`}>
+            <img src="/logo.png" alt={STORE.name} className="h-8 w-20 object-contain" />
+          </Link>
           <button type="button" className={iconBtn('rounded-[10px] bg-bg lg:hidden')} onClick={() => onClose()} aria-label="Tutup menu">
             <FiX />
           </button>
