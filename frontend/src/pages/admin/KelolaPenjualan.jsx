@@ -11,7 +11,7 @@ import DetailList from '../../components/common/DetailList';
 import { Modal, ConfirmDialog } from '../../components/common/Modal';
 import Select from '../../components/common/Select';
 import { Field } from '../../components/common/Form';
-import BarChart from '../../components/admin/BarChart';
+import LineChart from '../../components/admin/LineChart';
 import { SearchBox } from '../../components/customer/CategoryFilter';
 import { DateRangeFilter, DATE_PRESETS } from '../../components/common/Shared';
 import { formatRupiah, formatDate, formatNumber, toDateKey, dateRangeKeys } from '../../utils/format';
@@ -86,7 +86,7 @@ export default function KelolaPenjualan() {
       {stats.count > 0 && (
         <div className={cn(cardPad, 'mb-4')}>
           <CardTitle icon={FiTrendingUp} title="Tren penjualan" subtitle="ribu Rp/hari" />
-          <BarChart data={stats.trend} label="Penjualan" height={150} compact />
+          <LineChart data={stats.trend} label="Penjualan" height={150} compact />
         </div>
       )}
 

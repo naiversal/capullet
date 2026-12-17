@@ -11,7 +11,7 @@ import StatusBreakdown from '../../components/admin/StatusBreakdown';
 import { Modal } from '../../components/common/Modal';
 import Select from '../../components/common/Select';
 import { Field } from '../../components/common/Form';
-import BarChart from '../../components/admin/BarChart';
+import LineChart from '../../components/admin/LineChart';
 import { SearchBox } from '../../components/customer/CategoryFilter';
 import { StatusBadge } from '../../components/common/Shared';
 import { formatRupiah, formatDateTime, toDateKey, dateRangeKeys, addDays } from '../../utils/format';
@@ -86,7 +86,7 @@ export default function KelolaPesanan() {
       <div className="mb-4 grid gap-3 lg:grid-cols-2 lg:items-start [&>*]:min-w-0">
         <div className={cardPad}>
           <CardTitle icon={FiTrendingUp} title="Selesai" subtitle="7 hari (ribu Rp)" />
-          <BarChart data={stats.trend} label="Omzet" height={150} compact />
+          <LineChart data={stats.trend} label="Omzet" height={150} compact />
         </div>
         <div className={cardPad}>
           <CardTitle icon={FiPieChart} title="Status pesanan" />

@@ -6,7 +6,7 @@ import { Loader, ErrorState, CardTitle } from '../../components/common/Feedback'
 import { StatCard, StatGrid } from '../../components/admin/StatCard';
 import { DATE_PRESETS } from '../../components/common/Shared';
 import DataTable, { CellStack } from '../../components/admin/DataTable';
-import BarChart from '../../components/admin/BarChart';
+import LineChart from '../../components/admin/LineChart';
 import { ReportShell } from './LaporanPenjualan';
 import { formatRupiah, formatDate, formatNumber, downloadCSV } from '../../utils/format';
 import { cardPad, cn } from '../../utils/ui';
@@ -57,7 +57,7 @@ export default function LaporanBelanja() {
 
           <div className={cn(cardPad, 'break-inside-avoid')}>
             <CardTitle icon={FiBarChart2} title="Pengeluaran harian" />
-            <BarChart data={data.daily} label="Belanja" extra={(d) => `${d.count} transaksi`} />
+            <LineChart data={data.daily} label="Belanja" extra={(d) => `${d.count} transaksi`} />
           </div>
 
           <div className={cn(cardPad, 'mt-3')}>

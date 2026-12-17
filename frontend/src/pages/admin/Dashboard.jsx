@@ -8,7 +8,7 @@ import { Loader, ErrorState, CardTitle } from '../../components/common/Feedback'
 import { StatCard, StatGrid, SectionTitle } from '../../components/admin/StatCard';
 import { card, cn, linkChev } from '../../utils/ui';
 import { StatusBadge } from '../../components/common/Shared';
-import BarChart from '../../components/admin/BarChart';
+import LineChart from '../../components/admin/LineChart';
 import { formatRupiah, formatDate } from '../../utils/format';
 
 export default function Dashboard() {
@@ -92,7 +92,7 @@ export default function Dashboard() {
                 </Link>
               }
             />
-            <BarChart data={data.last7} label="Omzet" height={170} compact />
+            <LineChart data={data.last7} label="Omzet" height={170} compact />
           </div>
         </div>
 

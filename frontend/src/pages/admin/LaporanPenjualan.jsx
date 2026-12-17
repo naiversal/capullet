@@ -8,7 +8,7 @@ import { StatCard, StatGrid } from '../../components/admin/StatCard';
 import { PageHeader } from '../../components/admin/PageHeader';
 import { DateRangeFilter, DATE_PRESETS } from '../../components/common/Shared';
 import DataTable, { CellStack } from '../../components/admin/DataTable';
-import BarChart from '../../components/admin/BarChart';
+import LineChart from '../../components/admin/LineChart';
 import { formatRupiah, formatDate, formatNumber, downloadCSV } from '../../utils/format';
 import { ORDER_STATUS, STORE } from '../../utils/config';
 import { btn, cardPad, cn } from '../../utils/ui';
@@ -102,7 +102,7 @@ export default function LaporanPenjualan() {
                 </div>
               }
             />
-            <BarChart data={data.daily} label="Omzet" extra={(d) => `${d.orders} transaksi`} />
+            <LineChart data={data.daily} label="Omzet" extra={(d) => `${d.orders} transaksi`} />
           </div>
 
           <div className="mt-3 grid gap-3 lg:grid-cols-2 lg:items-start [&>*]:min-w-0">
