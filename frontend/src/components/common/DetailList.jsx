@@ -1,4 +1,4 @@
-/** Daftar label–nilai (detail pesanan, detail kegiatan). rows: [[label, value], ...] */
+/** Daftar label–nilai (mis. detail pesanan). rows: [[label, value], ...] */
 export default function DetailList({ rows }) {
   return (
     <div className="mb-3 flex flex-col gap-2">

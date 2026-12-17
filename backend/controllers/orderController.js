@@ -10,10 +10,18 @@ const {
 } = require('../config/helpers');
 const { createSale, replaceSale, deleteSale } = require('./salesController');
 
-// status di API (bahasa Indonesia) ↔ ENUM di database
-const STATUS_TO_DB = { pending: 'pending', dikonfirmasi: 'confirmed', diproses: 'processing', dikirim: 'shipped', selesai: 'completed', dibatalkan: 'cancelled' };
-const STATUS_FROM_DB = Object.fromEntries(Object.entries(STATUS_TO_DB).map(([k, v]) => [v, k]));
+// status di API (bahasa Indonesia) ↔ ENUM di database.
+// Aplikasi hanya memakai 4 status. ENUM database masih punya 'processing' & 'shipped'
+// (database tidak diubah); pesanan lama dengan status itu ditampilkan sebagai "dikonfirmasi".
+const STATUS_TO_DB = { pending: 'pending', dikonfirmasi: 'confirmed', selesai: 'completed', dibatalkan: 'cancelled' };
+const STATUS_FROM_DB = {
+  ...Object.fromEntries(Object.entries(STATUS_TO_DB).map(([k, v]) => [v, k])),
+  processing: 'dikonfirmasi',
+  shipped: 'dikonfirmasi',
+};
 const STATUSES = Object.keys(STATUS_TO_DB);
+// nilai database yang termasuk tiap status API (untuk filter)
+const DB_VALUES_OF = { pending: ['pending'], dikonfirmasi: ['confirmed', 'processing', 'shipped'], selesai: ['completed'], dibatalkan: ['cancelled'] };
 const DELIVERY = ['pickup', 'kurir'];
 const PAYMENT = ['qris', 'transfer', 'cash'];
 exports.STATUS_TO_DB = STATUS_TO_DB;
@@ -171,8 +179,8 @@ exports.list = async (req, res) => {
   const where = [];
   const params = [];
   if (STATUSES.includes(q.status)) {
-    where.push('status = ?');
-    params.push(STATUS_TO_DB[q.status]);
+    where.push(`status IN (${DB_VALUES_OF[q.status].map(() => '?').join(', ')})`);
+    params.push(...DB_VALUES_OF[q.status]);
   }
   const { from, to } = utcBounds(isDateKey(q.start) ? q.start : null, isDateKey(q.end) ? q.end : null);
   if (from) {

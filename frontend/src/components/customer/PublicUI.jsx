@@ -70,7 +70,7 @@ export function CtaCard({ title, text, icon: Icon, stack = false, children }) {
 /** FAQ – data dari tabel faq (Kelola Konten). */
 export function Faq() {
   const { faq } = useContent();
-  const [open, setOpen] = useState(0);
+  const [open, setOpen] = useState(-1); // semua pertanyaan tertutup saat halaman dibuka
   return (
     <div className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-white">
       {faq.map(({ q, a }, i) => (

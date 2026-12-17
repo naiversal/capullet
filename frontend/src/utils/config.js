@@ -55,11 +55,10 @@ export const DEFAULT_CONTENT = {
 export const ASSET_BASE = env.VITE_ASSET_URL || '';
 export const assetUrl = (path) => (!path || /^(https?:|data:|blob:)/.test(path) ? path : `${ASSET_BASE}${path}`);
 
+/** Status pesanan website (4 status; pesanan lama "diproses/dikirim" dibaca backend sebagai dikonfirmasi). */
 export const ORDER_STATUS = {
   pending: { label: 'Menunggu', tone: 'warning' },
   dikonfirmasi: { label: 'Dikonfirmasi', tone: 'info' },
-  diproses: { label: 'Diproses', tone: 'dark' },
-  dikirim: { label: 'Dikirim', tone: 'purple' },
   selesai: { label: 'Selesai', tone: 'success' },
   dibatalkan: { label: 'Dibatalkan', tone: 'danger' },
 };

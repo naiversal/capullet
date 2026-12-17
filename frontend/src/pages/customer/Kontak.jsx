@@ -34,40 +34,9 @@ export default function Kontak() {
     <Page>
       <PageHead title="Kontak" subtitle="Tanya atau pesan, kami siap bantu." />
 
+      {/* Urutan: Lokasi → Jam buka → Kontak. Desktop: peta di kiri, jam & kontak di kanan. */}
       <div className="lg:grid lg:grid-cols-2 lg:items-start lg:gap-8">
-        <div>
-          {/* Kanal kontak – satu baris per kanal agar mudah disentuh */}
-          <ul className={cn(card, 'divide-y divide-line-3 overflow-hidden rounded-3xl')}>
-            {contacts.map((c) => (
-              <li key={c.title}>
-                <a href={c.href} target="_blank" rel="noreferrer" className="flex min-h-[72px] items-center gap-3.5 px-4 py-3 transition hover:bg-bg">
-                  <span className={cn('grid size-12 shrink-0 place-items-center rounded-full text-[22px]', TONES[c.tone])}>
-                    <c.icon />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <strong className="block text-[15px] font-semibold">{c.title}</strong>
-                    <span className="block truncate text-sm text-muted">{c.value}</span>
-                  </span>
-                  <span className={cn('inline-flex h-9 shrink-0 items-center rounded-full px-4 text-[13px] font-semibold', TONES[c.tone])}>{c.action}</span>
-                </a>
-              </li>
-            ))}
-          </ul>
-
-          <Section className="pt-6 lg:pt-8">
-            <div className={cn(card, 'rounded-3xl p-4 lg:p-5')}>
-              <CardTitle icon={FiClock} title="Jam buka" action={<Badge tone={open ? 'success' : 'danger'} dot={false}>{open ? 'Buka' : 'Tutup'}</Badge>} />
-              {content.hours.map((h) => (
-                <div key={h.day} className="flex justify-between border-t border-line-3 py-3 text-[15px]">
-                  <span className="text-muted">{h.day}</span>
-                  <strong className={cn('font-semibold tabular-nums', !h.open && 'text-danger')}>{h.time}</strong>
-                </div>
-              ))}
-            </div>
-          </Section>
-        </div>
-
-        <Section className="lg:pt-0">
+        <Section className="pt-0 lg:pt-0">
           <SectionHead title="Lokasi" />
           <div className={cn(card, 'overflow-hidden rounded-3xl')}>
             <div className="relative h-56 overflow-hidden bg-[#e2efe5] lg:h-[300px]">
@@ -94,6 +63,40 @@ export default function Kontak() {
             </div>
           </div>
         </Section>
+
+        <div>
+          <Section className="pt-6 lg:pt-0">
+            <div className={cn(card, 'rounded-3xl p-4 lg:p-5')}>
+              <CardTitle icon={FiClock} title="Jam buka" action={<Badge tone={open ? 'success' : 'danger'} dot={false}>{open ? 'Buka' : 'Tutup'}</Badge>} />
+              {content.hours.map((h) => (
+                <div key={h.day} className="flex justify-between border-t border-line-3 py-3 text-[15px]">
+                  <span className="text-muted">{h.day}</span>
+                  <strong className={cn('font-semibold tabular-nums', !h.open && 'text-danger')}>{h.time}</strong>
+                </div>
+              ))}
+            </div>
+          </Section>
+
+          <Section className="pt-6 lg:pt-8">
+            <SectionHead title="Hubungi kami" />
+            <ul className={cn(card, 'divide-y divide-line-3 overflow-hidden rounded-3xl')}>
+              {contacts.map((c) => (
+                <li key={c.title}>
+                  <a href={c.href} target="_blank" rel="noreferrer" className="flex min-h-[72px] items-center gap-3.5 px-4 py-3 transition hover:bg-bg">
+                    <span className={cn('grid size-12 shrink-0 place-items-center rounded-full text-[22px]', TONES[c.tone])}>
+                      <c.icon />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <strong className="block text-[15px] font-semibold">{c.title}</strong>
+                      <span className="block truncate text-sm text-muted">{c.value}</span>
+                    </span>
+                    <span className={cn('inline-flex h-9 shrink-0 items-center rounded-full px-4 text-[13px] font-semibold', TONES[c.tone])}>{c.action}</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </Section>
+        </div>
       </div>
     </Page>
   );

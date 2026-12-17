@@ -144,14 +144,20 @@ export const ICON_TONE = {
 };
 export const DOT_COLOR = {
   pending: 'bg-amber',
-  dikonfirmasi: 'bg-sky',
-  diproses: 'bg-navy',
-  dikirim: 'bg-purple',
+  dikonfirmasi: 'bg-link',
   selesai: 'bg-success',
   dibatalkan: 'bg-danger',
   positif: 'bg-success',
   belum: 'bg-neutral-dot',
   negatif: 'bg-danger',
+};
+
+/** Dropdown status pesanan berwarna (kartu Pesanan): tombol + warna baris terpilih per status. */
+export const STATUS_SELECT = {
+  pending: { trigger: 'border-amber/60 bg-warning-soft text-warning', selected: 'bg-warning-soft', check: 'text-warning' },
+  dikonfirmasi: { trigger: 'border-link/40 bg-sky-soft text-link', selected: 'bg-sky-soft', check: 'text-link' },
+  selesai: { trigger: 'border-success/35 bg-success-soft text-success', selected: 'bg-success-soft', check: 'text-success' },
+  dibatalkan: { trigger: 'border-danger/35 bg-danger-soft text-danger', selected: 'bg-danger-soft', check: 'text-danger' },
 };
 
 /* ---------- tipografi halaman ---------- */

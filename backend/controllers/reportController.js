@@ -50,9 +50,10 @@ exports.sales = async (req, res) => {
   // status pesanan website yang masuk pada periode ini
   const { from, to } = utcBounds(start, end);
   const statusRows = await query('SELECT status, COUNT(*) AS total FROM orders WHERE created_at >= ? AND created_at < ? GROUP BY status', [from, to]);
-  const statusCount = { pending: 0, dikonfirmasi: 0, diproses: 0, dikirim: 0, selesai: 0, dibatalkan: 0 };
+  const statusCount = { pending: 0, dikonfirmasi: 0, selesai: 0, dibatalkan: 0 };
   statusRows.forEach((r) => {
-    statusCount[STATUS_FROM_DB[r.status] || r.status] = n(r.total);
+    const key = STATUS_FROM_DB[r.status] || r.status;
+    statusCount[key] = (statusCount[key] || 0) + n(r.total);
   });
 
   const revenue = sum(sales, (s) => s.total);
@@ -167,8 +168,7 @@ exports.dashboard = async (req, res) => {
       (SELECT COUNT(*) FROM produk WHERE is_aktif = 1) AS active_products,
       (SELECT COUNT(*) FROM kategori) AS total_categories,
       (SELECT COUNT(*) FROM belanja) AS total_purchases,
-      (SELECT COUNT(*) FROM testimoni) AS total_reviews,
-      (SELECT COUNT(*) FROM kegiatan) AS total_activities`);
+      (SELECT COUNT(*) FROM testimoni) AS total_reviews`);
 
   const sentimentRows = await query('SELECT sentimen, COUNT(*) AS total FROM testimoni GROUP BY sentimen');
   const sentiment = { positif: 0, negatif: 0, belum: 0 };
@@ -177,7 +177,7 @@ exports.dashboard = async (req, res) => {
   });
 
   const lowStock = await query('SELECT id_produk, nama_produk, stok FROM produk WHERE is_aktif = 1 AND stok <= 5 ORDER BY stok ASC');
-  const recentOrders = await loadOrders('', [], undefined, 5);
+  const recentOrders = await loadOrders('', [], undefined, 3);
   const monthSpending = n(spend.total);
 
   ok(res, {
@@ -195,7 +195,6 @@ exports.dashboard = async (req, res) => {
     totalCategories: n(c.total_categories),
     totalPurchases: n(c.total_purchases),
     totalReviews: n(c.total_reviews),
-    totalActivities: n(c.total_activities),
     lowStock: lowStock.map((p) => ({ id: p.id_produk, name: p.nama_produk, stock: n(p.stok) })),
     recentOrders,
     sentiment,

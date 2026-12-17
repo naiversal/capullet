@@ -2,5 +2,4 @@
 export { authApi } from './authService';
 export { categoryApi, productApi, reviewApi } from './productService';
 export { orderApi, salesApi, purchaseApi, reportApi } from './orderService';
-export { activityApi } from './activityService';
 export { contentApi, faqApi, aboutApi, useContent } from './contentService';

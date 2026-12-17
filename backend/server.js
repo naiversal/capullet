@@ -34,7 +34,6 @@ app.use('/api/reviews', require('./routes/reviewRoutes'));
 app.use('/api/orders', require('./routes/orderRoutes'));
 app.use('/api/sales', require('./routes/salesRoutes'));
 app.use('/api/purchases', require('./routes/purchaseRoutes'));
-app.use('/api/activities', require('./routes/activityRoutes'));
 app.use('/api/content', require('./routes/contentRoutes'));
 app.use('/api', require('./routes/reportRoutes')); // /api/dashboard, /api/reports/*
 

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import Select from '../../components/common/Select';
 import { FiTrash2, FiMessageSquare, FiStar, FiSmile, FiMeh, FiFrown, FiPieChart, FiEye, FiEyeOff, FiCpu } from 'react-icons/fi';
 import { reviewApi } from '../../services';
 import { useFetch, useDebounce } from '../../utils/useFetch';
@@ -13,7 +14,7 @@ import StatusBreakdown from '../../components/admin/StatusBreakdown';
 import { SearchBox } from '../../components/customer/CategoryFilter';
 import { SentimentBadge } from '../../components/common/Shared';
 import { formatDate } from '../../utils/format';
-import { btn, cardPad, cn, selectCls } from '../../utils/ui';
+import { btn, cardPad, cn } from '../../utils/ui';
 
 const rowBtn = 'grid size-9 place-items-center rounded-full border-0 bg-transparent text-[17px]';
 
@@ -113,30 +114,30 @@ export default function UlasanSentimen() {
           <SearchBox value={search} onChange={setSearch} placeholder="Cari ulasan…" />
         </div>
         <div className="grid flex-1 grid-cols-2 gap-2 lg:grid-cols-4">
-          <select className={selectCls} value={sentiment} onChange={(e) => setSentiment(e.target.value)} aria-label="Saring sentimen">
+          <Select value={sentiment} onChange={(e) => setSentiment(e.target.value)} aria-label="Saring sentimen">
             <option value="">Semua</option>
             <option value="positif">Positif</option>
             <option value="negatif">Negatif</option>
             <option value="belum">Belum dianalisis</option>
-          </select>
-          <select className={selectCls} value={rating} onChange={(e) => setRating(e.target.value)} aria-label="Saring rating">
+          </Select>
+          <Select value={rating} onChange={(e) => setRating(e.target.value)} aria-label="Saring rating">
             <option value="">Semua rating</option>
             {[5, 4, 3, 2, 1].map((r) => (
               <option key={r} value={r}>
                 {r} bintang
               </option>
             ))}
-          </select>
-          <select className={selectCls} value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Saring tampilan">
+          </Select>
+          <Select value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Saring tampilan">
             <option value="">Semua</option>
             <option value="active">Ditampilkan</option>
             <option value="hidden">Disembunyikan</option>
-          </select>
-          <select className={selectCls} value={source} onChange={(e) => setSource(e.target.value)} aria-label="Saring sumber">
+          </Select>
+          <Select value={source} onChange={(e) => setSource(e.target.value)} aria-label="Saring sumber">
             <option value="">Semua sumber</option>
             <option value="asli">Asli</option>
             <option value="dummy">Dummy</option>
-          </select>
+          </Select>
         </div>
       </div>
 

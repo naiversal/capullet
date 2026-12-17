@@ -1,11 +1,11 @@
 import { Link } from 'react-router-dom';
 import { LuBanknote } from 'react-icons/lu';
-import { FiShoppingCart, FiClock, FiPackage, FiChevronRight, FiUser, FiTag, FiTruck, FiBarChart2, FiFileText, FiMessageSquare, FiGlobe, FiCalendar, FiEdit, FiShoppingBag } from 'react-icons/fi';
+import { FiShoppingCart, FiClock, FiPackage, FiChevronRight, FiPlus, FiTag, FiTruck, FiBarChart2, FiFileText, FiMessageSquare, FiGlobe, FiEdit, FiShoppingBag } from 'react-icons/fi';
 import { reportApi } from '../../services';
 import { useFetch } from '../../utils/useFetch';
 import { Loader, ErrorState, CardTitle } from '../../components/common/Feedback';
 import { StatCard, StatGrid, SectionTitle } from '../../components/admin/StatCard';
-import { card, cn, linkChev } from '../../utils/ui';
+import { btn, card, cn, linkChev } from '../../utils/ui';
 import { StatusBadge } from '../../components/common/Shared';
 import BarChart from '../../components/admin/BarChart';
 import { formatRupiah, formatDate } from '../../utils/format';
@@ -28,7 +28,6 @@ export default function Dashboard() {
     { to: '/admin/laporan/penjualan', icon: FiBarChart2, title: 'Laporan penjualan', sub: 'Omzet & terlaris' },
     { to: '/admin/laporan/belanja', icon: FiFileText, title: 'Laporan belanja', sub: 'Pengeluaran bahan' },
     { to: '/admin/ulasan', icon: FiMessageSquare, title: 'Ulasan', sub: `${totalReviews} ulasan` },
-    { to: '/admin/kegiatan', icon: FiCalendar, title: 'Kegiatan', sub: `${data.totalActivities ?? 0} kegiatan` },
     { to: '/admin/konten', icon: FiEdit, title: 'Konten toko', sub: 'Info, tentang, FAQ' },
   ];
 
@@ -43,9 +42,9 @@ export default function Dashboard() {
           <h2 className="font-display text-2xl font-bold">Halo, Admin!</h2>
           <p className="text-[11.5px] text-muted">Ini kondisi toko hari ini.</p>
         </div>
-        <span className="grid size-[42px] shrink-0 place-items-center rounded-xl bg-navy text-xl text-sky">
-          <FiUser />
-        </span>
+        <Link to="/admin/pesanan" state={{ newOrder: true }} className={btn('dark', 'md', 'shrink-0 px-4')}>
+          <FiPlus /> Buat pesanan
+        </Link>
       </section>
 
       <SectionTitle
@@ -114,7 +113,7 @@ export default function Dashboard() {
           />
           <div className="flex flex-col gap-2">
             {data.recentOrders.length === 0 && <p className={cn(card, 'p-3 text-xs text-muted')}>Belum ada pesanan online.</p>}
-            {data.recentOrders.map((o) => (
+            {data.recentOrders.slice(0, 3).map((o) => (
               <Link key={o.id} to="/admin/pesanan" className={cn(card, 'flex items-center gap-2.5 p-3 text-navy')}>
                 <span className="grid size-8 shrink-0 place-items-center rounded-[9px] bg-sky-soft text-[15px] text-link">
                   <FiShoppingCart />

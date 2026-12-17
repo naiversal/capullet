@@ -9,7 +9,6 @@ import Katalog from './pages/customer/Katalog';
 import DetailProduk from './pages/customer/DetailProduk';
 import Keranjang from './pages/customer/Keranjang';
 import PesananBerhasil from './pages/customer/PesananBerhasil';
-import Kegiatan from './pages/customer/Kegiatan';
 import TentangKami from './pages/customer/TentangKami';
 import Kontak from './pages/customer/Kontak';
 import NotFound from './pages/customer/NotFound';
@@ -26,7 +25,6 @@ import BelanjaBahanBaku from './pages/admin/BelanjaBahanBaku';
 import LaporanPenjualan from './pages/admin/LaporanPenjualan';
 import LaporanBelanja from './pages/admin/LaporanBelanja';
 import UlasanSentimen from './pages/admin/UlasanSentimen';
-import KelolaKegiatan from './pages/admin/KelolaKegiatan';
 import KelolaKonten from './pages/admin/KelolaKonten';
 
 /** Routing halaman publik (pelanggan) & panel admin. */
@@ -40,7 +38,6 @@ export default function App() {
         <Route path="keranjang" element={<Keranjang />} />
         <Route path="checkout" element={<Navigate to="/keranjang" replace />} />
         <Route path="pesanan/:code" element={<PesananBerhasil />} />
-        <Route path="kegiatan" element={<Kegiatan />} />
         <Route path="tentang" element={<TentangKami />} />
         <Route path="kontak" element={<Kontak />} />
         <Route path="*" element={<NotFound />} />
@@ -66,7 +63,6 @@ export default function App() {
         <Route path="laporan/penjualan" element={<LaporanPenjualan />} />
         <Route path="laporan/belanja" element={<LaporanBelanja />} />
         <Route path="ulasan" element={<UlasanSentimen />} />
-        <Route path="kegiatan" element={<KelolaKegiatan />} />
         <Route path="konten" element={<KelolaKonten />} />
       </Route>
     </Routes>

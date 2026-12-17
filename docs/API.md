@@ -7,7 +7,7 @@ Backend: `backend/` (Node.js + Express + MySQL). Database: cukup `database/capul
 - Base URL: `http://localhost:5000/api` (saat development frontend memakai `/api` lewat proxy Vite).
 - JSON dengan nama field `camelCase`; nama tabel/kolom di database tetap seperti di `capullet.sql`.
 - Endpoint 🔒 wajib header `Authorization: Bearer <token>` (JWT dari login, masa berlaku `JWT_EXPIRES_IN`).
-- Upload gambar (produk, kategori, kegiatan, section Tentang Kami): `multipart/form-data`, field file `image`
+- Upload gambar (produk, kategori, section Tentang Kami): `multipart/form-data`, field file `image`
   (JPG/PNG/WEBP/GIF, maks. `UPLOAD_MAX_MB`). Kirim `removeImage=1` untuk menghapus gambar.
   File disimpan di `backend/uploads/images/`, di database ditulis `images/<file>`, dan dikirim ke klien sebagai URL `/uploads/images/<file>`.
 - Tanggal: ISO 8601 untuk waktu (`createdAt`), `YYYY-MM-DD` untuk tanggal & filter. Laporan harian memakai zona `APP_TZ_OFFSET` (default WITA).
@@ -120,17 +120,7 @@ Mengikuti buku kas UMKM di `capullet.sql`: setiap baris = `nama_barang` + `subto
 Objek ulasan: `{ id, name, profile, rating, comment, source, sentiment, sentimentScore, sentimentModel, analyzedAt, isActive, createdAt }`.
 Sentimen biner (`positif` / `negatif`, `null` = belum dianalisis) dari kamus kata bahasa Indonesia (`model_sentimen = 'leksikon-id-v1'`).
 
-## 8. Kegiatan – tabel `kegiatan`
-
-| Method | Endpoint | Body / query | Keterangan |
-|---|---|---|---|
-| GET | `/activities` | `category=Event|Bazar Rutin`, 🔒 `status` | publik: hanya aktif |
-| GET | `/activities/:id` | id atau slug | |
-| POST 🔒 | `/activities` | multipart: `title, category, badge, location, date?, description, isActive, image` | slug otomatis |
-| PUT 🔒 | `/activities/:id` | sama + `removeImage` | |
-| DELETE 🔒 | `/activities/:id` | – | |
-
-## 9. Konten situs – tabel `pengaturan_toko` (satu baris, `id_pengaturan = 1`), `faq`, `tentang_kami`
+## 8. Konten situs – tabel `pengaturan_toko` (satu baris, `id_pengaturan = 1`), `faq`, `tentang_kami`
 
 | Method | Endpoint | Keterangan |
 |---|---|---|
@@ -143,7 +133,7 @@ Sentimen biner (`positif` / `negatif`, `null` = belum dianalisis) dari kamus kat
 
 Nama key = nama kolom `pengaturan_toko`. `status` = `buka | tutup`. `whatsapp` dipakai sebagai nomor tujuan checkout. Section `about` urutan pertama = kisah utama, sisanya kartu (Visi, Misi, …).
 
-## 10. Laporan & dashboard
+## 9. Laporan & dashboard
 
 **GET 🔒 `/reports/sales?start=&end=`** (default 30 hari terakhir)
 
@@ -162,4 +152,4 @@ Nama key = nama kolom `pengaturan_toko`. `status` = `buka | tutup`. `whatsapp` d
 
 **GET 🔒 `/reports/products`** → isi view `v_laporan_produk` (sepanjang waktu): `[{ productId, name, qty, revenue, spending }]`.
 
-**GET 🔒 `/dashboard`** → `todayRevenue, monthRevenue, monthSpending, monthProfit, pendingOrders, processingOrders, totalOrders, totalSales, totalRevenue, totalProducts, activeProducts, totalCategories, totalPurchases, totalReviews, totalActivities, lowStock[], recentOrders[], sentiment { positif, negatif, belum }, last7 [{ date, total }]`.
+**GET 🔒 `/dashboard`** → `todayRevenue, monthRevenue, monthSpending, monthProfit, pendingOrders, processingOrders, totalOrders, totalSales, totalRevenue, totalProducts, activeProducts, totalCategories, totalPurchases, totalReviews, lowStock[], recentOrders[], sentiment { positif, negatif, belum }, last7 [{ date, total }]`.

@@ -39,10 +39,6 @@ export default function AdminLayout() {
     navigate('/admin/login', { replace: true });
   };
 
-  const initial = (user?.name || 'A').charAt(0).toUpperCase();
-
-  const avatar = 'grid size-9 shrink-0 place-items-center rounded-full bg-navy text-[15px] font-bold text-sky';
-
   return (
     <div className="min-h-screen bg-bg">
       <SidebarAdmin open={open} onClose={() => setOpen(false)} pending={pending} user={user} onLogout={() => setConfirmLogout(true)} />
@@ -52,13 +48,9 @@ export default function AdminLayout() {
           <button type="button" className={iconBtn('rounded-[10px] lg:hidden')} onClick={() => setOpen(true)} aria-label="Buka menu" aria-expanded={open}>
             <FiMenu />
           </button>
-          <div className="flex items-center gap-1.5 lg:invisible">
-            <img src="/logo.png" alt={STORE.name} className="h-[30px] w-[76px] object-contain" />
-            <span className="rounded-lg bg-navy px-[7px] py-0.5 text-[11px] font-extrabold tracking-[0.4px] text-sky">ADMIN</span>
-          </div>
-          <span className={avatar} title={user?.name}>
-            {initial}
-          </span>
+          <img src="/logo.png" alt={STORE.name} className="h-[30px] w-[76px] object-contain lg:invisible" />
+          {/* penyeimbang selebar tombol menu agar logo tetap di tengah */}
+          <span aria-hidden className="size-10 shrink-0 lg:hidden" />
         </header>
         <main className="w-full max-w-[1280px] min-w-0 flex-1 px-4 pt-4 pb-2 lg:px-7 lg:pt-6">
           <Outlet />

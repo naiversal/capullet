@@ -1,5 +1,5 @@
 import { NavLink } from 'react-router-dom';
-import { FiGrid, FiTag, FiPackage, FiShoppingCart, FiShoppingBag, FiTruck, FiBarChart2, FiFileText, FiMessageSquare, FiLogOut, FiX, FiGlobe, FiCalendar, FiEdit } from 'react-icons/fi';
+import { FiGrid, FiTag, FiPackage, FiShoppingCart, FiShoppingBag, FiTruck, FiBarChart2, FiFileText, FiMessageSquare, FiLogOut, FiX, FiGlobe, FiEdit } from 'react-icons/fi';
 import { STORE } from '../../utils/config';
 import { btn, cn, iconBtn } from '../../utils/ui';
 
@@ -13,7 +13,6 @@ export const ADMIN_MENU = [
   { to: '/admin/laporan/penjualan', label: 'Laporan penjualan', icon: FiBarChart2 },
   { to: '/admin/laporan/belanja', label: 'Laporan belanja', icon: FiFileText },
   { to: '/admin/ulasan', label: 'Ulasan', icon: FiMessageSquare },
-  { to: '/admin/kegiatan', label: 'Kegiatan', icon: FiCalendar },
   { to: '/admin/konten', label: 'Konten toko', icon: FiEdit },
 ];
 

@@ -1,4 +1,5 @@
 import { FiSearch, FiX } from 'react-icons/fi';
+import Select from '../common/Select';
 import { SORT_OPTIONS } from '../../utils/config';
 import { chip, cn, inputCls, noScrollbar } from '../../utils/ui';
 
@@ -32,29 +33,22 @@ export function SearchBox({ value, onChange, placeholder = 'Cari camilan…', au
 /** Dropdown urutan bergaya teks ("Terpopuler ⌄") sesuai desain. */
 export function SortSelect({ value, onChange, extraOptions = [] }) {
   return (
-    <label className="relative inline-flex items-center">
-      <span className="sr-only">Urutkan</span>
-      <select
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        className="h-10 cursor-pointer rounded-full border border-line-2 bg-white bg-size-[14px] bg-position-[right_12px_center] py-0 pr-9 pl-4 text-sm font-medium text-navy outline-none [field-sizing:content] focus:border-link"
-      >
-        {[...SORT_OPTIONS, ...extraOptions].map((o) => (
-          <option key={o.value} value={o.value}>
-            {o.label}
-          </option>
-        ))}
-      </select>
-    </label>
+    <Select
+      variant="pill"
+      aria-label="Urutkan"
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      options={[...SORT_OPTIONS, ...extraOptions]}
+    />
   );
 }
 
 /** Chip kategori: Semua (jumlah) + tiap kategori. */
-export function CategoryChips({ categories = [], value, onChange, total }) {
+export function CategoryChips({ categories = [], value, onChange }) {
   return (
     <div className={cn('-mx-4 flex gap-2 overflow-x-auto px-4 pb-0.5 lg:mx-0 lg:px-0', noScrollbar)} role="tablist" aria-label="Kategori">
       <button type="button" role="tab" aria-selected={!value} className={chip(!value)} onClick={() => onChange('')}>
-        Semua {total !== undefined && <span className={!value ? 'text-sky' : 'text-subtle'}>{total}</span>}
+        Semua
       </button>
       {categories.map((c) => (
         <button

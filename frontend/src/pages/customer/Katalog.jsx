@@ -63,7 +63,6 @@ export default function ProductsPage() {
   const queryKey = JSON.stringify(filtersToParams(filters));
   const categories = useFetch(() => categoryApi.list());
   const products = useFetch(() => productApi.list(filtersToParams(filters)), [queryKey]);
-  const totalProducts = (categories.data || []).reduce((s, c) => s + c.productCount, 0);
 
   const activeCount = countActiveFilters(filters);
   const reset = () => {
@@ -85,7 +84,7 @@ export default function ProductsPage() {
           </button>
         </div>
         <div className="min-w-0 pt-3 lg:pt-0">
-          <CategoryChips categories={categories.data || []} value={filters.category} onChange={(category) => setFilters({ ...filters, category })} total={totalProducts} />
+          <CategoryChips categories={categories.data || []} value={filters.category} onChange={(category) => setFilters({ ...filters, category })} />
         </div>
       </div>
 

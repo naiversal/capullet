@@ -6,13 +6,14 @@ import { useToast } from '../../components/common/ToastContext';
 import { EmptyState } from '../../components/common/Feedback';
 import { PageHeader } from '../../components/admin/PageHeader';
 import { Modal, ConfirmDialog } from '../../components/common/Modal';
+import Select from '../../components/common/Select';
 import { Field } from '../../components/common/Form';
 import DataTable, { CellStack } from '../../components/admin/DataTable';
 import { SearchBox } from '../../components/customer/CategoryFilter';
 import { DateRangeFilter } from '../../components/common/Shared';
 import { formatRupiah, formatDate, formatNumber, toDateKey } from '../../utils/format';
 import { UNITS } from '../../utils/config';
-import { btn, cn, inputCls, selectCls } from '../../utils/ui';
+import { btn, cn, inputCls } from '../../utils/ui';
 
 const rowBtn = 'grid size-9 place-items-center rounded-full border-0 bg-transparent text-[17px]';
 const itemsLabel = (p) => p.items.map((it) => (it.qty ? `${it.name} ${formatNumber(it.qty)} ${it.unit}`.trim() : it.name)).join(', ');
@@ -264,14 +265,14 @@ function PurchaseForm({ purchase, onClose, onSaved }) {
                   aria-label="Satuan"
                 />
                 <input className={inputCls} type="number" min="0" inputMode="numeric" value={it.subtotal} onChange={(e) => setItem(i, { subtotal: e.target.value })} placeholder="Harga" aria-label="Harga" />
-                <select className={selectCls} value={it.productId} onChange={(e) => setItem(i, { productId: e.target.value })} aria-label="Untuk produk">
+                <Select value={it.productId} onChange={(e) => setItem(i, { productId: e.target.value })} aria-label="Untuk produk">
                   <option value="">Belanja umum</option>
                   {(products.data || []).map((p) => (
                     <option key={p.id} value={p.id}>
                       {p.name}
                     </option>
                   ))}
-                </select>
+                </Select>
               </div>
             ))}
             <button type="button" className={btn('soft', 'sm', 'self-start')} onClick={() => set('items', [...form.items, { ...EMPTY_ITEM }])}>

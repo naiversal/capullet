@@ -1,13 +1,12 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { FiArrowRight, FiChevronRight, FiCheck, FiAward, FiHeart, FiMessageCircle } from 'react-icons/fi';
-import { productApi, categoryApi, activityApi, reviewApi } from '../../services';
+import { productApi, categoryApi, reviewApi } from '../../services';
 import { useFetch } from '../../utils/useFetch';
 import ProductCard from '../../components/customer/ProductCard';
 import ProductImage from '../../components/customer/ProductImage';
 import AddToCart from '../../components/customer/AddToCart';
 import ReviewModal from '../../components/customer/ReviewModal';
-import EventCard from '../../components/customer/EventCard';
 import { Loader, ErrorState } from '../../components/common/Feedback';
 import { formatRupiah } from '../../utils/format';
 import { STORE, assetUrl } from '../../utils/config';
@@ -28,7 +27,6 @@ export default function HomePage() {
   const bestSellers = useFetch(() => productApi.list({ sort: 'popular' }));
   const newest = useFetch(() => productApi.list({ sort: 'newest' }));
   const categories = useFetch(() => categoryApi.list());
-  const activities = useFetch(() => activityApi.list());
   const testimonials = useFetch(() => reviewApi.latest(8));
   const content = useContent();
   const [reviewOpen, setReviewOpen] = useState(false);
@@ -161,16 +159,6 @@ export default function HomePage() {
             </span>
           </div>
         </Link>
-      </Section>
-
-      {/* Kegiatan */}
-      <Section>
-        <SectionHead title="Kegiatan" subtitle="Temui kami di event seru Samarinda" to="/kegiatan" linkLabel="Lihat semua" />
-        <div className={hScroll}>
-          {(activities.data || []).map((a) => (
-            <EventCard key={a.id} activity={a} compact />
-          ))}
-        </div>
       </Section>
 
       {/* Testimoni */}

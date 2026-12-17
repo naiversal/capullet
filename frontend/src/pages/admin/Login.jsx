@@ -1,11 +1,10 @@
 import { useCallback, useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
-import { FiUser, FiLock, FiEye, FiEyeOff, FiArrowLeft, FiArrowRight, FiShield, FiRefreshCw } from 'react-icons/fi';
+import { FiUser, FiLock, FiEye, FiEyeOff, FiArrowLeft, FiShield, FiRefreshCw } from 'react-icons/fi';
 import { useAuth } from '../../components/common/AuthContext';
 import { useToast } from '../../components/common/ToastContext';
 import { Field } from '../../components/common/Form';
 import { STORE } from '../../utils/config';
-import loginImg from '../../assets/login.jpg';
 import { btn, inputBare, inputIconWrap, squareBtn } from '../../utils/ui';
 
 const makeCaptcha = () => {
@@ -70,85 +69,95 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="flex min-h-screen flex-col items-center bg-[linear-gradient(180deg,var(--color-sky)_0%,#d6f0ff_40%,var(--color-bg)_40%)] px-4 pt-3 pb-6 lg:justify-center lg:bg-[linear-gradient(90deg,var(--color-sky)_0%,#d6f0ff_50%,var(--color-bg)_50%)] lg:p-6">
-      <div className="flex w-full max-w-[420px] flex-1 flex-col items-center lg:grid lg:max-w-[960px] lg:flex-none lg:grid-cols-[1fr_420px] lg:items-center lg:gap-x-20">
-        <Link to="/" className="inline-flex h-[34px] items-center gap-1.5 self-start rounded-[17px] bg-white/60 px-3.5 text-xs font-bold text-navy lg:col-span-full">
-          <FiArrowLeft /> Kembali ke toko
-        </Link>
-
-        <div className="flex flex-col items-center">
-          <span className="mt-4 rounded-xl bg-white px-3 py-1.5 shadow-sm">
-            <img src="/logo.png" alt={STORE.name} className="h-[30px] w-[76px] object-contain" />
+    <div className="flex min-h-screen flex-col bg-bg lg:items-center lg:justify-center lg:p-6">
+      <div className="flex w-full flex-1 flex-col lg:max-w-[440px] lg:flex-none lg:overflow-hidden lg:rounded-[28px] lg:bg-white lg:shadow-soft">
+        {/* Kepala melengkung: tombol kembali, logo, sapaan (mengikuti referensi desain, warna Capullet) */}
+        <header className="relative overflow-hidden bg-[linear-gradient(160deg,var(--color-sky)_0%,var(--color-sky-2)_100%)] px-5 pt-4 pb-16 text-center text-navy">
+          <span aria-hidden className="absolute -top-16 -right-12 size-44 rounded-full bg-white/25" />
+          <span aria-hidden className="absolute top-24 -left-16 size-36 rounded-full bg-white/20" />
+          <Link
+            to="/"
+            className="relative grid size-11 place-items-center rounded-full text-xl text-navy transition hover:bg-white/40"
+            aria-label="Kembali ke toko"
+          >
+            <FiArrowLeft />
+          </Link>
+          <span className="relative mx-auto mt-1 grid size-16 place-items-center rounded-2xl bg-white shadow-sm">
+            <img src="/logo.png" alt={STORE.name} className="h-9 w-12 object-contain" />
           </span>
-          <img
-            className="mt-3 mb-2.5 size-[150px] rounded-[20px] object-cover shadow-soft lg:size-[280px] lg:rounded-[28px]"
-            src={loginImg}
-            alt="Produk Keripik Mustofa Usus Capullet"
-          />
-        </div>
+          <h1 className="relative mt-4 font-display text-[28px] leading-tight font-bold">Selamat datang</h1>
+          <p className="relative mt-1 text-sm text-navy/75">Masuk untuk melanjutkan</p>
+          <svg aria-hidden viewBox="0 0 400 40" preserveAspectRatio="none" className="absolute inset-x-0 -bottom-px h-10 w-full fill-bg lg:fill-white">
+            <path d="M0 40V22C70 2 140 0 200 10s130 22 200 2v28Z" />
+          </svg>
+        </header>
 
-        <form className="w-full rounded-[20px] bg-white px-4 py-[18px] shadow-soft lg:px-6 lg:py-7" onSubmit={submit} noValidate>
-          <h1 className="text-xl font-extrabold">Masuk admin</h1>
-          <p className="mb-3.5 text-xs text-muted">Masuk untuk mengelola toko.</p>
+        <form className="relative -mt-8 flex flex-1 flex-col px-5 pb-6" onSubmit={submit} noValidate>
+          <div className="rounded-[20px] border border-line bg-white p-4 shadow-soft lg:border-0 lg:p-1 lg:shadow-none">
+            {error && <div className="mb-3 rounded-xl bg-danger-soft px-3 py-2.5 text-sm text-danger">{error}</div>}
 
-          {error && <div className="mb-3 rounded-xl bg-danger-soft px-3 py-2.5 text-xs text-danger">{error}</div>}
-
-          <Field label="Nama pengguna" error={errors.username} htmlFor="login-user">
-            <div className={inputIconWrap}>
-              <FiUser aria-hidden />
-              <input className={inputBare} id="login-user" autoComplete="username" value={form.username} onChange={(e) => set('username', e.target.value)} />
-            </div>
-          </Field>
-          <Field label="Kata sandi" error={errors.password} htmlFor="login-password">
-            <div className={inputIconWrap}>
-              <FiLock aria-hidden />
-              <input
-                className={inputBare}
-                id="login-password"
-                type={showPw ? 'text' : 'password'}
-                autoComplete="current-password"
-                value={form.password}
-                onChange={(e) => set('password', e.target.value)}
-              />
-              <button type="button" className="grid border-0 bg-transparent p-1 text-base text-subtle" onClick={() => setShowPw((s) => !s)} aria-label={showPw ? 'Sembunyikan sandi' : 'Tampilkan sandi'}>
-                {showPw ? <FiEyeOff /> : <FiEye />}
-              </button>
-            </div>
-          </Field>
-          <Field label="Kode keamanan" error={errors.captcha} htmlFor="login-captcha">
-            <div className="mb-2 flex gap-2">
-              <div
-                className="grid h-11 flex-1 place-items-center rounded-xl bg-sky-soft bg-[repeating-linear-gradient(-35deg,transparent_0_9px,rgb(28_143_204/0.08)_9px_11px)] text-xl font-extrabold tracking-[8px] text-navy italic select-none"
-                aria-label={`Kode keamanan: ${captcha.split('').join(' ')}`}
-                data-captcha
-              >
-                {captcha}
+            <Field label="Nama pengguna" error={errors.username} htmlFor="login-user">
+              <div className={inputIconWrap}>
+                <FiUser aria-hidden />
+                <input className={inputBare} id="login-user" autoComplete="username" value={form.username} onChange={(e) => set('username', e.target.value)} placeholder="Nama pengguna" />
               </div>
-              <button type="button" className={squareBtn('border-0 bg-sky-soft')} onClick={refreshCaptcha} aria-label="Ganti kode">
-                <FiRefreshCw />
-              </button>
-            </div>
-            <div className={inputIconWrap}>
-              <FiShield aria-hidden />
-              <input
-                className={inputBare + ' uppercase'}
-                id="login-captcha"
-                value={form.captcha}
-                onChange={(e) => set('captcha', e.target.value.toUpperCase())}
-                placeholder="Ketik kode di atas"
-                autoComplete="off"
-                maxLength={5}
-              />
-            </div>
-          </Field>
+            </Field>
+            <Field label="Kata sandi" error={errors.password} htmlFor="login-password">
+              <div className={inputIconWrap}>
+                <FiLock aria-hidden />
+                <input
+                  className={inputBare}
+                  id="login-password"
+                  type={showPw ? 'text' : 'password'}
+                  autoComplete="current-password"
+                  value={form.password}
+                  onChange={(e) => set('password', e.target.value)}
+                  placeholder="Kata sandi"
+                />
+                <button
+                  type="button"
+                  className="-mr-2 grid size-10 shrink-0 place-items-center rounded-full border-0 bg-transparent text-lg text-muted hover:text-navy"
+                  onClick={() => setShowPw((v) => !v)}
+                  aria-label={showPw ? 'Sembunyikan sandi' : 'Tampilkan sandi'}
+                >
+                  {showPw ? <FiEyeOff /> : <FiEye />}
+                </button>
+              </div>
+            </Field>
+            <Field label="Kode keamanan" error={errors.captcha} htmlFor="login-captcha">
+              <div className="mb-2 flex gap-2">
+                <div
+                  className="grid h-11 flex-1 place-items-center rounded-xl bg-sky-soft bg-[repeating-linear-gradient(-35deg,transparent_0_9px,rgb(28_143_204/0.08)_9px_11px)] text-xl font-extrabold tracking-[8px] text-navy italic select-none"
+                  aria-label={`Kode keamanan: ${captcha.split('').join(' ')}`}
+                  data-captcha
+                >
+                  {captcha}
+                </div>
+                <button type="button" className={squareBtn('border-0 bg-sky-soft')} onClick={refreshCaptcha} aria-label="Ganti kode">
+                  <FiRefreshCw />
+                </button>
+              </div>
+              <div className={inputIconWrap}>
+                <FiShield aria-hidden />
+                <input
+                  className={inputBare + ' uppercase'}
+                  id="login-captcha"
+                  value={form.captcha}
+                  onChange={(e) => set('captcha', e.target.value.toUpperCase())}
+                  placeholder="Ketik kode di atas"
+                  autoComplete="off"
+                  maxLength={5}
+                />
+              </div>
+            </Field>
 
-          <button type="submit" className={btn('dark', 'lg', 'mt-1 w-full')} disabled={loading}>
-            {loading ? 'Masuk…' : 'Masuk'} <FiArrowRight />
-          </button>
+            <button type="submit" className={btn('dark', 'lg', 'mt-2 w-full rounded-2xl')} disabled={loading}>
+              {loading ? 'Memproses…' : 'Masuk'}
+            </button>
+          </div>
 
+          <p className="mt-auto pt-6 text-center text-xs text-muted lg:pt-5">© {new Date().getFullYear()} Capullet. All rights reserved.</p>
         </form>
-
-        <p className="mt-auto pt-6 text-[11.5px] text-subtle lg:col-span-full lg:text-center">© {new Date().getFullYear()} Capullet. All rights reserved.</p>
       </div>
     </div>
   );

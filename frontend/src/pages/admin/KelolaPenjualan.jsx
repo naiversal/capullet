@@ -9,12 +9,13 @@ import { StatCard, StatGrid, SectionTitle } from '../../components/admin/StatCar
 import { PageHeader } from '../../components/admin/PageHeader';
 import DetailList from '../../components/common/DetailList';
 import { Modal, ConfirmDialog } from '../../components/common/Modal';
+import Select from '../../components/common/Select';
 import { Field } from '../../components/common/Form';
 import BarChart from '../../components/admin/BarChart';
 import { SearchBox } from '../../components/customer/CategoryFilter';
 import { DateRangeFilter, DATE_PRESETS } from '../../components/common/Shared';
 import { formatRupiah, formatDate, formatNumber, toDateKey, dateRangeKeys } from '../../utils/format';
-import { adminTools, btn, cardPad, cn, inputCls, itemBtn, itemCard, listGrid, selectCls } from '../../utils/ui';
+import { adminTools, btn, cardPad, cn, inputCls, itemBtn, itemCard, listGrid } from '../../utils/ui';
 
 const itemsLabel = (s) => s.items.map((it) => `${it.qty}× ${it.productName}`).join(', ');
 
@@ -92,11 +93,11 @@ export default function KelolaPenjualan() {
       <SectionTitle title="Riwayat penjualan" />
       <div className={adminTools}>
         <SearchBox value={search} onChange={setSearch} placeholder="Cari penjualan…" />
-        <select className={cn(selectCls, 'lg:w-[220px] lg:shrink-0')} value={source} onChange={(e) => setSource(e.target.value)} aria-label="Saring sumber">
+        <Select className="lg:w-[220px] lg:shrink-0" value={source} onChange={(e) => setSource(e.target.value)} aria-label="Saring sumber">
           <option value="">Semua</option>
           <option value="manual">Dicatat manual</option>
           <option value="order">Pesanan online</option>
-        </select>
+        </Select>
       </div>
 
       {sales.loading && !sales.data ? (
@@ -287,8 +288,7 @@ function SaleForm({ sale, onClose, onSaved }) {
               const p = productMap[it.productId];
               return (
                 <div key={i} className="grid grid-cols-[1fr_64px_36px] items-center gap-2 rounded-xl border border-line-3 p-2 sm:grid-cols-[1fr_70px_120px_36px] sm:border-0 sm:p-0">
-                  <select
-                    className={selectCls}
+                  <Select
                     value={it.productId}
                     onChange={(e) => setItem(i, { productId: e.target.value, price: productMap[e.target.value]?.price ?? '' })}
                     aria-label="Produk"
@@ -299,7 +299,7 @@ function SaleForm({ sale, onClose, onSaved }) {
                         {x.name} · stok {x.stock}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                   <input className={cn(inputCls, 'px-2 text-center')} type="number" min="1" value={it.qty} onChange={(e) => setItem(i, { qty: e.target.value })} aria-label="Jumlah" />
                   <input
                     className={cn(inputCls, 'col-span-2 sm:col-span-1')}

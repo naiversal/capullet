@@ -6,10 +6,11 @@ import { useFetch } from '../../utils/useFetch';
 import { useToast } from '../../components/common/ToastContext';
 import { Loader, ErrorState } from '../../components/common/Feedback';
 import { PageHeader } from '../../components/admin/PageHeader';
+import Select from '../../components/common/Select';
 import { Field } from '../../components/common/Form';
 import { readImageFile } from '../../utils/image';
 import { assetUrl } from '../../utils/config';
-import { btn, cardPad, inputCls, optionCard, radioDot, selectCls } from '../../utils/ui';
+import { btn, cardPad, inputCls, optionCard, radioDot } from '../../utils/ui';
 
 function YesNo({ name, value, onChange }) {
   return (
@@ -205,14 +206,14 @@ export default function FormProduk() {
             </Field>
           </div>
           <Field label="Kategori" error={errors.categoryId} htmlFor="pf-cat">
-            <select className={selectCls} id="pf-cat" value={form.categoryId} onChange={(e) => set('categoryId', e.target.value)}>
+            <Select id="pf-cat" value={form.categoryId} onChange={(e) => set('categoryId', e.target.value)}>
               <option value="">Pilih kategori</option>
               {(categories.data || []).map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.name}
                 </option>
               ))}
-            </select>
+            </Select>
           </Field>
           <Field label="Terlaris">
             <YesNo name="bestseller" value={form.isBestSeller} onChange={(v) => set('isBestSeller', v)} />

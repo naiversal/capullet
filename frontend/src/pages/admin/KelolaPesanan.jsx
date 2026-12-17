@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { FiPlus, FiEye, FiEdit2, FiTrash2, FiMessageCircle, FiShoppingCart, FiClock, FiTruck, FiUser, FiShoppingBag, FiTrendingUp, FiPieChart, FiCheckCircle } from 'react-icons/fi';
 import { orderApi, productApi } from '../../services';
 import { useFetch, useDebounce } from '../../utils/useFetch';
@@ -8,7 +9,8 @@ import { StatCard, StatGrid, SectionTitle } from '../../components/admin/StatCar
 import { PageHeader } from '../../components/admin/PageHeader';
 import DetailList from '../../components/common/DetailList';
 import StatusBreakdown from '../../components/admin/StatusBreakdown';
-import { Modal, ConfirmDialog } from '../../components/common/Modal';
+import { Modal } from '../../components/common/Modal';
+import Select from '../../components/common/Select';
 import { Field } from '../../components/common/Form';
 import BarChart from '../../components/admin/BarChart';
 import { SearchBox } from '../../components/customer/CategoryFilter';
@@ -16,7 +18,7 @@ import { StatusBadge } from '../../components/common/Shared';
 import { formatRupiah, formatDateTime, toDateKey, dateRangeKeys, addDays } from '../../utils/format';
 import { customerWaLink } from '../../utils/formatLinkWhatsApp';
 import { ORDER_STATUS, PAYMENT_METHODS, DELIVERY_METHODS } from '../../utils/config';
-import { adminTools, btn, cardPad, cn, inputCls, itemBtn, itemCard, listGrid, selectCls } from '../../utils/ui';
+import { DOT_COLOR, STATUS_SELECT, adminTools, btn, cardPad, cn, inputCls, itemBtn, itemCard, listGrid } from '../../utils/ui';
 
 const itemsLabel = (o) => o.items.map((it) => `${it.qty}× ${it.name}${it.fried ? ' (goreng)' : ''}`).join(', ');
 
@@ -36,7 +38,16 @@ export default function KelolaPesanan() {
 
   const [detail, setDetail] = useState(null);
   const [editing, setEditing] = useState(null);
-  const [deleting, setDeleting] = useState(null);
+  const location = useLocation();
+  const navigate = useNavigate();
+
+  // tombol "Buat pesanan" di Dashboard membuka formulir pesanan baru
+  useEffect(() => {
+    if (location.state?.newOrder) {
+      setEditing({});
+      navigate(location.pathname, { replace: true, state: null });
+    }
+  }, [location.state, location.pathname, navigate]);
 
   const reloadAll = () => {
     all.reload();
@@ -56,22 +67,10 @@ export default function KelolaPesanan() {
     try {
       const updated = await orderApi.updateStatus(order.id, next);
       toast.success(next === 'selesai' ? `${order.code} selesai, masuk ke penjualan` : `${order.code} kini ${ORDER_STATUS[next].label}`);
-      setDetail(updated);
+      if (detail?.id === updated.id) setDetail(updated);
       reloadAll();
     } catch (err) {
       toast.error(err.message);
-    }
-  };
-
-  const handleDelete = async () => {
-    try {
-      await orderApi.remove(deleting.id);
-      toast.success(deleting.saleId ? 'Pesanan dihapus, penjualan tetap tersimpan' : 'Pesanan dihapus');
-      reloadAll();
-    } catch (err) {
-      toast.error(err.message);
-    } finally {
-      setDeleting(null);
     }
   };
 
@@ -81,12 +80,17 @@ export default function KelolaPesanan() {
         crumbs={[{ label: 'Pesanan' }]}
         title="Pesanan online"
         subtitle="Pesanan Selesai otomatis tercatat di Penjualan"
+        actions={
+          <button type="button" className={btn('dark', 'md', 'h-10 rounded-[10px] px-4')} onClick={() => setEditing({})}>
+            <FiPlus /> Buat pesanan
+          </button>
+        }
       />
 
       <StatGrid>
         <StatCard icon={FiShoppingCart} tone="sky" value={stats.total} label="Total" />
         <StatCard icon={FiClock} tone="amber" value={stats.count.pending || 0} label="Menunggu" />
-        <StatCard icon={FiTruck} tone="blue" value={(stats.count.dikonfirmasi || 0) + (stats.count.diproses || 0) + (stats.count.dikirim || 0)} label="Diproses" />
+        <StatCard icon={FiTruck} tone="blue" value={stats.count.dikonfirmasi || 0} label="Dikonfirmasi" />
         <StatCard icon={FiCheckCircle} tone="navy" value={stats.done} label="Selesai" />
       </StatGrid>
 
@@ -108,14 +112,14 @@ export default function KelolaPesanan() {
       <div className={adminTools}>
         <SearchBox value={search} onChange={setSearch} placeholder="Cari no. pesanan/nama…" />
         <div className="grid grid-cols-2 gap-2 lg:w-[420px] lg:shrink-0">
-          <select className={selectCls} value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Saring status">
+          <Select value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Saring status">
             <option value="">Semua status</option>
             {Object.entries(ORDER_STATUS).map(([k, v]) => (
               <option key={k} value={k}>
                 {v.label}
               </option>
             ))}
-          </select>
+          </Select>
           <input className={inputCls} type="date" value={date} max={toDateKey()} onChange={(e) => setDate(e.target.value)} aria-label="Pilih tanggal" />
         </div>
       </div>
@@ -156,16 +160,14 @@ export default function KelolaPesanan() {
                 <button type="button" className={itemBtn('soft')} onClick={() => setEditing(o)}>
                   <FiEdit2 /> Ubah
                 </button>
-                <button type="button" className={itemBtn('dangerSoft')} onClick={() => setDeleting(o)}>
-                  <FiTrash2 /> Hapus
-                </button>
+                <OrderStatusSelect order={o} onChange={changeStatus} />
               </div>
             </article>
           ))}
         </div>
       )}
 
-      {detail && <OrderDetail order={detail} onClose={() => setDetail(null)} onStatus={changeStatus} />}
+      {detail && <OrderDetail order={detail} onClose={() => setDetail(null)} />}
       {editing && (
         <OrderForm
           order={editing}
@@ -176,19 +178,39 @@ export default function KelolaPesanan() {
           }}
         />
       )}
-      <ConfirmDialog
-        open={Boolean(deleting)}
-        title="Hapus pesanan ini?"
-        message={`Pesanan ${deleting?.code} akan dihapus.${deleting?.saleId ? ' Data penjualannya tetap aman.' : ''}`}
-        confirmText="Hapus"
-        onConfirm={handleDelete}
-        onClose={() => setDeleting(null)}
-      />
     </>
   );
 }
 
-function OrderDetail({ order, onClose, onStatus }) {
+/** Dropdown status berwarna di kartu pesanan (pengganti tombol Hapus). */
+const STATUS_OPTIONS = Object.entries(ORDER_STATUS).map(([k, v]) => ({
+  value: k,
+  label: v.label,
+  dot: DOT_COLOR[k],
+  selectedClass: STATUS_SELECT[k]?.selected,
+  checkClass: STATUS_SELECT[k]?.check,
+}));
+
+function OrderStatusSelect({ order, onChange }) {
+  return (
+    <Select
+      variant="custom"
+      className="min-w-0 flex-[1.4]"
+      triggerDot={false}
+      triggerClassName={cn(
+        'flex h-9 w-full items-center justify-center gap-1 rounded-[10px] border px-2 text-[13px] font-semibold transition hover:brightness-[0.97]',
+        STATUS_SELECT[order.status]?.trigger || 'border-line-2 bg-white text-navy',
+      )}
+      aria-label={`Ubah status ${order.code}`}
+      menuTitle="Ubah status"
+      value={order.status}
+      options={STATUS_OPTIONS}
+      onChange={(e) => onChange(order, e.target.value)}
+    />
+  );
+}
+
+function OrderDetail({ order, onClose }) {
   return (
     <Modal
       open
@@ -202,15 +224,6 @@ function OrderDetail({ order, onClose, onStatus }) {
         ) : null
       }
     >
-      <Field label="Status pesanan" htmlFor="od-status">
-        <select className={selectCls} id="od-status" value={order.status} onChange={(e) => onStatus(order, e.target.value)}>
-          {Object.entries(ORDER_STATUS).map(([k, v]) => (
-            <option key={k} value={k}>
-              {v.label}
-            </option>
-          ))}
-        </select>
-      </Field>
       <DetailList
         rows={[
           ['Tanggal', formatDateTime(order.createdAt)],
@@ -249,6 +262,7 @@ function OrderDetail({ order, onClose, onStatus }) {
 
 function OrderForm({ order, onClose, onSaved }) {
   const toast = useToast();
+  const isNew = !order.id;
   const products = useFetch(() => productApi.list({ includeInactive: 'true', sort: 'name_asc' }));
   const [form, setForm] = useState({
     customerName: order.customerName || '',
@@ -290,8 +304,16 @@ function OrderForm({ order, onClose, onSaved }) {
         shippingCost: Number(form.shippingCost) || 0,
         items: items.map((it) => ({ productId: Number(it.productId), qty: Number(it.qty), fried: it.fried })),
       };
-      await orderApi.update(order.id, payload);
-      toast.success('Pesanan diperbarui');
+      if (isNew) {
+        // pesanan baru memakai alur checkout yang sama (status awal Menunggu),
+        // lalu ongkir & status yang dipilih admin langsung disimpan
+        const created = await orderApi.create(payload);
+        if (payload.status !== 'pending' || payload.shippingCost > 0) await orderApi.update(created.id, payload);
+        toast.success(`Pesanan ${created.code} dibuat`);
+      } else {
+        await orderApi.update(order.id, payload);
+        toast.success('Pesanan diperbarui');
+      }
       onSaved();
     } catch (err) {
       setErrors(err.errors || {});
@@ -305,7 +327,7 @@ function OrderForm({ order, onClose, onSaved }) {
     <Modal
       open
       size="lg"
-      title={`Ubah ${order.code}`}
+      title={isNew ? 'Buat pesanan' : `Ubah ${order.code}`}
       onClose={onClose}
       footer={
         <>
@@ -333,31 +355,31 @@ function OrderForm({ order, onClose, onSaved }) {
             <input className={inputCls} id="sf-ship" type="number" min="0" value={form.shippingCost} onChange={(e) => set('shippingCost', e.target.value)} />
           </Field>
           <Field label="Status" htmlFor="sf-status">
-            <select className={selectCls} id="sf-status" value={form.status} onChange={(e) => set('status', e.target.value)}>
+            <Select id="sf-status" value={form.status} onChange={(e) => set('status', e.target.value)}>
               {Object.entries(ORDER_STATUS).map(([k, v]) => (
                 <option key={k} value={k}>
                   {v.label}
                 </option>
               ))}
-            </select>
+            </Select>
           </Field>
           <Field label="Pembayaran" htmlFor="sf-pay">
-            <select className={selectCls} id="sf-pay" value={form.paymentMethod} onChange={(e) => set('paymentMethod', e.target.value)}>
+            <Select id="sf-pay" value={form.paymentMethod} onChange={(e) => set('paymentMethod', e.target.value)}>
               {Object.entries(PAYMENT_METHODS).map(([k, v]) => (
                 <option key={k} value={k}>
                   {v}
                 </option>
               ))}
-            </select>
+            </Select>
           </Field>
           <Field label="Pengiriman" htmlFor="sf-del">
-            <select className={selectCls} id="sf-del" value={form.deliveryMethod} onChange={(e) => set('deliveryMethod', e.target.value)}>
+            <Select id="sf-del" value={form.deliveryMethod} onChange={(e) => set('deliveryMethod', e.target.value)}>
               {Object.entries(DELIVERY_METHODS).map(([k, v]) => (
                 <option key={k} value={k}>
                   {v}
                 </option>
               ))}
-            </select>
+            </Select>
           </Field>
         </div>
         {form.deliveryMethod === 'kurir' && (
@@ -371,14 +393,14 @@ function OrderForm({ order, onClose, onSaved }) {
               const p = productMap[it.productId];
               return (
                 <div key={i} className="grid grid-cols-[1fr_64px_36px] items-center gap-2">
-                  <select className={selectCls} value={it.productId} onChange={(e) => setItem(i, 'productId', e.target.value)} aria-label="Produk">
+                  <Select value={it.productId} onChange={(e) => setItem(i, 'productId', e.target.value)} aria-label="Produk">
                     <option value="">Pilih produk</option>
                     {(products.data || []).map((x) => (
                       <option key={x.id} value={x.id}>
                         {x.name} ({formatRupiah(x.price)})
                       </option>
                     ))}
-                  </select>
+                  </Select>
                   <input className={cn(inputCls, 'px-2 text-center')} type="number" min="1" value={it.qty} onChange={(e) => setItem(i, 'qty', e.target.value)} aria-label="Jumlah" />
                   <button
                     type="button"
