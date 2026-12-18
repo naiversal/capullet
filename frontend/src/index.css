@@ -114,12 +114,19 @@
    */
   html.public-root {
     background-color: var(--color-navy);
+    /* Kunci sumbu horizontal: elemen dekoratif yang sedikit keluar layar tidak bisa membuat halaman tergeser ke samping. */
+    overflow-x: hidden;
   }
-  /* Laptop/desktop (mouse & touchpad): matikan efek memantul. HP tidak diubah agar tarik-untuk-refresh tetap jalan. */
+  @supports (overflow: clip) {
+    html.public-root {
+      overflow-x: clip;
+    }
+  }
+  /* Laptop/desktop (mouse & touchpad): matikan efek memantul ke segala arah. HP tidak diubah agar tarik-untuk-refresh tetap jalan. */
   @media (hover: hover) and (pointer: fine) {
     html,
     body {
-      overscroll-behavior-y: none;
+      overscroll-behavior: none;
     }
   }
   body {
