@@ -13,8 +13,9 @@ export default function Footer() {
     <footer className="mt-12 bg-navy shadow-[0_2px_0_0_var(--color-navy)] pt-8 pb-[calc(96px+env(safe-area-inset-bottom))] text-foot lg:mt-20 lg:pt-14 lg:pb-8">
       <div className="mx-auto grid w-full max-w-[1200px] gap-8 px-4 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr] lg:gap-10 lg:px-8">
         <div className="flex flex-col gap-4 sm:col-span-2 lg:col-span-1">
-          <Link to="/" className="self-start rounded-xl bg-white px-2.5 py-1.5" aria-label="Beranda">
-            <img src="/logo.png" alt={STORE.name} className="h-7 w-[72px] object-contain lg:h-8 lg:w-20" />
+          {/* Logo versi putih (transparan) agar menyatu dengan latar navy footer */}
+          <Link to="/" className="self-start" aria-label="Beranda">
+            <img src="/logo-white.png" alt={STORE.name} className="h-11 w-auto lg:h-12" />
           </Link>
           <p className="max-w-[420px] text-sm leading-relaxed">{content.footer_description}</p>
           <p className="flex max-w-[420px] items-start gap-2.5 text-sm leading-relaxed">
