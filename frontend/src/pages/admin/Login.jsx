@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { FiUser, FiLock, FiEye, FiEyeOff, FiArrowLeft, FiShield, FiRefreshCw } from 'react-icons/fi';
 import { useAuth } from '../../components/common/AuthContext';
@@ -32,6 +32,12 @@ export default function LoginPage() {
   const refreshCaptcha = useCallback(() => {
     setCaptcha(makeCaptcha());
     setForm((f) => ({ ...f, captcha: '' }));
+  }, []);
+
+  // Halaman login tidak bisa digeser/memantul (lihat index.css: html.login-root)
+  useEffect(() => {
+    document.documentElement.classList.add('login-root');
+    return () => document.documentElement.classList.remove('login-root');
   }, []);
 
   if (isAuthenticated) return <Navigate to="/admin" replace />;
@@ -69,7 +75,7 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="flex min-h-screen flex-col bg-bg lg:items-center lg:justify-center lg:p-6">
+    <div className="flex min-h-dvh flex-col bg-bg lg:items-center lg:justify-center lg:p-6">
       <div className="flex w-full flex-1 flex-col lg:max-w-[440px] lg:flex-none lg:overflow-hidden lg:rounded-[28px] lg:bg-white lg:shadow-soft">
         {/* Kepala melengkung: tombol kembali, logo, sapaan (mengikuti referensi desain, warna Capullet) */}
         <header className="relative overflow-hidden bg-[linear-gradient(160deg,var(--color-sky)_0%,var(--color-sky-2)_100%)] px-5 pt-4 pb-16 text-center text-navy">

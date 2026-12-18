@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate, useParams } from 'react-router-dom';
 import { usePageTitle } from '../../utils/pageTitle';
-import { FiUpload, FiImage, FiX, FiCornerUpLeft, FiSave, FiEdit3, FiZap, FiRefreshCw, FiEye } from 'react-icons/fi';
+import { FiUpload, FiImage, FiX, FiCornerUpLeft, FiSave, FiEdit3, FiRotateCcw, FiEye } from 'react-icons/fi';
 import { productApi, categoryApi } from '../../services';
 import { useFetch } from '../../utils/useFetch';
 import { useToast } from '../../components/common/ToastContext';
@@ -73,25 +73,6 @@ function YesNo({ name, value, onChange }) {
   );
 }
 
-/** Pilihan cara mengisi deskripsi: ketik sendiri atau dibuat AI. */
-function DescriptionMode({ value, onChange }) {
-  return (
-    <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Cara mengisi deskripsi">
-      {[
-        ['manual', 'Tulis manual', FiEdit3],
-        ['ai', 'Buat dengan AI', FiZap],
-      ].map(([v, l, Icon]) => (
-        <label key={v} className={optionCard(value === v, true)}>
-          <input type="radio" className="sr-only" name="desc-mode" checked={value === v} onChange={() => onChange(v)} />
-          <span className={radioDot(value === v)} />
-          <Icon className="hidden shrink-0 text-subtle sm:block" aria-hidden />
-          <strong className="text-[12.5px] whitespace-nowrap">{l}</strong>
-        </label>
-      ))}
-    </div>
-  );
-}
-
 const EMPTY = {
   name: '',
   mainIngredients: '',
@@ -120,7 +101,8 @@ export default function FormProduk() {
   const [fileName, setFileName] = useState('');
   const [errors, setErrors] = useState({});
   const [saving, setSaving] = useState(false);
-  const [descMode, setDescMode] = useState('manual');
+  // deskripsi sebelum dibuat AI, supaya bisa dibatalkan
+  const [prevDescription, setPrevDescription] = useState(null);
   const [generating, setGenerating] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false);
 
@@ -142,19 +124,13 @@ export default function FormProduk() {
         fryPrice: p.fryPrice || '',
       });
       setFileName(p.image ? p.image.split('/').pop().slice(0, 40) : '');
-      setDescMode(p.descriptionByAi ? 'ai' : 'manual');
+      setPrevDescription(null);
     }
   }, [product.data]);
 
   const set = (k, v) => {
     setForm((f) => ({ ...f, [k]: v }));
     if (errors[k]) setErrors((e) => ({ ...e, [k]: undefined }));
-  };
-
-  const changeDescMode = (mode) => {
-    setDescMode(mode);
-    // kembali ke manual → deskripsi dianggap tulisan admin
-    if (mode === 'manual') setForm((f) => ({ ...f, descriptionByAi: false }));
   };
 
   const generateDescription = async () => {
@@ -175,15 +151,20 @@ export default function FormProduk() {
         price: Number(form.price),
         mainIngredients: form.mainIngredients,
       });
+      setPrevDescription(form.description);
       setForm((f) => ({ ...f, description: result.text, descriptionByAi: true }));
       setErrors((e) => ({ ...e, description: undefined }));
-      toast.success('Deskripsi AI dibuat. Periksa dulu sebelum disimpan.');
     } catch (err) {
       if (err.errors) setErrors((e) => ({ ...e, ...err.errors }));
       toast.error(err.message);
     } finally {
       setGenerating(false);
     }
+  };
+
+  const undoGenerate = () => {
+    setForm((f) => ({ ...f, description: prevDescription ?? '', descriptionByAi: false }));
+    setPrevDescription(null);
   };
 
   const onImage = async (e) => {
@@ -305,36 +286,47 @@ export default function FormProduk() {
           <Field label="Bahan utama" error={errors.mainIngredients} hint="Dipakai untuk membuat deskripsi otomatis" htmlFor="pf-main">
             <input className={inputCls} id="pf-main" value={form.mainIngredients} onChange={(e) => set('mainIngredients', e.target.value)} placeholder="Mis. Usus ayam, bumbu mustofa" maxLength={255} />
           </Field>
-          <Field label="Cara mengisi deskripsi">
-            <DescriptionMode value={descMode} onChange={changeDescMode} />
-          </Field>
-          {descMode === 'ai' && (
-            <div className="mb-4 flex flex-col gap-2.5 rounded-xl border border-line-2 bg-bg p-3 sm:flex-row sm:items-center sm:justify-between">
-              <p className="text-xs leading-relaxed text-muted">
-                AI menyusun deskripsi dari <strong className="text-navy">nama, kategori, harga</strong>, dan <strong className="text-navy">bahan utama</strong>.
-              </p>
-              <button type="button" className={btn('primary', 'md', 'shrink-0')} onClick={generateDescription} disabled={generating}>
-                {form.description ? <FiRefreshCw className={cn(generating && 'animate-spin')} /> : <FiZap className={cn(generating && 'animate-pulse')} />}
-                {generating ? 'Membuat deskripsi…' : form.description ? 'Buat ulang' : 'Buat deskripsi'}
+          <Field label="Deskripsi" error={errors.description} htmlFor="pf-desc">
+            {/* span (bukan div): Field memberi border merah ke div anak saat error */}
+            <span className="relative block">
+              <textarea
+                className={cn(inputCls, 'block pb-12', generating && 'opacity-60')}
+                id="pf-desc"
+                rows={6}
+                value={form.description}
+                onChange={(e) => {
+                  const text = e.target.value;
+                  // dikosongkan → bukan lagi hasil AI; disunting → tetap tercatat dibantu AI
+                  setForm((f) => ({ ...f, description: text, descriptionByAi: f.descriptionByAi && text.trim() !== '' }));
+                  if (errors.description) setErrors((er) => ({ ...er, description: undefined }));
+                }}
+                placeholder="Ceritakan rasa dan keunggulannya, atau buat otomatis dengan AI"
+                maxLength={2000}
+                readOnly={generating}
+                aria-describedby={form.descriptionByAi ? 'pf-desc-ai' : undefined}
+              />
+              <button
+                type="button"
+                onClick={generateDescription}
+                disabled={generating}
+                title="AI menyusun deskripsi dari nama, kategori, harga, dan bahan utama"
+                className="absolute right-4 bottom-3 inline-flex items-center gap-1.5 rounded-full bg-sky-soft px-3 py-1.5 text-xs font-semibold text-link transition hover:bg-sky-soft-hover disabled:cursor-wait disabled:opacity-70"
+              >
+                <FiEdit3 aria-hidden className={cn(generating && 'animate-pulse')} />
+                {generating ? 'Membuat…' : form.description.trim() ? 'Buat ulang dengan AI' : 'Buat dengan AI'}
               </button>
-            </div>
-          )}
-          <Field
-            label="Deskripsi"
-            error={errors.description}
-            hint={descMode === 'ai' ? 'Hasil AI bisa kamu sunting sebelum disimpan.' : undefined}
-            htmlFor="pf-desc"
-          >
-            <textarea
-              className={cn(inputCls, generating && 'opacity-60')}
-              id="pf-desc"
-              rows={descMode === 'ai' ? 7 : 3}
-              value={form.description}
-              onChange={(e) => setForm((f) => ({ ...f, description: e.target.value, descriptionByAi: descMode === 'ai' && f.descriptionByAi }))}
-              placeholder={descMode === 'ai' ? 'Ketuk “Buat deskripsi” untuk membuat deskripsi otomatis' : 'Ceritakan rasa dan keunggulannya'}
-              maxLength={2000}
-              readOnly={generating}
-            />
+            </span>
+            {form.descriptionByAi && !generating && (
+              <p id="pf-desc-ai" className="flex flex-wrap items-center gap-x-1.5 text-[11.5px] text-subtle">
+                <FiEdit3 aria-hidden className="shrink-0 text-link" />
+                <span>Deskripsi disusun dengan bantuan AI. Periksa kembali sebelum disimpan.</span>
+                {prevDescription !== null && (
+                  <button type="button" onClick={undoGenerate} className="inline-flex items-center gap-1 font-semibold text-link hover:underline">
+                    <FiRotateCcw aria-hidden /> Batalkan
+                  </button>
+                )}
+              </p>
+            )}
           </Field>
           <div className="grid gap-x-3 sm:grid-cols-2">
             <Field label="Harga" error={errors.price} htmlFor="pf-price">

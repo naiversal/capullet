@@ -112,13 +112,25 @@
    * Halaman publik: latar <html> = navy, sehingga area di bawah footer ikut navy (bukan putih).
    * Konten tetap berlatar terang karena <body> punya latar sendiri (bg-bg).
    */
+  /* Warna di balik halaman (terlihat saat layar "memantul"): terang di bagian atas, navy saat dekat footer.
+     Kelas at-bottom diatur PublicLayout mengikuti posisi scroll. */
   html.public-root {
-    background-color: var(--color-navy);
+    background-color: var(--color-bg);
     /* Kunci sumbu horizontal: elemen dekoratif yang sedikit keluar layar tidak bisa membuat halaman tergeser ke samping. */
     overflow-x: hidden;
   }
+  html.public-root.at-bottom {
+    background-color: var(--color-navy);
+  }
+  /* Halaman login admin: tidak bisa digeser ke samping dan tidak memantul (juga di HP). */
+  html.login-root {
+    background-color: var(--color-bg);
+    overflow-x: hidden;
+    overscroll-behavior: none;
+  }
   @supports (overflow: clip) {
-    html.public-root {
+    html.public-root,
+    html.login-root {
       overflow-x: clip;
     }
   }
