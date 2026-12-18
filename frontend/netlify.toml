@@ -6,7 +6,7 @@
 # teruskan API & gambar ke backend (pengganti proxy Vite)
 [[redirects]]
   from = "/api/*"
-  to = "https://ALAMAT-BACKEND/api/:splat"
+  to = "https://capullet-production.up.railway.app/uploads/:splat"
   status = 200
   force = true
 
