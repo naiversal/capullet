@@ -14,6 +14,7 @@ import { formatRupiah, isValidPhone } from '../../utils/format';
 import { orderWaLink } from '../../utils/formatLinkWhatsApp';
 import { useContent } from '../../services/contentService';
 import { Page, PageHead } from '../../components/customer/PublicUI';
+import { useFloatingBarSpace } from '../../utils/floatingBar';
 import { btn, card, cn, inputBare, inputCls, inputIconWrap, linkChev, optionCard, priceText, radioDot } from '../../utils/ui';
 
 const FORM_KEY = 'capullet_checkout_form';
@@ -78,6 +79,9 @@ export default function CartPage() {
   };
 
   const [website, setWebsite] = useState(''); // honeypot anti-bot
+  // bar "Pesan via WhatsApp" melayang di HP → beri ruang di bawah footer agar tautannya tidak tertutup
+  const barRef = useRef(null);
+  useFloatingBarSpace(barRef, items.length > 0);
 
   if (!items.length && !placed.current) {
     return (
@@ -146,7 +150,7 @@ export default function CartPage() {
   if (placed.current) return null;
 
   return (
-    <Page className="pb-48 lg:pb-4">
+    <Page>
       <PageHead title="Keranjang" subtitle="Ringkasan pesanan & detail pemesanan" />
 
       <form className="lg:grid lg:grid-cols-[1fr_420px] lg:items-start lg:gap-6" onSubmit={submit} noValidate>
@@ -262,7 +266,7 @@ export default function CartPage() {
           </section>
 
           {/* Bar checkout – kartu melayang tepat di atas tab bawah (pil) pada HP */}
-          <div className="fixed inset-x-3 bottom-[calc(92px+env(safe-area-inset-bottom))] z-[150] mx-auto max-w-[520px] rounded-[22px] border border-line/70 bg-white px-4 py-3 shadow-[0_10px_30px_rgb(54_69_79/0.16)] lg:static lg:mx-0 lg:mt-4 lg:max-w-none lg:rounded-3xl lg:border-line lg:p-4 lg:shadow-none">
+          <div ref={barRef} className="fixed inset-x-3 bottom-[calc(92px+env(safe-area-inset-bottom))] z-[150] mx-auto max-w-[520px] rounded-[22px] border border-line/70 bg-white px-4 py-3 shadow-[0_10px_30px_rgb(54_69_79/0.16)] lg:static lg:mx-0 lg:mt-4 lg:max-w-none lg:rounded-3xl lg:border-line lg:p-4 lg:shadow-none">
             <div className="mx-auto flex max-w-[640px] items-center gap-3 lg:max-w-none">
               <div className="shrink-0">
                 <span className="block text-xs text-muted">Total</span>

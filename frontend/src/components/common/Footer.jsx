@@ -10,7 +10,7 @@ export default function Footer() {
   const content = useContent();
   const social = 'grid size-11 place-items-center rounded-full bg-white/10 text-lg text-sky transition hover:bg-white/18';
   return (
-    <footer className="mt-12 bg-navy shadow-[0_2px_0_0_var(--color-navy)] pt-8 pb-[calc(96px+env(safe-area-inset-bottom))] text-foot lg:mt-20 lg:pt-14 lg:pb-8">
+    <footer className="mt-12 bg-navy shadow-[0_2px_0_0_var(--color-navy)] pt-8 pb-[max(calc(96px+env(safe-area-inset-bottom)),var(--floating-bar-space,0px))] text-foot lg:mt-20 lg:pt-14 lg:pb-8">
       <div className="mx-auto grid w-full max-w-[1200px] gap-8 px-4 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr] lg:gap-10 lg:px-8">
         <div className="flex flex-col gap-4 sm:col-span-2 lg:col-span-1">
           {/* Logo versi putih (transparan) agar menyatu dengan latar navy footer */}

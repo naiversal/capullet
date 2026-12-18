@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { FiChevronRight, FiShoppingCart, FiArrowLeft } from 'react-icons/fi';
 import { productApi } from '../../services';
@@ -13,6 +13,7 @@ import { Page, Section, SectionHead } from '../../components/customer/PublicUI';
 import { QuantityInput } from '../../components/common/Form';
 import { Loader, ErrorState } from '../../components/common/Feedback';
 import { formatRupiah } from '../../utils/format';
+import { useFloatingBarSpace } from '../../utils/floatingBar';
 import { btn, cn, eyebrow, hScroll, iconBtn, priceText, tag } from '../../utils/ui';
 
 export default function ProductDetailPage() {
@@ -29,6 +30,10 @@ export default function ProductDetailPage() {
     () => (product.data ? productApi.list({ category: product.data.categoryId, sort: 'popular' }) : Promise.resolve([])),
     [product.data?.categoryId],
   );
+
+  // bar "Tambah ke keranjang" melayang di HP → beri ruang di bawah footer agar tautannya tidak tertutup
+  const barRef = useRef(null);
+  useFloatingBarSpace(barRef, Boolean(product.data));
 
   if (product.loading) return <Loader />;
   if (product.error)
@@ -57,7 +62,7 @@ export default function ProductDetailPage() {
   };
 
   return (
-    <Page className="pt-0 pb-32 sm:pt-5 lg:pt-10 lg:pb-4">
+    <Page className="pt-0 sm:pt-5 lg:pt-10">
       <nav className="mb-4 hidden flex-wrap items-center gap-1 text-sm text-subtle sm:flex" aria-label="Breadcrumb">
         <Link to="/produk" className="text-subtle hover:text-link">
           Katalog
@@ -120,10 +125,13 @@ export default function ProductDetailPage() {
             </p>
           )}
 
-          {/* Bar aksi – menempel di bawah layar pada HP, biasa di desktop */}
+          {/* Bar aksi – di HP berupa pil melayang (sama dengan tab bawah di halaman lain), biasa di desktop */}
           {!soldOut && (
-            <div className="fixed inset-x-0 bottom-0 z-[150] border-t border-line bg-white/95 px-4 pt-3 pb-[calc(12px+env(safe-area-inset-bottom))] shadow-bar backdrop-blur-md lg:static lg:mt-8 lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none lg:backdrop-blur-none">
-              <div className="mx-auto flex max-w-[640px] items-center gap-2 lg:max-w-none lg:gap-3">
+            <div
+              ref={barRef}
+              className="fixed inset-x-3 bottom-[calc(8px+env(safe-area-inset-bottom))] z-[150] mx-auto max-w-[520px] rounded-[30px] border border-line/70 bg-white p-1.5 shadow-[0_10px_30px_rgb(54_69_79/0.16),0_2px_6px_rgb(54_69_79/0.06)] lg:static lg:mx-0 lg:mt-8 lg:max-w-none lg:rounded-none lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none"
+            >
+              <div className="flex items-center gap-1.5 lg:gap-3">
                 <QuantityInput size="lg" value={Math.min(qty, Math.max(1, maxQty))} onChange={setQty} max={Math.max(1, maxQty)} />
                 <button
                   type="button"
