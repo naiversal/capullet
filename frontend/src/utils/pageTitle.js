@@ -37,6 +37,7 @@ const PAGE_TITLES = [
   ['/admin/konten', 'Konten toko', true],
   ['/admin/akun', 'Akun', true],
   ['/admin/log', 'Log aktivitas', true],
+  ['/admin/riwayat-ai', 'Riwayat AI', true],
 ];
 
 /** "Katalog" → "Katalog – Capullet"; halaman admin → "Produk – Admin Capullet". */

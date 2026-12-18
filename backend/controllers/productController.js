@@ -1,8 +1,11 @@
 /** Use case: Manajemen Produk & Lihat Produk (+ Filter, Search, Sort) – tabel produk */
 const { query, withTransaction } = require('../config/db');
 const {
-  ok, fail, assertValid, trim, toNumber, toBool, toIso, imageUrl, resolveImage, removeUpload, uniqueSlug,
+  ok, fail, assertValid, trim, toNumber, toIso, imageUrl, resolveImage, removeUpload, uniqueSlug,
 } = require('../config/helpers');
+const { check } = require('../validators');
+const { recordAi } = require('../config/aiHistory');
+const S = require('../validators/schemas');
 
 // jumlah terjual dari detail_penjualan (ulasan/testimoni berlaku untuk toko, bukan per produk)
 const PRODUCT_SELECT = `
@@ -87,30 +90,12 @@ exports.detail = async (req, res) => {
 };
 
 const readProductBody = async (b) => {
-  const errors = {};
-  const data = {
-    name: trim(b.name),
-    categoryId: Number(b.categoryId),
-    price: toNumber(b.price),
-    stock: toNumber(b.stock),
-    mainIngredients: trim(b.mainIngredients),
-    description: trim(b.description),
-    descriptionByAi: toBool(b.descriptionByAi),
-    isActive: toBool(b.isActive, true),
-    isBestSeller: toBool(b.isBestSeller),
-    canFry: toBool(b.canFry),
-    fryPrice: toNumber(b.fryPrice),
-  };
-  if (!data.name) errors.name = 'Nama produk wajib diisi';
-  else if (data.name.length > 200) errors.name = 'Maksimal 200 karakter';
-  if (data.mainIngredients.length > 255) errors.mainIngredients = 'Maksimal 255 karakter';
-  const cat = data.categoryId ? await query('SELECT id_kategori FROM kategori WHERE id_kategori = ?', [data.categoryId]) : [];
-  if (!cat.length) errors.categoryId = 'Pilih kategori';
-  if (!(data.price > 0)) errors.price = 'Harga harus lebih dari 0';
-  if (!(data.stock >= 0) || !Number.isInteger(data.stock)) errors.stock = 'Stok tidak boleh negatif';
-  if (data.canFry && !(data.fryPrice >= 0)) errors.fryPrice = 'Harga tambahan goreng tidak valid';
-
-  if (data.description.length > 2000) errors.description = 'Maksimal 2000 karakter';
+  // Format & batas isian dicek skema Joi; keberadaan kategori dicek ke database
+  const { value: data, errors } = check(S.product, b);
+  if (!errors.categoryId) {
+    const cat = await query('SELECT id_kategori FROM kategori WHERE id_kategori = ?', [data.categoryId]);
+    if (!cat.length) errors.categoryId = 'Pilih kategori';
+  }
   assertValid(errors, 'Data produk belum valid');
   data.fryPrice = data.canFry ? Math.max(0, data.fryPrice || 0) : 0;
   return data;
@@ -194,20 +179,31 @@ const aiError = (res, status, message) => res.status(status).json({ success: fal
 // POST /api/products/generate-description  { name, categoryId, price, mainIngredients }  (admin)
 exports.generateDescription = async (req, res) => {
   const b = req.body || {};
-  const errors = {};
-  const name = trim(b.name);
-  const price = toNumber(b.price);
-  const categoryId = Number(b.categoryId);
-  const highlights = trim(b.mainIngredients)
+  const { value, errors } = check(S.generateDescription, b);
+  const { name, price, categoryId } = value;
+  const highlights = String(errors.mainIngredients ? '' : value.mainIngredients || '')
     .split(/[,;\n]/)
     .map((s) => s.trim())
     .filter(Boolean)
     .slice(0, 10);
-  if (!name) errors.name = 'Isi nama produk dulu';
-  if (!(price > 0)) errors.price = 'Isi harga dulu';
-  const cat = categoryId ? await query('SELECT nama_kategori FROM kategori WHERE id_kategori = ?', [categoryId]) : [];
+  const cat = errors.categoryId ? [] : await query('SELECT nama_kategori FROM kategori WHERE id_kategori = ?', [categoryId]);
   if (!cat.length) errors.categoryId = 'Pilih kategori dulu';
   assertValid(errors, 'Lengkapi nama, kategori, dan harga sebelum membuat deskripsi AI');
+
+  const payload = {
+    name,
+    category: cat[0].nama_kategori,
+    price: Math.round(price),
+    highlights,
+    sentiment_summary: null,
+    tone: 'ramah_kuliner',
+  };
+  const startedAt = Date.now();
+  // Setiap hasil (berhasil/gagal) dicatat ke tabel riwayat_ai, lalu dikirim ke admin
+  const failWith = async (status, message, model = null) => {
+    await recordAi({ layanan: 'deskripsi', admin: req.admin, model, input: payload, success: false, error: message, startedAt });
+    return aiError(res, status, message);
+  };
 
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), AI_TIMEOUT_MS);
@@ -220,20 +216,12 @@ exports.generateDescription = async (req, res) => {
         Accept: 'application/json',
         ...(process.env.AI_SERVICE_KEY && { 'X-AI-Key': process.env.AI_SERVICE_KEY }),
       },
-      body: JSON.stringify({
-        name,
-        category: cat[0].nama_kategori,
-        price: Math.round(price),
-        highlights,
-        sentiment_summary: null,
-        tone: 'ramah_kuliner',
-      }),
+      body: JSON.stringify(payload),
       signal: controller.signal,
     });
   } catch (err) {
     console.error('[ai-service]', err.message);
-    return aiError(
-      res,
+    return failWith(
       err.name === 'AbortError' ? 504 : 503,
       err.name === 'AbortError'
         ? 'Layanan AI terlalu lama merespons. Coba lagi sebentar lagi.'
@@ -250,9 +238,15 @@ exports.generateDescription = async (req, res) => {
     /* respons tanpa body */
   }
   if (!response.ok) {
-    const detail = typeof json.detail === 'string' ? json.detail : 'Data yang dikirim ke layanan AI tidak valid';
     console.error('[ai-service]', response.status, JSON.stringify(json.detail || json));
-    return aiError(res, 502, detail);
+    const detail = typeof json.detail === 'string' ? json.detail : null;
+    // 429 = kuota Gemini habis; 401 = AI_SERVICE_KEY backend & ai-service tidak sama
+    if (response.status === 429) {
+      return failWith(429, detail || 'Kuota AI gratis sedang habis. Coba lagi nanti, atau tulis deskripsi secara manual.');
+    }
+    if (response.status === 401) return failWith(503, 'Backend tidak diizinkan memakai layanan AI. Samakan AI_SERVICE_KEY di backend dan ai-service.');
+    if (response.status === 422) return failWith(502, 'Data yang dikirim ke layanan AI tidak valid');
+    return failWith(response.status === 503 ? 503 : 502, detail || 'AI gagal membuat deskripsi. Coba lagi sebentar lagi.');
   }
 
   const result = {
@@ -260,6 +254,8 @@ exports.generateDescription = async (req, res) => {
     description: trim(json.description),
     highlights: Array.isArray(json.highlights_bullet) ? json.highlights_bullet.map((h) => trim(String(h))).filter(Boolean) : [],
   };
-  if (!result.description) return aiError(res, 502, 'Layanan AI tidak mengembalikan deskripsi. Coba lagi.');
-  return ok(res, { ...result, text: composeDescription(result) }, 'Deskripsi berhasil dibuat');
+  if (!result.description) return failWith(502, 'Layanan AI tidak mengembalikan deskripsi. Coba lagi.', json.model || null);
+  const text = composeDescription(result);
+  await recordAi({ layanan: 'deskripsi', admin: req.admin, model: json.model || 'gemini', input: payload, output: { ...result, text }, success: true, startedAt });
+  return ok(res, { ...result, text }, 'Deskripsi berhasil dibuat');
 };

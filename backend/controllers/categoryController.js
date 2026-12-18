@@ -1,6 +1,8 @@
 /** Use case: Kelola Kategori (tabel kategori) */
 const { query } = require('../config/db');
 const { ok, fail, trim, toBool, toIso, imageUrl, resolveImage, removeUpload, uniqueSlug } = require('../config/helpers');
+const { validate } = require('../validators');
+const S = require('../validators/schemas');
 
 const SELECT = `SELECT k.*, (SELECT COUNT(*) FROM produk p WHERE p.id_kategori = k.id_kategori) AS jumlah_produk,
   (SELECT COUNT(*) FROM produk p WHERE p.id_kategori = k.id_kategori AND p.is_aktif = 1) AS jumlah_produk_aktif
@@ -21,8 +23,7 @@ const mapCategory = (r, isAdmin) => ({
 const findCategory = async (id) => (await query(`${SELECT} WHERE k.id_kategori = ?`, [id]))[0];
 
 const validateName = async (name, exceptId = 0) => {
-  if (!name) fail(422, 'Nama kategori wajib diisi', { name: 'Nama kategori wajib diisi' });
-  if (name.length > 100) fail(422, 'Nama kategori terlalu panjang', { name: 'Maksimal 100 karakter' });
+  validate(S.category, { name }, 'Nama kategori belum valid');
   const dup = await query('SELECT id_kategori FROM kategori WHERE LOWER(nama_kategori) = ? AND id_kategori <> ?', [name.toLowerCase(), exceptId]);
   if (dup.length) fail(422, 'Kategori sudah ada', { name: 'Nama kategori sudah dipakai' });
 };

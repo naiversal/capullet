@@ -4,7 +4,10 @@
  * Sentimen biner (positif / negatif) sesuai kolom testimoni.sentimen; NULL = belum dianalisis / tidak dapat ditentukan.
  */
 const { query } = require('../config/db');
-const { ok, fail, assertValid, trim, toBool, nowSql, toIso, isHoneypotFilled } = require('../config/helpers');
+const { ok, fail, trim, toBool, nowSql, toIso, isHoneypotFilled } = require('../config/helpers');
+const { validate } = require('../validators');
+const { recordAi } = require('../config/aiHistory');
+const S = require('../validators/schemas');
 
 // Model utama: Naive Bayes TF-IDF dari ai-service (ai-service/api/main.py → POST /api/sentiment).
 // Bila ai-service tidak bisa dihubungi, dipakai analisis leksikon di bawah sebagai cadangan.
@@ -94,23 +97,44 @@ async function predictWithModel(texts) {
   return { modelName, results };
 }
 
+/** Ringkas hasil untuk riwayat AI: jumlah per label. */
+const countLabels = (list) => list.reduce((acc, r) => ({ ...acc, [r.label || 'netral']: (acc[r.label || 'netral'] || 0) + 1 }), {});
+
 /**
- * Analisis sentimen untuk banyak ulasan sekaligus.
+ * Analisis sentimen untuk banyak ulasan sekaligus. Setiap panggilan dicatat di riwayat_ai.
  * @param {{ text: string, rating: number|null }[]} items
+ * @param {{ admin?: object }} [ctx]  admin yang memicu (kosong = ulasan baru dari pelanggan)
  * @returns {Promise<{ label: 'positif'|'negatif'|null, score: number, model: string }[]>}
  */
-async function analyzeMany(items) {
+async function analyzeMany(items, { admin = null } = {}) {
   if (!items.length) return [];
+  const startedAt = Date.now();
+  const input = { jumlahUlasan: items.length, contoh: items.slice(0, 3).map((it) => String(it.text).slice(0, 200)) };
   try {
     const { modelName, results } = await predictWithModel(items.map((it) => it.text));
-    return results.map((r, i) => {
+    const mapped = results.map((r, i) => {
       // model ragu (mis. ulasan campuran) → ikuti rating bila ada
       const byRating = r.confidence < LOW_CONFIDENCE ? labelFromRating(items[i].rating) : null;
       return { label: byRating || r.label || labelFromRating(items[i].rating), score: r.score, model: modelName };
     });
+    await recordAi({ layanan: 'sentimen', admin, model: modelName, input, output: countLabels(mapped), success: true, startedAt });
+    return mapped;
   } catch (err) {
     console.warn('[sentimen] ai-service tidak tersedia, memakai leksikon:', err.message);
-    return items.map((it) => ({ ...analyzeSentiment(it.text, it.rating), model: LEXICON_MODEL }));
+    const fallback = items.map((it) => ({ ...analyzeSentiment(it.text, it.rating), model: LEXICON_MODEL }));
+    await recordAi({
+      layanan: 'sentimen',
+      admin,
+      model: 'naive-bayes',
+      input,
+      output: { ...countLabels(fallback), cadangan: LEXICON_MODEL },
+      success: false,
+      error: `Model sentimen ${
+        err.name === 'AbortError' ? 'terlalu lama merespons' : /fetch failed|ECONNREFUSED|ENOTFOUND/i.test(err.message) ? 'tidak dapat dihubungi' : `error (${err.message})`
+      }; hasil memakai kamus kata (leksikon)`,
+      startedAt,
+    });
+    return fallback;
   }
 }
 
@@ -141,18 +165,7 @@ exports.create = async (req, res) => {
   const b = req.body || {};
   // Honeypot terisi = bot. Balas seolah berhasil agar bot tidak tahu, tapi tidak disimpan.
   if (isHoneypotFilled(b)) return ok(res, null, 'Terima kasih atas ulasan Anda!', 201);
-  const errors = {};
-  const name = trim(b.name);
-  const profile = trim(b.profile);
-  const rating = Number(b.rating);
-  const comment = trim(b.comment);
-  if (!name) errors.name = 'Nama wajib diisi';
-  else if (name.length > 100) errors.name = 'Nama maksimal 100 karakter';
-  if (profile.length > 255) errors.profile = 'Maksimal 255 karakter';
-  if (!(Number.isInteger(rating) && rating >= 1 && rating <= 5)) errors.rating = 'Pilih rating 1–5 bintang';
-  if (comment.length < 5) errors.comment = 'Ulasan minimal 5 karakter';
-  else if (comment.length > 1000) errors.comment = 'Ulasan maksimal 1000 karakter';
-  assertValid(errors, 'Ulasan belum lengkap');
+  const { name, profile, rating, comment } = validate(S.review, b, 'Ulasan belum lengkap');
 
   const s = await analyzeOne(comment, rating);
   const result = await query(
@@ -227,7 +240,7 @@ exports.setActive = async (req, res) => {
 exports.analyze = async (req, res) => {
   const all = toBool(req.body?.all);
   const rows = await query(`SELECT * FROM testimoni ${all ? '' : 'WHERE sentimen IS NULL OR skor_sentimen IS NULL'}`);
-  const analyses = await analyzeMany(rows.map((r) => ({ text: r.isi_testimoni, rating: r.rating ? Number(r.rating) : null })));
+  const analyses = await analyzeMany(rows.map((r) => ({ text: r.isi_testimoni, rating: r.rating ? Number(r.rating) : null })), { admin: req.admin });
   let updated = 0;
   for (const [i, r] of rows.entries()) {
     const s = analyses[i];

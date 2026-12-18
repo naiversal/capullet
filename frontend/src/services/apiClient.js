@@ -1,7 +1,8 @@
+import axios from 'axios';
 import { API_URL } from '../utils/config';
 
 /**
- * HTTP client untuk RESTful API Capullet.
+ * HTTP client (Axios) untuk RESTful API Capullet.
  *
  * Format respons yang diharapkan dari backend:
  *   sukses : { "success": true,  "message": "...", "data": <payload> }
@@ -28,14 +29,28 @@ export class ApiError extends Error {
   }
 }
 
-const buildQuery = (params) => {
-  const search = new URLSearchParams();
-  Object.entries(params || {}).forEach(([key, value]) => {
-    if (value !== undefined && value !== null && value !== '') search.append(key, value);
-  });
-  const str = search.toString();
-  return str ? `?${str}` : '';
-};
+/** Instance Axios bersama: semua request ke backend lewat sini. */
+export const http = axios.create({
+  baseURL: API_URL,
+  headers: { Accept: 'application/json' },
+  // parameter kosong (undefined / null / '') tidak ikut dikirim
+  paramsSerializer: {
+    serialize: (params) => {
+      const search = new URLSearchParams();
+      Object.entries(params || {}).forEach(([key, value]) => {
+        if (value !== undefined && value !== null && value !== '') search.append(key, value);
+      });
+      return search.toString();
+    },
+  },
+});
+
+// Sisipkan token admin di setiap request
+http.interceptors.request.use((config) => {
+  const token = tokenStore.get();
+  if (token) config.headers.Authorization = `Bearer ${token}`;
+  return config;
+});
 
 const onUnauthorized = (path) => {
   if (path.startsWith('/auth/login')) return;
@@ -43,38 +58,27 @@ const onUnauthorized = (path) => {
   window.dispatchEvent(new Event('auth:unauthorized'));
 };
 
+// Ubah semua kegagalan menjadi ApiError dengan pesan dari backend
+http.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    if (!error.response) {
+      return Promise.reject(new ApiError('Tidak ada koneksi. Cek internetmu, lalu coba lagi.'));
+    }
+    const { status, data } = error.response;
+    if (status === 401) onUnauthorized(error.config?.url || '');
+    const json = data && typeof data === 'object' ? data : {};
+    return Promise.reject(new ApiError(json.message || 'Ada gangguan. Coba lagi sebentar lagi.', status, json.errors));
+  },
+);
+
+/**
+ * Kirim request ke backend dan kembalikan isi `data` dari respons.
+ * FormData (upload foto) otomatis dikirim sebagai multipart oleh Axios.
+ */
 export async function request(method, path, { params, body } = {}) {
-  const url = `${path}${buildQuery(params)}`;
-  const token = tokenStore.get();
-
-  const isForm = typeof FormData !== 'undefined' && body instanceof FormData;
-  let response;
-  try {
-    response = await fetch(`${API_URL}${url}`, {
-      method,
-      headers: {
-        Accept: 'application/json',
-        ...(body !== undefined && !isForm && { 'Content-Type': 'application/json' }),
-        ...(token && { Authorization: `Bearer ${token}` }),
-      },
-      body: body === undefined ? undefined : isForm ? body : JSON.stringify(body),
-    });
-  } catch {
-    throw new ApiError('Tidak ada koneksi. Cek internetmu, lalu coba lagi.');
-  }
-
-  let json = {};
-  try {
-    json = await response.json();
-  } catch {
-    /* respons tanpa body */
-  }
-
-  if (!response.ok) {
-    if (response.status === 401) onUnauthorized(path);
-    throw new ApiError(json.message || `Ada gangguan. Coba lagi sebentar lagi.`, response.status, json.errors);
-  }
-  return json.data;
+  const response = await http.request({ method, url: path, params, data: body });
+  return response.data?.data;
 }
 
 export const api = {

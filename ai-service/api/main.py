@@ -127,12 +127,34 @@ class ProductDescriptionResponse(BaseModel):
     tagline: str
     description: str
     highlights_bullet: List[str]
+    model: str = ""
+
+# Model Gemini bisa diganti lewat .env tanpa mengubah kode
+GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
+
+
+def gemini_error(e: Exception) -> HTTPException:
+    """Ubah error Gemini menjadi pesan yang bisa dipahami admin. Detail teknis hanya ditulis di log."""
+    code = getattr(e, "code", None)
+    status = str(getattr(e, "status", "") or "").upper()
+    text = str(e).upper()
+    if code == 429 or "RESOURCE_EXHAUSTED" in status or "RESOURCE_EXHAUSTED" in text or "QUOTA" in text:
+        return HTTPException(
+            status_code=429,
+            detail="Kuota AI gratis sedang habis. Coba lagi beberapa saat lagi (kuota harian pulih keesokan harinya), atau tulis deskripsi secara manual.",
+        )
+    if code in (401, 403) or "API_KEY_INVALID" in text or "PERMISSION_DENIED" in status:
+        return HTTPException(status_code=503, detail="Kunci API Gemini tidak valid. Hubungi pengelola server.")
+    if code in (500, 503, 504) or "UNAVAILABLE" in status or "DEADLINE_EXCEEDED" in status:
+        return HTTPException(status_code=503, detail="Layanan AI sedang sibuk. Coba lagi sebentar lagi.")
+    return HTTPException(status_code=502, detail="AI gagal membuat deskripsi. Coba lagi sebentar lagi.")
+
 
 @app.post("/api/generate-description", response_model=ProductDescriptionResponse)
 async def generate_product_description(payload: ProductDescriptionRequest):
     api_key = os.getenv("GEMINI_API_KEY")
     if not api_key:
-        raise HTTPException(status_code=500, detail="GEMINI_API_KEY belum dikonfigurasi di server.")
+        raise HTTPException(status_code=503, detail="Layanan AI belum dikonfigurasi (GEMINI_API_KEY kosong). Hubungi pengelola server.")
 
     client = genai.Client(api_key=api_key)
 
@@ -158,15 +180,21 @@ async def generate_product_description(payload: ProductDescriptionRequest):
 
     try:
         response = client.models.generate_content(
-            model="gemini-3.5-flash-lite",
+            model=GEMINI_MODEL,
             contents=prompt,
             config=types.GenerateContentConfig(
                 response_mime_type="application/json",
                 temperature=0.6,
             ),
         )
-        result_data = json.loads(response.text)
+    except Exception as e:
+        logging.error("ERROR GEMINI: %r", e)
+        raise gemini_error(e)
+
+    try:
+        result_data = json.loads(response.text or "")
+        result_data["model"] = GEMINI_MODEL
         return ProductDescriptionResponse(**result_data)
     except Exception as e:
-        print("ERROR GEMINI:", repr(e))
-        raise HTTPException(status_code=502, detail=f"Gagal menghasilkan deskripsi: {str(e)}")
+        logging.error("Format jawaban Gemini tidak sesuai: %r | %s", e, (response.text or "")[:300])
+        raise HTTPException(status_code=502, detail="Jawaban AI tidak sesuai format. Coba buat ulang.")

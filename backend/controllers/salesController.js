@@ -4,7 +4,9 @@
  * Pesanan website berstatus "selesai" juga otomatis dicatat di sini (lihat orderController).
  */
 const { query, withTransaction } = require('../config/db');
-const { ok, fail, assertValid, trim, toNumber, isDateKey, todayKey, toIso } = require('../config/helpers');
+const { ok, fail, trim, toNumber, isDateKey, toIso } = require('../config/helpers');
+const { validate } = require('../validators');
+const S = require('../validators/schemas');
 
 const mapSale = (s, items = []) => ({
   id: s.id_penjualan,
@@ -132,14 +134,8 @@ async function deleteSale(conn, saleId) {
 }
 exports.deleteSale = deleteSale;
 
-const readBody = (b = {}) => {
-  const errors = {};
-  if (!isDateKey(b.date)) errors.date = 'Tanggal transaksi wajib diisi';
-  else if (b.date > todayKey()) errors.date = 'Tanggal tidak boleh melebihi hari ini';
-  if (trim(b.note).length > 1000) errors.note = 'Catatan terlalu panjang';
-  assertValid(errors, 'Data penjualan belum valid');
-  return { date: b.date, note: trim(b.note), items: b.items };
-};
+/** Validasi isian penjualan manual (skema Joi: validators/schemas.js → sale). Stok dicek di buildSaleItems. */
+const readBody = (b = {}) => validate(S.sale, b, 'Data penjualan belum valid');
 
 // GET /api/sales?start=&end=&search=&source=manual|order
 exports.list = async (req, res) => {

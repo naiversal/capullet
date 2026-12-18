@@ -12,3 +12,8 @@ export const authApi = {
 export const activityApi = {
   list: (params) => api.get('/activity-logs', params),
 };
+
+/** Riwayat pemakaian layanan AI (deskripsi produk & analisis sentimen). */
+export const aiHistoryApi = {
+  list: (params) => api.get('/ai-history', params),
+};

@@ -5,7 +5,7 @@
 --   * Database & tabel hanya dibuat bila BELUM ADA  -> data yang sudah ada tidak terhapus.
 --   * Data awal/contoh (admin, kategori, produk, FAQ, dll.) hanya diisi bila tabelnya MASIH KOSONG.
 --   * Database lama otomatis disesuaikan: kolom testimoni.sumber boleh 'google', tabel testimoni utf8mb4,
---     kolom admin.password_changed_at, tabel token_dicabut & log_aktivitas (keamanan),
+--     kolom admin.password_changed_at, tabel token_dicabut & log_aktivitas (keamanan), tabel riwayat_ai,
 --     serta kolom Kebijakan Privasi di pengaturan_toko.
 --   * 30 ulasan Google Maps dimasukkan tanpa dobel (dicek per isi ulasan).
 --
@@ -428,6 +428,30 @@ CREATE TABLE IF NOT EXISTS log_aktivitas (
     INDEX idx_log_waktu (created_at),
     INDEX idx_log_admin (id_admin)
 );
+
+-- ========================================
+-- RIWAYAT_AI (tambahan, tidak di ERD)
+-- Riwayat setiap pemanggilan layanan AI, berhasil maupun gagal:
+--   layanan 'deskripsi' = Gen AI (Gemini) membuat deskripsi produk
+--   layanan 'sentimen'  = model Naive Bayes menganalisis sentimen ulasan
+-- Disimpan 365 hari (AI_HISTORY_DAYS di backend/.env).
+-- ========================================
+CREATE TABLE IF NOT EXISTS riwayat_ai (
+    id_riwayat BIGINT AUTO_INCREMENT PRIMARY KEY,
+    layanan VARCHAR(20) NOT NULL,                   -- deskripsi | sentimen
+    id_admin INT NULL,                              -- kosong = dipicu pelanggan (ulasan baru)
+    nama_admin VARCHAR(100) NULL,
+    model VARCHAR(100) NULL,                        -- mis. gemini-3.5-flash-lite, naive-bayes
+    input TEXT NULL,                                -- data yang dikirim ke AI (JSON)
+    output TEXT NULL,                               -- hasil dari AI (JSON)
+    status VARCHAR(10) NOT NULL,                    -- berhasil | gagal
+    pesan_error VARCHAR(500) NULL,
+    durasi_ms INT NULL,                             -- lama proses (milidetik)
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (id_admin) REFERENCES admin(id_admin) ON DELETE SET NULL,
+    INDEX idx_riwayat_ai_waktu (created_at),
+    INDEX idx_riwayat_ai_layanan (layanan, status)
+) DEFAULT CHARSET=utf8mb4;
 
 -- ========================================
 -- PENYESUAIAN DATABASE LAMA (tidak berpengaruh pada database baru)

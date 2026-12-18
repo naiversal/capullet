@@ -19,16 +19,17 @@
 ### Admin
 * **Dashboard:** Ringkasan penjualan & belanja (kartunya sekaligus menjadi pintasan), pesanan terbaru dengan tombol *Tambah pesanan*, stok menipis, dan grafik omzet 7 hari.
 * **Manajemen Produk & Konten:** Menambah, mengubah, dan menghapus data produk maupun konten halaman secara terpusat, termasuk Info toko, Tentang, FAQ, dan isi Kebijakan Privasi.
-* **Deskripsi Produk dengan AI:** Saat menambah/mengubah produk, admin bisa memilih menulis deskripsi sendiri atau membuatnya otomatis dengan AI (Google Gemini) dari nama, kategori, harga, dan bahan utama produk.
+* **Deskripsi Produk dengan AI:** Saat menambah/mengubah produk, admin bisa mengetik deskripsi sendiri atau menekan tombol **Buat dengan AI** di dalam kolom deskripsi untuk membuatnya otomatis (Google Gemini) dari nama, kategori, harga, dan bahan utama produk. Hasil AI diberi keterangan kecil dan bisa dibatalkan.
 * **Pencatatan Pesanan:** Mengelola dan memantau data pesanan masuk dengan lebih rapi. Pesanan berstatus *selesai* otomatis tercatat sebagai penjualan.
 * **Penjualan, Belanja Bahan & Laporan:** Mencatat penjualan langsung dan belanja bahan (format buku kas UMKM), lengkap dengan laporan penjualan, laporan belanja, dan grafik.
 * **Ulasan & Sentimen:** Melihat ulasan pelanggan (dari website dan Google Maps) beserta hasil analisis sentimennya dari model Naive Bayes, dengan filter dan *pagination*.
 * **Akun & Keamanan:** Halaman **Akun** untuk mengganti kata sandi (muncul peringatan selama kata sandi masih bawaan), serta **Log aktivitas** yang mencatat login, logout, dan setiap perubahan data oleh admin.
+* **Riwayat AI:** Setiap pemakaian deskripsi AI dan analisis sentimen (berhasil maupun gagal) tersimpan di database beserta data yang dikirim, hasil, model, dan lama prosesnya, lengkap dengan ringkasan 30 hari terakhir.
 
 ## Teknologi yang Digunakan
 
-* **Frontend:** React, Vite, Tailwind CSS
-* **Backend:** Node.js, Express
+* **Frontend:** React, Vite, Tailwind CSS, Axios (request ke API)
+* **Backend:** Node.js, Express, Joi (validasi data)
 * **Database:** MySQL
 * **AI Service:** Python, FastAPI, scikit-learn (Naive Bayes, untuk analisis sentimen), Google Gemini API (untuk deskripsi produk)
 
@@ -204,8 +205,9 @@ Ulasan baru dari website langsung dianalisis saat dikirim. Untuk ulasan lama ata
 
 1. Login ke panel admin → **Produk** → tambah atau ubah produk.
 2. Isi **Nama produk**, **Kategori**, **Harga**, dan (sebaiknya) **Bahan utama**.
-3. Pada **Cara mengisi deskripsi**, pilih **Buat dengan AI** → klik **Buat deskripsi**.
-4. Periksa/sunting hasilnya, lalu klik **Simpan**. Pilih **Tulis manual** bila ingin mengetik sendiri.
+3. Klik tombol **Buat dengan AI** di pojok kanan bawah kolom **Deskripsi**.
+4. Periksa/sunting hasilnya, lalu klik **Simpan**. Klik **Batalkan** di bawah kolom untuk mengembalikan teks sebelumnya.
+5. Setiap percobaan (berhasil maupun gagal) bisa dilihat di menu **Riwayat AI**.
 
 ---
 
@@ -214,8 +216,9 @@ Ulasan baru dari website langsung dianalisis saat dikirim. Untuk ulasan lama ata
 | Gejala | Penyebab & solusi |
 | :--- | :--- |
 | Terminal backend menampilkan `[ai-service] fetch failed`, atau muncul pesan *"Layanan AI tidak dapat dihubungi"* | AI service belum berjalan (jalankan Terminal 1), atau `AI_SERVICE_URL` di `backend/.env` masih `localhost`. Ganti menjadi `http://127.0.0.1:8000`, lalu restart backend (ketik `rs` di terminal nodemon). |
-| Muncul pesan *"GEMINI_API_KEY belum dikonfigurasi di server"* | API key belum diisi di terminal AI service. Hentikan uvicorn (`Ctrl + C`), jalankan `$env:GEMINI_API_KEY="..."`, lalu jalankan uvicorn lagi. |
-| Error dari Gemini (API key tidak valid, kuota habis, dsb.) | Lihat baris `ERROR GEMINI:` di terminal AI service untuk detailnya. |
+| Muncul pesan *"Layanan AI belum dikonfigurasi (GEMINI_API_KEY kosong)"* | API key belum diisi di terminal AI service. Hentikan uvicorn (`Ctrl + C`), jalankan `$env:GEMINI_API_KEY="..."`, lalu jalankan uvicorn lagi. |
+| Muncul pesan *"Kuota AI gratis sedang habis"* | Batas pemakaian gratis Gemini tercapai (per menit atau per hari). Tunggu sebentar atau coba lagi besok; sementara itu deskripsi bisa ditulis manual. |
+| Muncul pesan *"Kunci API Gemini tidak valid"* atau *"Layanan AI sedang sibuk"* | Periksa `GEMINI_API_KEY`, atau tunggu sebentar bila server Gemini sedang penuh. Detail teknis ada di baris `ERROR GEMINI:` di terminal AI service, dan semua percobaan tercatat di menu **Riwayat AI**. |
 | `python` tidak dikenali | Python belum terpasang / belum masuk PATH. Instal ulang Python dan centang **"Add python.exe to PATH"**, atau coba perintah `py`. |
 | `uvicorn` tidak dikenali | Virtual environment belum aktif. Jalankan `.\.venv\Scripts\Activate.ps1` (pastikan berada di folder `ai-service`). |
 | `❌ Gagal terhubung ke MySQL` | MySQL belum menyala, `capullet.sql` belum di-import, atau `DB_USER`/`DB_PASSWORD` di `backend/.env` salah. |
@@ -250,7 +253,8 @@ Yang sudah diterapkan:
 * *Honeypot* anti-bot (kolom tersembunyi `website`) di form ulasan dan checkout.
 * Logout mencabut token saat itu juga; mengganti kata sandi mengeluarkan semua perangkat lain yang masih login.
 * Log aktivitas admin (tabel `log_aktivitas`, disimpan 180 hari – atur dengan `ACTIVITY_LOG_DAYS`).
-* Header keamanan (`helmet`) dan validasi input.
+* Header keamanan (`helmet`) dan validasi input dengan skema **Joi** (`backend/validators/`).
+* Riwayat pemakaian AI (tabel `riwayat_ai`, disimpan 365 hari – atur dengan `AI_HISTORY_DAYS`).
 * Upload gambar: isi file diperiksa (bukan hanya ekstensinya), dibatasi ukurannya, dan metadata EXIF (lokasi GPS, merek HP, dll.) dihapus otomatis. Orientasi foto JPG tetap dipertahankan.
 * AI service hanya menerima request yang membawa `AI_SERVICE_KEY` dan berjalan di `127.0.0.1`.
 

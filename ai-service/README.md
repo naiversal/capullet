@@ -65,6 +65,6 @@ uvicorn api.main:app --host 127.0.0.1 --port 8000
 | :--- | :--- | :--- |
 | GET | `/health` | Cek layanan & nama model sentimen |
 | POST | `/api/sentiment` | Body `{ "texts": ["...", "..."] }` (1–500 teks) → `{ model, results: [{ label, score, confidence }] }`. `score` = P(positif) − P(negatif) |
-| POST | `/api/generate-description` | Generator deskripsi produk (butuh `GEMINI_API_KEY`) |
+| POST | `/api/generate-description` | Generator deskripsi produk (butuh `GEMINI_API_KEY`; model bisa diganti lewat `GEMINI_MODEL`, bawaan `gemini-3.5-flash-lite`). Error Gemini dikembalikan sebagai pesan yang mudah dipahami: **429** kuota gratis habis, **503** kunci API tidak valid / layanan sibuk / belum dikonfigurasi, **502** jawaban AI tidak sesuai format. |
 
 Backend (`backend/controllers/reviewController.js`) memanggil `/api/sentiment` setiap ada ulasan baru dan saat admin menekan tombol analisis. Bila keyakinan model < 0,6 (ulasan campuran) dan ulasan memiliki rating, label mengikuti rating. Bila layanan ini mati, backend otomatis memakai analisis leksikon cadangan (`leksikon-id-v1`).

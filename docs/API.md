@@ -11,6 +11,8 @@ Backend: `backend/` (Node.js + Express + MySQL). Database: cukup `database/capul
   (JPG/PNG/WEBP/GIF, maks. `UPLOAD_MAX_MB`). Isi file diperiksa (tanda tangan byte awal harus cocok dengan formatnya, bila tidak → 422)
   dan metadata EXIF/GPS dihapus otomatis. Kirim `removeImage=1` untuk menghapus gambar.
   File disimpan di `backend/uploads/images/`, di database ditulis `images/<file>`, dan dikirim ke klien sebagai URL `/uploads/images/<file>`.
+- Validasi body request memakai skema **Joi** (`backend/validators/schemas.js`); pengecekan yang butuh database (kategori ada, stok cukup, nama kembar) dilakukan setelahnya di controller.
+- Frontend memanggil API lewat **Axios** (`frontend/src/services/apiClient.js`): token disisipkan otomatis dan setiap error diubah menjadi pesan dari field `message`.
 - Tanggal: ISO 8601 untuk waktu (`createdAt`), `YYYY-MM-DD` untuk tanggal & filter. Laporan harian memakai zona `APP_TZ_OFFSET` (default WITA).
 
 ```json
@@ -26,7 +28,8 @@ Backend: `backend/` (Node.js + Express + MySQL). Database: cukup `database/capul
 | 409 | Konflik, mis. kategori/produk masih dipakai data lain |
 | 413 | Data yang dikirim terlalu besar (body JSON maks. 1 MB) |
 | 422 | Validasi gagal – `errors` berisi pesan per field (juga untuk angka/ID tidak valid & teks terlalu panjang) |
-| 429 | Terlalu banyak permintaan (rate limit) – lihat tabel di bawah |
+| 429 | Terlalu banyak permintaan (rate limit) – lihat tabel di bawah. Pada `/products/generate-description`, 429 juga berarti **kuota AI gratis (Gemini) habis** |
+| 502 / 503 / 504 | Khusus endpoint AI: jawaban AI tidak valid / layanan AI tidak bisa dihubungi, sibuk, atau belum dikonfigurasi / terlalu lama merespons |
 
 **Rate limit per IP** (dapat diubah lewat `backend/.env`). Respons menyertakan header `RateLimit` / `RateLimit-Policy`.
 
@@ -183,3 +186,14 @@ Format isi: baris kosong = paragraf, baris diawali `- ` = poin, `**teks**` = teb
 `action`: `login | login_gagal | logout | ganti_password | tambah | ubah | hapus | lainnya`.
 Login/logout/ganti kata sandi dicatat oleh `authController`; setiap POST/PUT/PATCH/DELETE admin yang berhasil dicatat otomatis oleh middleware `auditTrail` (`backend/config/activityLog.js`).
 Log lebih tua dari `ACTIVITY_LOG_DAYS` (bawaan 180 hari) dihapus otomatis.
+
+## Riwayat AI – tabel `riwayat_ai`
+
+| Method | Endpoint | Query | `data` |
+|---|---|---|---|
+| GET 🔒 | `/ai-history` | `service=deskripsi\|sentimen, status=berhasil\|gagal, search, start, end, page=1, limit=20` (maks. 100) | `{ items: [{ id, service, adminName, model, input, output, status, error, durationMs, createdAt }], total, page, limit, stats, retentionDays }` |
+
+- `stats` = jumlah berhasil/gagal per layanan selama 30 hari terakhir, mis. `{ "deskripsi": { "berhasil": 12, "gagal": 1 }, "sentimen": { "berhasil": 40, "gagal": 0 } }`.
+- **deskripsi**: dicatat setiap `POST /products/generate-description` yang sampai ke layanan AI. `input` = data yang dikirim ke Gemini (nama, kategori, harga, bahan), `output` = `{ tagline, description, highlights, text }`.
+- **sentimen**: dicatat setiap analisis (ulasan baru dari pelanggan atau tombol analisis admin). `input` = `{ jumlahUlasan, contoh }`, `output` = jumlah per label. Bila model Naive Bayes tidak bisa dipakai, status `gagal` dan hasil berasal dari leksikon cadangan (`output.cadangan`).
+- Pencatatan tidak pernah menggagalkan request. Data lebih tua dari `AI_HISTORY_DAYS` (bawaan 365 hari) dihapus otomatis.

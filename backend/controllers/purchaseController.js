@@ -4,7 +4,9 @@
  * id_produk diisi bila barang jelas untuk satu produk (NULL = belanja umum).
  */
 const { query, withTransaction } = require('../config/db');
-const { ok, fail, assertValid, trim, toNumber, isDateKey, todayKey, toIso } = require('../config/helpers');
+const { ok, fail, assertValid, trim, isDateKey, toIso } = require('../config/helpers');
+const { check, validate } = require('../validators');
+const S = require('../validators/schemas');
 
 const mapPurchase = (b, items = []) => ({
   id: b.id_belanja,
@@ -45,39 +47,23 @@ exports.loadPurchases = loadPurchases;
 const findPurchase = async (id, conn) => (await loadPurchases('WHERE be.id_belanja = ?', [id], conn))[0];
 
 const readBody = async (b = {}) => {
-  const errors = {};
-  if (!isDateKey(b.date)) errors.date = 'Tanggal belanja wajib diisi';
-  else if (b.date > todayKey()) errors.date = 'Tanggal tidak boleh melebihi hari ini';
-  if (trim(b.note).length > 500) errors.note = 'Catatan maksimal 500 karakter';
-  const items = Array.isArray(b.items) ? b.items : [];
-  if (!items.length) errors.items = 'Tambahkan minimal 1 barang';
-  const productIds = [...new Set(items.map((it) => Number(it.productId)).filter(Boolean))];
-  const products = productIds.length
-    ? await query(`SELECT id_produk FROM produk WHERE id_produk IN (${productIds.map(() => '?').join(',')})`, productIds)
-    : [];
-  const lines = items.map((it) => {
-    const name = trim(it.name);
-    const hasQty = !(it.qty === '' || it.qty === null || it.qty === undefined);
-    const qty = hasQty ? toNumber(it.qty) : null;
-    const unit = trim(it.unit);
-    const subtotal = toNumber(it.subtotal);
-    const productId = Number(it.productId) || null;
-    if (!name) errors.items = 'Isi nama barang di setiap baris';
-    else if (name.length > 150) errors.items = 'Nama barang maksimal 150 karakter';
-    else if (hasQty && !(qty > 0)) errors.items = 'Jumlah harus lebih dari 0, atau kosongkan saja';
-    else if (unit.length > 20) errors.items = 'Satuan maksimal 20 karakter';
-    else if (!(subtotal >= 0)) errors.items = 'Isi harga di setiap baris';
-    else if (productId && !products.some((p) => p.id_produk === productId)) errors.items = 'Produk yang dipilih tidak ditemukan';
-    return {
-      name,
-      qty: qty === null ? null : Math.round(qty * 100) / 100,
-      unit: unit || null,
-      productId,
-      subtotal: Math.round(subtotal),
-    };
-  });
+  // Format & batas isian dicek skema Joi; produk yang ditautkan dicek ke database
+  const { value, errors } = check(S.purchase, b);
+  const items = value.items || [];
+  const productIds = [...new Set(items.map((it) => it.productId).filter(Boolean))];
+  if (!errors.items && productIds.length) {
+    const products = await query(`SELECT id_produk FROM produk WHERE id_produk IN (${productIds.map(() => '?').join(',')})`, productIds);
+    if (productIds.some((id) => !products.some((p) => p.id_produk === id))) errors.items = 'Produk yang dipilih tidak ditemukan';
+  }
   assertValid(errors, 'Data belanja belum lengkap');
-  return { date: b.date, note: trim(b.note), items: lines, total: lines.reduce((s, l) => s + l.subtotal, 0) };
+  const lines = items.map((it) => ({
+    name: it.name,
+    qty: it.qty === null ? null : Math.round(it.qty * 100) / 100,
+    unit: it.unit || null,
+    productId: it.productId,
+    subtotal: Math.round(it.subtotal),
+  }));
+  return { date: value.date, note: value.note, items: lines, total: lines.reduce((s, l) => s + l.subtotal, 0) };
 };
 
 async function insertDetails(conn, purchaseId, items) {

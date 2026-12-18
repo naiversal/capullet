@@ -6,9 +6,11 @@
  */
 const { query, withTransaction } = require('../config/db');
 const {
-  ok, fail, assertValid, trim, normalizePhone, isValidPhone, toIso, utcBounds, isDateKey, localDateKey, todayKey, toBool, isHoneypotFilled,
+  ok, fail, trim, normalizePhone, toIso, utcBounds, isDateKey, localDateKey, todayKey, isHoneypotFilled,
 } = require('../config/helpers');
 const { createSale, replaceSale, deleteSale } = require('./salesController');
+const { validate } = require('../validators');
+const S = require('../validators/schemas');
 
 // status di API (bahasa Indonesia) ↔ ENUM di database.
 // Aplikasi hanya memakai 4 status. ENUM database masih punya 'processing' & 'shipped'
@@ -22,8 +24,6 @@ const STATUS_FROM_DB = {
 const STATUSES = Object.keys(STATUS_TO_DB);
 // nilai database yang termasuk tiap status API (untuk filter)
 const DB_VALUES_OF = { pending: ['pending'], dikonfirmasi: ['confirmed', 'processing', 'shipped'], selesai: ['completed'], dibatalkan: ['cancelled'] };
-const DELIVERY = ['pickup', 'kurir'];
-const PAYMENT = ['qris', 'transfer', 'cash'];
 exports.STATUS_TO_DB = STATUS_TO_DB;
 exports.STATUS_FROM_DB = STATUS_FROM_DB;
 
@@ -64,32 +64,16 @@ async function loadOrders(whereSql = '', params = [], conn = undefined, limit = 
 exports.loadOrders = loadOrders;
 const findOrder = async (id, conn) => (await loadOrders('WHERE id_order = ?', [id], conn))[0];
 
-const validateCustomer = (b) => {
-  const errors = {};
-  if (!trim(b.customerName)) errors.customerName = 'Nama wajib diisi';
-  else if (trim(b.customerName).length > 100) errors.customerName = 'Maksimal 100 karakter';
-  if (!isValidPhone(b.phone)) errors.phone = 'Nomor WhatsApp tidak valid';
-  if (b.deliveryMethod && !DELIVERY.includes(b.deliveryMethod)) errors.deliveryMethod = 'Metode pengambilan tidak valid';
-  if (b.paymentMethod && !PAYMENT.includes(b.paymentMethod)) errors.paymentMethod = 'Metode pembayaran tidak valid';
-  if (b.deliveryMethod === 'kurir' && !trim(b.address)) errors.address = 'Alamat wajib diisi untuk pengantaran';
-  if (trim(b.address).length > 500) errors.address = 'Alamat maksimal 500 karakter';
-  if (trim(b.note).length > 1000) errors.note = 'Catatan maksimal 1000 karakter';
-  if (b.status && !STATUSES.includes(b.status)) errors.status = 'Status tidak valid';
-  assertValid(errors, 'Data pemesan belum lengkap');
-};
+/** Validasi data pemesan (skema Joi: validators/schemas.js → orderCustomer). */
+const validateCustomer = (b) => validate(S.orderCustomer, b, 'Data pemesan belum lengkap');
 
 /** Susun item dari data produk terbaru (harga dihitung di server) dan cek ketersediaan stok. */
 async function buildItems(conn, items) {
-  if (!Array.isArray(items) || !items.length) fail(422, 'Pesanan harus berisi minimal 1 produk');
-  if (items.length > 50) fail(422, 'Maksimal 50 jenis produk dalam satu pesanan');
+  const clean = validate(S.orderItemsBody, { items }).items;
   const merged = {};
-  items.forEach((it) => {
-    const id = Number(it?.productId);
-    const qty = Number(it?.qty);
-    if (!Number.isInteger(id) || id < 1) fail(422, 'Ada produk yang tidak valid, silakan perbarui keranjang');
-    if (!Number.isFinite(qty) || qty > 999) fail(422, 'Jumlah produk maksimal 999');
-    const key = `${Number(it.productId)}-${toBool(it.fried) ? 1 : 0}`;
-    merged[key] = (merged[key] || 0) + Math.max(0, Math.floor(Number(it.qty) || 0));
+  clean.forEach((it) => {
+    const key = `${it.productId}-${it.fried ? 1 : 0}`;
+    merged[key] = (merged[key] || 0) + it.qty;
   });
   const ids = [...new Set(Object.keys(merged).map((k) => Number(k.split('-')[0])))];
   const products = await query(`SELECT * FROM produk WHERE id_produk IN (${ids.map(() => '?').join(',')})`, ids, conn);
@@ -286,8 +270,7 @@ async function buildItemsAllowingReserved(conn, items, current) {
 
 // PATCH /api/orders/:id/status  { status }
 exports.updateStatus = async (req, res) => {
-  const status = req.body?.status;
-  if (!STATUSES.includes(status)) fail(422, 'Status tidak valid');
+  const { status } = validate(S.orderStatus, req.body);
   const order = await withTransaction(async (conn) => {
     const current = await findOrder(req.params.id, conn);
     if (!current) fail(404, 'Pesanan tidak ditemukan');

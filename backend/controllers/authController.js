@@ -3,7 +3,9 @@ const crypto = require('crypto');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const { query } = require('../config/db');
-const { ok, fail, trim } = require('../config/helpers');
+const { ok, fail } = require('../config/helpers');
+const { validate } = require('../validators');
+const S = require('../validators/schemas');
 const { logActivity } = require('../config/activityLog');
 
 const publicUser = (a) => ({ id: a.id_admin, name: a.username, username: a.username, email: a.email || '', role: 'admin' });
@@ -25,9 +27,7 @@ const signToken = (adminId) =>
 
 // POST /api/auth/login  { username, password }  (username boleh diisi email)
 exports.login = async (req, res) => {
-  const login = trim(req.body?.username).toLowerCase();
-  const password = typeof req.body?.password === 'string' ? req.body.password : '';
-  if (!login || !password) fail(422, 'Nama pengguna dan kata sandi wajib diisi');
+  const { username: login, password } = validate(S.login, req.body, 'Nama pengguna dan kata sandi wajib diisi');
 
   const rows = await query('SELECT * FROM admin WHERE LOWER(username) = ? OR LOWER(email) = ? LIMIT 1', [login, login]);
   const admin = rows[0];
@@ -65,13 +65,9 @@ exports.logout = async (req, res) => {
 // PUT /api/auth/password  { currentPassword, newPassword }
 // Semua token lama (di perangkat mana pun) otomatis tidak berlaku; respons berisi token baru.
 exports.changePassword = async (req, res) => {
-  const currentPassword = typeof req.body?.currentPassword === 'string' ? req.body.currentPassword : '';
-  const newPassword = typeof req.body?.newPassword === 'string' ? req.body.newPassword : '';
+  const { currentPassword, newPassword } = validate(S.changePassword, req.body, 'Periksa kembali kata sandi');
   const [admin] = await query('SELECT * FROM admin WHERE id_admin = ?', [req.admin.id]);
   if (!(await comparePassword(currentPassword, admin.password))) fail(422, 'Kata sandi lama salah', { currentPassword: 'Kata sandi lama salah' });
-  if (newPassword.length < 8) fail(422, 'Kata sandi baru minimal 8 karakter', { newPassword: 'Minimal 8 karakter' });
-  if (newPassword.length > 72) fail(422, 'Kata sandi baru maksimal 72 karakter', { newPassword: 'Maksimal 72 karakter' });
-  if (newPassword === currentPassword) fail(422, 'Kata sandi baru harus berbeda dari yang lama', { newPassword: 'Harus berbeda dari kata sandi lama' });
   if (isWeakPassword(newPassword, admin.username)) {
     fail(422, 'Kata sandi terlalu mudah ditebak', { newPassword: 'Terlalu mudah ditebak. Gunakan kombinasi huruf, angka, dan simbol' });
   }

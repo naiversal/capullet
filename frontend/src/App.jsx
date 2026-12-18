@@ -30,6 +30,7 @@ import UlasanSentimen from './pages/admin/UlasanSentimen';
 import KelolaKonten from './pages/admin/KelolaKonten';
 import Akun from './pages/admin/Akun';
 import LogAktivitas from './pages/admin/LogAktivitas';
+import RiwayatAI from './pages/admin/RiwayatAI';
 
 /** Routing halaman publik (pelanggan) & panel admin. */
 export default function App() {
@@ -73,6 +74,7 @@ export default function App() {
           <Route path="konten" element={<KelolaKonten />} />
           <Route path="akun" element={<Akun />} />
           <Route path="log" element={<LogAktivitas />} />
+          <Route path="riwayat-ai" element={<RiwayatAI />} />
         </Route>
       </Routes>
     </>

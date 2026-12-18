@@ -66,6 +66,7 @@ app.use('/api/sales', require('./routes/salesRoutes'));
 app.use('/api/purchases', require('./routes/purchaseRoutes'));
 app.use('/api/content', require('./routes/contentRoutes'));
 app.use('/api/activity-logs', require('./routes/activityRoutes'));
+app.use('/api/ai-history', require('./routes/aiHistoryRoutes'));
 app.use('/api', require('./routes/reportRoutes')); // /api/dashboard, /api/reports/*
 
 // 404 endpoint API

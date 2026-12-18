@@ -7,8 +7,10 @@
  */
 const { query } = require('../config/db');
 const {
-  ok, fail, assertValid, trim, toBool, toNumber, isValidPhone, normalizePhone, toIso, imageUrl, resolveImage, removeUpload, nowSql,
+  ok, fail, assertValid, trim, isValidPhone, normalizePhone, toIso, imageUrl, resolveImage, removeUpload, nowSql,
 } = require('../config/helpers');
+const { validate } = require('../validators');
+const S = require('../validators/schemas');
 
 // key API → panjang maksimal kolom di tabel pengaturan_toko (nama kolom = nama key)
 const TEXT_KEYS = {
@@ -147,16 +149,7 @@ exports.update = async (req, res) => {
 };
 
 // ---------- FAQ ----------
-const readFaq = (b = {}) => {
-  const errors = {};
-  const d = { question: trim(b.question), answer: trim(b.answer), order: Math.round(toNumber(b.order)) || 0, isActive: toBool(b.isActive, true) };
-  if (d.question.length < 5) errors.question = 'Pertanyaan minimal 5 karakter';
-  else if (d.question.length > 300) errors.question = 'Pertanyaan maksimal 300 karakter';
-  if (d.answer.length < 5) errors.answer = 'Jawaban minimal 5 karakter';
-  else if (d.answer.length > 1000) errors.answer = 'Jawaban maksimal 1000 karakter';
-  assertValid(errors, 'Data FAQ belum valid');
-  return d;
-};
+const readFaq = (b = {}) => validate(S.faq, b, 'Data FAQ belum valid');
 const findFaq = async (id) => (await query('SELECT * FROM faq WHERE id_faq = ?', [id]))[0];
 
 // GET /api/content/faq  (admin – termasuk yang nonaktif)
@@ -187,15 +180,7 @@ exports.removeFaq = async (req, res) => {
 };
 
 // ---------- TENTANG KAMI ----------
-const readSection = (b = {}) => {
-  const errors = {};
-  const d = { title: trim(b.title), content: trim(b.content), order: Math.round(toNumber(b.order)) || 0, isActive: toBool(b.isActive, true) };
-  if (d.title.length > 200) errors.title = 'Maksimal 200 karakter';
-  if (d.content.length < 5) errors.content = 'Isi minimal 5 karakter';
-  else if (d.content.length > 5000) errors.content = 'Isi maksimal 5000 karakter';
-  assertValid(errors, 'Data section belum valid');
-  return d;
-};
+const readSection = (b = {}) => validate(S.aboutSection, b, 'Data section belum valid');
 const findSection = async (id) => (await query('SELECT * FROM tentang_kami WHERE id = ?', [id]))[0];
 
 // GET /api/content/about  (admin – termasuk yang nonaktif)
