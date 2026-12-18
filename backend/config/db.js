@@ -5,11 +5,11 @@
 const mysql = require('mysql2/promise');
 
 const pool = mysql.createPool({
-  host: process.env.DB_HOST || 'shuttle.proxy.rlwy.net',
-  port: Number(process.env.DB_PORT) || 25103,
+  host: process.env.DB_HOST || 'localhost',
+  port: Number(process.env.DB_PORT) || 3306,
   user: process.env.DB_USER || 'root',
-  password: process.env.DB_PASSWORD || 'yscUERtbOVIQGXcndMHgleiCLzNcANuG',
-  database: process.env.DB_NAME || 'railway',
+  password: process.env.DB_PASSWORD || '',
+  database: process.env.DB_NAME || 'capullet',
   waitForConnections: true,
   connectionLimit: 10,
   dateStrings: true, // DATE/DATETIME dikembalikan sebagai string apa adanya
