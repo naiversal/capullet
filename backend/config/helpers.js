@@ -17,6 +17,11 @@ const fail = (status, message, errors) => {
 const ok = (res, data = null, message = 'OK', status = 200) => res.status(status).json({ success: true, message, data });
 /** Bungkus handler async agar error diteruskan ke error handler Express. */
 const asyncHandler = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
+/**
+ * Honeypot anti-bot: form publik punya kolom tersembunyi "website" yang tidak terlihat manusia.
+ * Bot pengisi form biasanya mengisi semua kolom, sehingga kolom ini terisi → kiriman diabaikan.
+ */
+const isHoneypotFilled = (body) => typeof body?.website === 'string' && body.website.trim() !== '';
 /** Lempar 422 bila objek errors tidak kosong. */
 const assertValid = (errors, message) => {
   if (Object.keys(errors).length) fail(422, message, errors);
@@ -178,6 +183,7 @@ module.exports = {
   ok,
   asyncHandler,
   assertValid,
+  isHoneypotFilled,
   toNumber,
   toBool,
   trim,

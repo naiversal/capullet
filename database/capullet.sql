@@ -4,7 +4,9 @@
 -- Aman dijalankan kapan saja (MySQL 8):
 --   * Database & tabel hanya dibuat bila BELUM ADA  -> data yang sudah ada tidak terhapus.
 --   * Data awal/contoh (admin, kategori, produk, FAQ, dll.) hanya diisi bila tabelnya MASIH KOSONG.
---   * Database lama otomatis disesuaikan: kolom testimoni.sumber boleh 'google' & tabel testimoni utf8mb4.
+--   * Database lama otomatis disesuaikan: kolom testimoni.sumber boleh 'google', tabel testimoni utf8mb4,
+--     kolom admin.password_changed_at, tabel token_dicabut & log_aktivitas (keamanan),
+--     serta kolom Kebijakan Privasi di pengaturan_toko.
 --   * 30 ulasan Google Maps dimasukkan tanpa dobel (dicek per isi ulasan).
 --
 -- Ingin MENGULANG DARI NOL (semua data hilang!)? Hapus tanda -- pada baris DROP DATABASE di bawah.
@@ -24,6 +26,7 @@ CREATE TABLE IF NOT EXISTS admin (
     username VARCHAR(50) NOT NULL UNIQUE,
     password VARCHAR(255) NOT NULL,
     email VARCHAR(100),
+    password_changed_at TIMESTAMP NULL,                                                     -- (tambahan) token yang dibuat sebelum waktu ini ditolak
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,                                         -- (tambahan, tidak di ERD)
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP              -- (tambahan, tidak di ERD)
 );
@@ -128,6 +131,8 @@ CREATE TABLE IF NOT EXISTS pengaturan_toko (
     email VARCHAR(100),                                                                     -- (tambahan, tidak di ERD)
     maps_name VARCHAR(200),                                                                 -- (tambahan, tidak di ERD)
     footer_description VARCHAR(500),                                                        -- (tambahan, tidak di ERD)
+    privacy_policy TEXT NULL,                       -- (tambahan) JSON isi Kebijakan Privasi [{ "title", "content" }]; NULL = teks bawaan website
+    privacy_updated_at TIMESTAMP NULL,              -- (tambahan) kapan Kebijakan Privasi terakhir diubah admin
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 );
 
@@ -391,6 +396,40 @@ SELECT * FROM (
 ) AS seed WHERE @seed_testimoni;
 
 -- ========================================
+-- TOKEN_DICABUT (tambahan, tidak di ERD)
+-- Token login (JWT) yang sudah dicabut karena admin logout. Baris otomatis dibersihkan
+-- oleh backend setelah token kedaluwarsa, jadi tabel ini tetap kecil.
+-- ========================================
+CREATE TABLE IF NOT EXISTS token_dicabut (
+    jti VARCHAR(64) PRIMARY KEY,                    -- ID unik token
+    id_admin INT NULL,
+    kedaluwarsa TIMESTAMP NOT NULL,                 -- waktu token habis berlaku (UTC)
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (id_admin) REFERENCES admin(id_admin) ON DELETE CASCADE,
+    INDEX idx_token_kedaluwarsa (kedaluwarsa)
+);
+
+-- ========================================
+-- LOG_AKTIVITAS (tambahan, tidak di ERD)
+-- Catatan aktivitas admin: login (berhasil/gagal), logout, ganti kata sandi,
+-- serta tambah/ubah/hapus data di panel admin. Disimpan 180 hari.
+-- ========================================
+CREATE TABLE IF NOT EXISTS log_aktivitas (
+    id_log BIGINT AUTO_INCREMENT PRIMARY KEY,
+    id_admin INT NULL,
+    nama_admin VARCHAR(100) NULL,                   -- disalin saat kejadian (tetap terbaca walau akun dihapus)
+    aksi VARCHAR(20) NOT NULL,                      -- login | login_gagal | logout | ganti_password | tambah | ubah | hapus
+    modul VARCHAR(50) NOT NULL,                     -- mis. Produk, Pesanan, Akun
+    id_data VARCHAR(50) NULL,                       -- id data yang diubah (bila ada)
+    keterangan VARCHAR(500) NULL,
+    ip VARCHAR(45) NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (id_admin) REFERENCES admin(id_admin) ON DELETE SET NULL,
+    INDEX idx_log_waktu (created_at),
+    INDEX idx_log_admin (id_admin)
+);
+
+-- ========================================
 -- PENYESUAIAN DATABASE LAMA (tidak berpengaruh pada database baru)
 -- ========================================
 -- a. CHECK kolom testimoni.sumber: bila masih versi lama ('asli','dummy' saja), ganti dengan yang mengizinkan 'google'.
@@ -415,6 +454,19 @@ SET @ada_chk_google := (
       AND cc.CHECK_CLAUSE LIKE '%sumber%' AND cc.CHECK_CLAUSE LIKE '%google%');
 SET @sql := IF(@ada_chk_google > 0, 'DO 0',
     'ALTER TABLE testimoni ADD CONSTRAINT chk_testimoni_sumber CHECK (sumber IN (''asli'', ''google'', ''dummy''))');
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+-- c. Kolom admin.password_changed_at (untuk menolak token lama setelah kata sandi diganti)
+SET @ada_kolom := (SELECT COUNT(*) FROM information_schema.COLUMNS
+                   WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'admin' AND COLUMN_NAME = 'password_changed_at');
+SET @sql := IF(@ada_kolom > 0, 'DO 0', 'ALTER TABLE admin ADD COLUMN password_changed_at TIMESTAMP NULL AFTER email');
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+-- d. Kolom Kebijakan Privasi yang bisa diedit di Konten toko (pengaturan_toko.privacy_policy & privacy_updated_at)
+SET @ada_kolom := (SELECT COUNT(*) FROM information_schema.COLUMNS
+                   WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'pengaturan_toko' AND COLUMN_NAME = 'privacy_policy');
+SET @sql := IF(@ada_kolom > 0, 'DO 0',
+    'ALTER TABLE pengaturan_toko ADD COLUMN privacy_policy TEXT NULL AFTER footer_description, ADD COLUMN privacy_updated_at TIMESTAMP NULL AFTER privacy_policy');
 PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
 
 -- b. Tabel testimoni memakai utf8mb4 (ulasan Google berisi emoji 😋👍🏻)

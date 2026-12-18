@@ -4,7 +4,7 @@
  * Sentimen biner (positif / negatif) sesuai kolom testimoni.sentimen; NULL = belum dianalisis / tidak dapat ditentukan.
  */
 const { query } = require('../config/db');
-const { ok, fail, assertValid, trim, toBool, nowSql, toIso } = require('../config/helpers');
+const { ok, fail, assertValid, trim, toBool, nowSql, toIso, isHoneypotFilled } = require('../config/helpers');
 
 // Model utama: Naive Bayes TF-IDF dari ai-service (ai-service/api/main.py → POST /api/sentiment).
 // Bila ai-service tidak bisa dihubungi, dipakai analisis leksikon di bawah sebagai cadangan.
@@ -75,7 +75,11 @@ async function predictWithModel(texts) {
     try {
       const response = await fetch(`${AI_SERVICE_URL}/api/sentiment`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+          ...(process.env.AI_SERVICE_KEY && { 'X-AI-Key': process.env.AI_SERVICE_KEY }),
+        },
         body: JSON.stringify({ texts: texts.slice(i, i + AI_BATCH) }),
         signal: controller.signal,
       });
@@ -135,6 +139,8 @@ const SELECT = 'SELECT t.* FROM testimoni t';
 // POST /api/reviews { name, profile?, rating, comment }
 exports.create = async (req, res) => {
   const b = req.body || {};
+  // Honeypot terisi = bot. Balas seolah berhasil agar bot tidak tahu, tapi tidak disimpan.
+  if (isHoneypotFilled(b)) return ok(res, null, 'Terima kasih atas ulasan Anda!', 201);
   const errors = {};
   const name = trim(b.name);
   const profile = trim(b.profile);

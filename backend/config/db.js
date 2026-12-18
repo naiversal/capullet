@@ -24,6 +24,12 @@ pool.pool.on('connection', (conn) => {
 
 /** Jalankan query dan kembalikan baris (SELECT) atau hasil (INSERT/UPDATE/DELETE). */
 async function query(sql, params = [], conn = pool) {
+  // Angka tidak valid (NaN/Infinity dari input seperti "abc") ditolak sebagai 422, bukan error SQL 500
+  if (Array.isArray(params) && params.some((p) => typeof p === 'number' && !Number.isFinite(p))) {
+    const err = new Error('Parameter tidak valid');
+    err.status = 422;
+    throw err;
+  }
   const [rows] = await conn.query(sql, params);
   return rows;
 }

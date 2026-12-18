@@ -1,5 +1,5 @@
 import { Link, NavLink } from 'react-router-dom';
-import { FiGrid, FiTag, FiPackage, FiShoppingCart, FiShoppingBag, FiTruck, FiBarChart2, FiFileText, FiMessageSquare, FiLogOut, FiX, FiGlobe, FiEdit } from 'react-icons/fi';
+import { FiGrid, FiTag, FiPackage, FiShoppingCart, FiShoppingBag, FiTruck, FiBarChart2, FiFileText, FiMessageSquare, FiLogOut, FiX, FiGlobe, FiEdit, FiActivity, FiChevronRight } from 'react-icons/fi';
 import { STORE } from '../../utils/config';
 import { btn, cn, iconBtn } from '../../utils/ui';
 
@@ -14,6 +14,7 @@ export const ADMIN_MENU = [
   { to: '/admin/laporan/belanja', label: 'Laporan belanja', icon: FiFileText },
   { to: '/admin/ulasan', label: 'Ulasan', icon: FiMessageSquare },
   { to: '/admin/konten', label: 'Konten toko', icon: FiEdit },
+  { to: '/admin/log', label: 'Log aktivitas', icon: FiActivity },
 ];
 
 /** Admin Drawer Menu (Figma) – drawer di mobile, sidebar tetap di desktop. */
@@ -39,13 +40,16 @@ export default function SidebarAdmin({ open, onClose, pending = 0, user, onLogou
             <FiX />
           </button>
         </div>
-        <div className="flex items-center gap-2.5 rounded-card bg-sky-soft p-3">
+        {/* kartu profil → halaman Akun (ganti kata sandi) */}
+        <Link to="/admin/akun" onClick={() => onClose()} className="group flex items-center gap-2.5 rounded-card bg-sky-soft p-3 text-navy transition hover:bg-sky-soft-hover" aria-label="Akun & ganti kata sandi">
           <span className={avatar}>{initial}</span>
-          <div className="min-w-0">
+          <div className="min-w-0 flex-1">
             <strong className="block text-[13px]">{user?.name}</strong>
-            <small className="block truncate text-xs text-muted">{user?.email}</small>
+            <small className="block truncate text-xs text-muted">{user?.weakPassword ? 'Ganti kata sandi!' : 'Akun & kata sandi'}</small>
           </div>
-        </div>
+          {user?.weakPassword && <span className="size-2.5 shrink-0 rounded-full bg-amber" aria-hidden />}
+          <FiChevronRight aria-hidden className="shrink-0 text-subtle transition group-hover:translate-x-0.5" />
+        </Link>
         <p className="-mb-1 text-[11px] font-bold tracking-[0.8px] text-subtle">Menu</p>
         <nav className="-mx-1 flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-1">
           {ADMIN_MENU.map(({ to, label, icon: Icon, end, badge }) => (

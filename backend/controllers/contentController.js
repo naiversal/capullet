@@ -3,10 +3,11 @@
  *  - pengaturan_toko (satu baris, id_pengaturan = 1): nomor WhatsApp checkout, alamat, jam buka, media sosial, dll.
  *  - faq: pertanyaan yang sering diajukan
  *  - tentang_kami: section halaman Tentang Kami
+ *  - pengaturan_toko.privacy_policy: isi halaman Kebijakan Privasi (JSON [{ title, content }])
  */
 const { query } = require('../config/db');
 const {
-  ok, fail, assertValid, trim, toBool, toNumber, isValidPhone, normalizePhone, toIso, imageUrl, resolveImage, removeUpload,
+  ok, fail, assertValid, trim, toBool, toNumber, isValidPhone, normalizePhone, toIso, imageUrl, resolveImage, removeUpload, nowSql,
 } = require('../config/helpers');
 
 // key API → panjang maksimal kolom di tabel pengaturan_toko (nama kolom = nama key)
@@ -23,6 +24,37 @@ const TEXT_KEYS = {
 };
 const HOURS_MAX = 1000;
 const SETTING_KEYS = [...Object.keys(TEXT_KEYS), 'hours'];
+
+// Kebijakan Privasi: maks. 20 bagian; judul ≤ 120, isi ≤ 4000 karakter; total JSON ≤ 60.000 (kolom TEXT)
+const PRIVACY = { maxSections: 20, title: 120, content: 4000, total: 60000 };
+
+/** Validasi & rapikan isi Kebijakan Privasi. null = kembali ke teks bawaan website. */
+function parsePrivacy(value, errors) {
+  if (value === null || value === '') return null;
+  let list = value;
+  if (typeof value === 'string') {
+    try {
+      list = JSON.parse(value);
+    } catch {
+      errors.privacy_policy = 'Format data tidak valid';
+      return null;
+    }
+  }
+  if (!Array.isArray(list)) {
+    errors.privacy_policy = 'Format data tidak valid';
+    return null;
+  }
+  const sections = list
+    .map((it) => ({ title: String(it?.title ?? '').trim(), content: String(it?.content ?? '').trim() }))
+    .filter((it) => it.title || it.content);
+  if (!sections.length) errors.privacy_policy = 'Isi minimal satu bagian';
+  else if (sections.length > PRIVACY.maxSections) errors.privacy_policy = `Maksimal ${PRIVACY.maxSections} bagian`;
+  else if (sections.some((it) => it.title.length > PRIVACY.title)) errors.privacy_policy = `Judul bagian maksimal ${PRIVACY.title} karakter`;
+  else if (sections.some((it) => it.content.length > PRIVACY.content)) errors.privacy_policy = `Isi tiap bagian maksimal ${PRIVACY.content} karakter`;
+  const json = JSON.stringify(sections);
+  if (!errors.privacy_policy && json.length > PRIVACY.total) errors.privacy_policy = 'Isi kebijakan terlalu panjang';
+  return json;
+}
 
 const mapFaq = (r) => ({
   id: r.id_faq,
@@ -43,7 +75,17 @@ const mapSection = (r) => ({
 const readSettings = async () => {
   const [row] = await query('SELECT * FROM pengaturan_toko WHERE id_pengaturan = 1');
   if (!row) return {};
-  return Object.fromEntries(SETTING_KEYS.map((key) => [key, row[key] ?? '']));
+  let privacy = null;
+  try {
+    privacy = row.privacy_policy ? JSON.parse(row.privacy_policy) : null;
+  } catch {
+    privacy = null; // isi rusak → frontend memakai teks bawaan
+  }
+  return {
+    ...Object.fromEntries(SETTING_KEYS.map((key) => [key, row[key] ?? ''])),
+    privacy_policy: Array.isArray(privacy) ? privacy : null,
+    privacy_updated_at: toIso(row.privacy_updated_at),
+  };
 };
 
 // GET /api/content  (publik) – pengaturan toko + FAQ aktif + section Tentang Kami aktif
@@ -77,6 +119,10 @@ exports.update = async (req, res) => {
       errors.hours = 'Format data tidak valid';
     }
   }
+  if (b.privacy_policy !== undefined) {
+    updates.privacy_policy = parsePrivacy(b.privacy_policy, errors);
+    updates.privacy_updated_at = updates.privacy_policy === null ? null : nowSql();
+  }
   if (updates.whatsapp !== undefined) {
     if (!isValidPhone(updates.whatsapp)) errors.whatsapp = 'Nomor WhatsApp tidak valid';
     else updates.whatsapp = normalizePhone(updates.whatsapp);
@@ -86,9 +132,9 @@ exports.update = async (req, res) => {
   if (updates.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(updates.email)) errors.email = 'Email tidak valid';
   assertValid(errors, 'Periksa kembali isian konten');
 
-  const keys = Object.keys(updates); // nama key sudah pasti dari daftar di atas, aman dipakai sebagai nama kolom
+  const keys = Object.keys(updates); // nama key sudah pasti dari daftar di atas (TEXT_KEYS, hours, privacy_*), aman dipakai sebagai nama kolom
   if (keys.length) {
-    const values = keys.map((k) => (updates[k] === '' && k !== 'whatsapp' ? null : updates[k]));
+    const values = keys.map((k) => (updates[k] === '' && k !== 'whatsapp' ? null : updates[k])); // privacy_policy null = teks bawaan
     const [exists] = await query('SELECT id_pengaturan FROM pengaturan_toko WHERE id_pengaturan = 1');
     if (exists) {
       await query(`UPDATE pengaturan_toko SET ${keys.map((k) => `${k} = ?`).join(', ')} WHERE id_pengaturan = 1`, values);

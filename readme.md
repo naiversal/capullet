@@ -2,7 +2,7 @@
 
 ![Status](https://img.shields.io/badge/Status-In%20Development-yellow)
 
-**Capullet** adalah website toko online untuk UMKM **Capullet Pangan Lumintu** di Samarinda. Pelanggan dapat melihat katalog keripik, risol, dan minuman, lalu memesannya melalui keranjang belanja yang otomatis terkirim ke WhatsApp. Di sisi lain, admin dapat mengelola produk, pesanan, kegiatan, serta konten informasi usaha secara terpusat melalui panel admin.
+**Capullet** adalah website toko online untuk UMKM **Capullet Pangan Lumintu** di Samarinda. Pelanggan dapat melihat katalog keripik, risol, dan minuman, lalu memesannya melalui keranjang belanja yang otomatis terkirim ke WhatsApp. Di sisi lain, admin dapat mengelola produk, pesanan, penjualan, belanja bahan, ulasan, serta konten informasi usaha secara terpusat melalui panel admin. Ulasan pelanggan dianalisis sentimennya secara otomatis dengan model *machine learning* (Naive Bayes).
 
 > **Catatan:** Proyek ini masih dalam tahap pengembangan aktif (*Work in Progress*). Beberapa fitur masih dalam proses penyempurnaan dan struktur kode dapat berubah sewaktu-waktu.
 
@@ -11,20 +11,26 @@
 ### Pelanggan
 * **Katalog Produk:** Menampilkan daftar produk makanan ringan (keripik, risol) dan minuman lengkap dengan detail harga serta deskripsi.
 * **Keranjang & Pemesanan WhatsApp:** Memudahkan pelanggan memilih beberapa produk sekaligus dan mengirimkan rekap pesanan langsung ke WhatsApp penjual.
-* **Informasi Usaha & Kegiatan:** Menyajikan profil UMKM dan pembaruan kegiatan usaha.
+* **Produk Terlaris:** Beranda menampilkan produk yang ditandai *Terlaris* oleh admin.
+* **Ulasan Pembeli:** Beranda menampilkan 5 ulasan terbaik (positif, bintang 5, minimal 40 karakter) dengan tombol menuju semua ulasan Capullet di Google Maps. Pelanggan juga bisa menulis ulasan lewat website.
+* **Informasi Usaha:** Halaman Tentang, Kontak (peta, jam buka, WhatsApp/Instagram), dan FAQ.
+* **Kebijakan Privasi:** Halaman `/kebijakan-privasi` yang menjelaskan data apa yang dikumpulkan, tujuannya, dan cara meminta penghapusan data. Form checkout dan form ulasan menampilkan pemberitahuan singkat beserta tautannya. Isinya dapat diedit admin di **Konten toko → Privasi**.
 
 ### Admin
-* **Manajemen Produk & Konten:** Menambah, mengubah, dan menghapus data produk maupun konten halaman secara terpusat.
+* **Dashboard:** Ringkasan penjualan & belanja (kartunya sekaligus menjadi pintasan), pesanan terbaru dengan tombol *Tambah pesanan*, stok menipis, dan grafik omzet 7 hari.
+* **Manajemen Produk & Konten:** Menambah, mengubah, dan menghapus data produk maupun konten halaman secara terpusat, termasuk Info toko, Tentang, FAQ, dan isi Kebijakan Privasi.
 * **Deskripsi Produk dengan AI:** Saat menambah/mengubah produk, admin bisa memilih menulis deskripsi sendiri atau membuatnya otomatis dengan AI (Google Gemini) dari nama, kategori, harga, dan bahan utama produk.
-* **Pencatatan Pesanan:** Mengelola dan memantau data pesanan masuk dengan lebih rapi.
-* **Ulasan & Sentimen:** Melihat ulasan pelanggan beserta hasil analisis sentimennya.
+* **Pencatatan Pesanan:** Mengelola dan memantau data pesanan masuk dengan lebih rapi. Pesanan berstatus *selesai* otomatis tercatat sebagai penjualan.
+* **Penjualan, Belanja Bahan & Laporan:** Mencatat penjualan langsung dan belanja bahan (format buku kas UMKM), lengkap dengan laporan penjualan, laporan belanja, dan grafik.
+* **Ulasan & Sentimen:** Melihat ulasan pelanggan (dari website dan Google Maps) beserta hasil analisis sentimennya dari model Naive Bayes, dengan filter dan *pagination*.
+* **Akun & Keamanan:** Halaman **Akun** untuk mengganti kata sandi (muncul peringatan selama kata sandi masih bawaan), serta **Log aktivitas** yang mencatat login, logout, dan setiap perubahan data oleh admin.
 
 ## Teknologi yang Digunakan
 
 * **Frontend:** React, Vite, Tailwind CSS
 * **Backend:** Node.js, Express
 * **Database:** MySQL
-* **AI Service:** Python, FastAPI, Google Gemini API
+* **AI Service:** Python, FastAPI, scikit-learn (Naive Bayes, untuk analisis sentimen), Google Gemini API (untuk deskripsi produk)
 
 ## Struktur Folder
 
@@ -74,9 +80,14 @@ Sudah pernah clone sebelumnya? Cukup jalankan `git pull` di folder `capullet`, l
 1. Nyalakan MySQL (di XAMPP: klik **Start** pada MySQL).
 2. Buka phpMyAdmin (`http://localhost/phpmyadmin`) → tab **Import** → pilih file `database/capullet.sql` → **Go**.
 
-File ini otomatis membuat database bernama `capullet` beserta tabel dan data awalnya.
+File ini otomatis membuat database bernama `capullet` beserta tabel, data awal, dan 30 ulasan Google Maps. Tidak perlu membuat database secara manual.
 
-> ⚠️ `capullet.sql` diawali `DROP DATABASE IF EXISTS capullet`, jadi meng-import ulang akan **menghapus semua data lama** di database `capullet`.
+File ini **aman di-import berkali-kali**:
+* Database & tabel hanya dibuat bila belum ada, jadi data yang sudah ada **tidak terhapus**.
+* Data awal/contoh hanya diisi bila tabelnya masih kosong.
+* Database versi lama otomatis disesuaikan, dan ulasan Google tidak akan dobel.
+
+> Ingin mengulang database dari nol? Hapus tanda `--` di depan baris `DROP DATABASE IF EXISTS capullet;` di bagian atas `capullet.sql`, import, lalu kembalikan tanda `--`-nya. ⚠️ Cara ini **menghapus semua data**.
 
 ### 3. Siapkan backend
 
@@ -94,8 +105,15 @@ Buka file `backend/.env` yang baru dibuat, lalu sesuaikan:
 | Variabel | Isi |
 | :--- | :--- |
 | `DB_USER` / `DB_PASSWORD` | Akun MySQL kamu (XAMPP bawaan: `root` dengan password kosong) |
-| `JWT_SECRET` | Ganti dengan teks acak yang panjang |
+| `JWT_SECRET` | Teks acak **minimal 32 karakter**. Buat dengan perintah di bawah tabel ini |
 | `AI_SERVICE_URL` | `http://127.0.0.1:8000` — tulis `127.0.0.1`, **bukan** `localhost` (lihat bagian *Mengatasi Masalah*) |
+| `AI_SERVICE_KEY` | Kunci rahasia antara backend & AI service (buat dengan cara yang sama). Simpan nilainya, karena **nilai yang sama** dipakai saat menjalankan AI service |
+
+Membuat teks acak untuk `JWT_SECRET` dan `AI_SERVICE_KEY` (jalankan dua kali, satu untuk masing-masing):
+
+```powershell
+node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
+```
 
 > File `.env` berisi data rahasia dan **tidak ikut di-push** ke GitHub. Setiap anggota tim membuat `.env` sendiri.
 
@@ -142,14 +160,17 @@ Pastikan MySQL sudah menyala, lalu buka **tiga terminal** di VS Code (tombol **+
 cd ai-service
 .\.venv\Scripts\Activate.ps1
 $env:GEMINI_API_KEY="ISI_API_KEY_KAMU"
-uvicorn api.main:app --reload --port 8000
+$env:AI_SERVICE_KEY="SAMA_DENGAN_AI_SERVICE_KEY_DI_BACKEND_ENV"
+uvicorn api.main:app --reload --host 127.0.0.1 --port 8000
 ```
 
-*(macOS/Linux: `source .venv/bin/activate` lalu `export GEMINI_API_KEY="ISI_API_KEY_KAMU"`)*
+*(macOS/Linux: `source .venv/bin/activate`, lalu `export GEMINI_API_KEY="..."` dan `export AI_SERVICE_KEY="..."`)*
+
+AI service melayani dua fitur: **analisis sentimen ulasan** (model Naive Bayes `model_sentimen_kuliner.joblib`) dan **generator deskripsi produk** (Gemini). Bila AI service mati, analisis sentimen otomatis memakai kamus kata cadangan, sedangkan generator deskripsi tidak bisa dipakai.
 
 Berhasil bila muncul `Uvicorn running on http://127.0.0.1:8000`. Dokumentasi & uji coba endpoint ada di http://localhost:8000/docs.
 
-> `$env:GEMINI_API_KEY` hanya berlaku selama terminal itu terbuka. Agar tidak perlu mengetik ulang, simpan permanen dengan `setx GEMINI_API_KEY "ISI_API_KEY_KAMU"`, lalu tutup dan buka ulang VS Code. **Jangan pernah menulis API key di file yang di-commit.**
+> `$env:...` hanya berlaku selama terminal itu terbuka. Agar tidak perlu mengetik ulang, simpan permanen dengan `setx GEMINI_API_KEY "..."` dan `setx AI_SERVICE_KEY "..."`, lalu tutup dan buka ulang VS Code. **Jangan pernah menulis API key di file yang di-commit.**
 
 **Terminal 2 – Backend**
 
@@ -167,7 +188,17 @@ cd frontend
 npm run dev
 ```
 
-Buka http://localhost:5173 di browser. Panel admin ada di http://localhost:5173/admin/login (akun admin sudah tersedia di `capullet.sql`; tanyakan kata sandinya ke tim).
+Buka http://localhost:5173 di browser. Panel admin ada di http://localhost:5173/admin/login, atau lewat tautan **Masuk admin** di bagian bawah footer (akun admin sudah tersedia di `capullet.sql`; tanyakan kata sandinya ke tim).
+
+> Setelah `git pull`, jalankan lagi `npm install` di folder `backend` dan `frontend` bila ada paket baru (mis. muncul error *Cannot find module*).
+
+### Menganalisis sentimen ulasan
+
+Ulasan baru dari website langsung dianalisis saat dikirim. Untuk ulasan lama atau ulasan Google Maps (sentimennya masih kosong setelah import database):
+
+1. Pastikan AI service berjalan (Terminal 1) dengan `AI_SERVICE_KEY` yang sama seperti di `backend/.env`.
+2. Login ke panel admin → **Ulasan** → tekan tombol **analisis**.
+3. Kolom *model* pada ulasan berisi `nb-tfidf-bigram-v1` bila dinilai model Naive Bayes, atau `leksikon-id-v1` bila AI service tidak bisa dihubungi.
 
 ### Mencoba fitur deskripsi AI
 
@@ -188,8 +219,52 @@ Buka http://localhost:5173 di browser. Panel admin ada di http://localhost:5173/
 | `python` tidak dikenali | Python belum terpasang / belum masuk PATH. Instal ulang Python dan centang **"Add python.exe to PATH"**, atau coba perintah `py`. |
 | `uvicorn` tidak dikenali | Virtual environment belum aktif. Jalankan `.\.venv\Scripts\Activate.ps1` (pastikan berada di folder `ai-service`). |
 | `❌ Gagal terhubung ke MySQL` | MySQL belum menyala, `capullet.sql` belum di-import, atau `DB_USER`/`DB_PASSWORD` di `backend/.env` salah. |
-| Peringatan `JWT_SECRET belum diisi` | File `backend/.env` belum dibuat atau `JWT_SECRET` belum diisi (lihat langkah 3). |
+| Peringatan `JWT_SECRET kosong/lemah – memakai secret acak sementara` | `JWT_SECRET` di `backend/.env` kosong, kurang dari 32 karakter, atau masih nilai contoh. Aplikasi tetap jalan, tapi kamu harus login ulang setiap backend di-restart. Isi sesuai langkah 3. |
+| Backend menolak jalan: `Konfigurasi produksi belum aman` | `NODE_ENV=production` tetapi `JWT_SECRET` lemah atau `CORS_ORIGIN` kosong. Lihat bagian *Keamanan & Deploy*. |
+| Login ditolak: *"Terlalu banyak percobaan login yang gagal"* | Rate limit: 5 kali salah kata sandi → diblokir 15 menit per IP. Tunggu, atau saat development restart backend / naikkan `LOGIN_LIMIT_MAX` di `backend/.env`. Hal yang sama berlaku untuk ulasan (`REVIEW_LIMIT_MAX`) dan pesanan (`ORDER_LIMIT_MAX`). |
+| Sentimen ulasan bermodel `leksikon-id-v1`, atau deskripsi AI gagal dengan error 401 | `AI_SERVICE_KEY` di `backend/.env` tidak sama dengan yang dipakai saat menjalankan AI service. Samakan, lalu restart keduanya. |
+| `Cannot find module 'helmet'` / `'express-rate-limit'` | Paket baru belum terpasang. Jalankan `npm install` di folder `backend`. |
+| Setelah update, admin tiba-tiba diminta login ulang | Normal. Token versi lama tidak punya ID pencabutan, jadi ditolak sekali; cukup login lagi. |
+| Error `Table 'capullet.log_aktivitas' doesn't exist` / `Unknown column 'password_changed_at'` | Database belum diperbarui. Import ulang `database/capullet.sql` (aman, data tidak terhapus). |
+| Upload gambar ditolak: *"File bukan gambar yang valid"* | Isi file tidak sesuai formatnya (mis. file lain yang diganti namanya menjadi `.jpg`). Simpan ulang gambar sebagai JPG/PNG/WEBP asli. |
 | `git pull` gagal: *"Your local changes ... would be overwritten"* | Commit dulu perubahanmu (`git add .` → `git commit -m "..."`), lalu `git pull` lagi. |
+
+---
+
+## Sumber Data
+
+| Data | Sumber | Keterangan |
+| :--- | :--- | :--- |
+| Produk, kategori, FAQ, konten toko | Data usaha Capullet | Data awal di `database/capullet.sql` |
+| Penjualan, belanja, 4 ulasan dengan `sumber = 'dummy'` | **Data contoh (dummy)** | Hanya untuk menguji laporan & tampilan; dapat disembunyikan/dihapus admin |
+| 30 ulasan dengan `sumber = 'google'` | **Ulasan Google Maps Capullet**, diambil sekali dengan Outscraper (17 Des 2026) | Nama akun Google pengulas, rating, isi, dan waktu ulasan. 5 ulasan yang hanya berisi bintang tidak dimasukkan |
+| Ulasan dengan `sumber = 'asli'` | Form ulasan di website | Masuk & dianalisis otomatis |
+| Dataset pelatihan model sentimen | PRDECT-ID & Bittersweet by Najla | Lihat `ai-service/README.md` |
+
+## Keamanan & Deploy
+
+Yang sudah diterapkan:
+* Semua query database memakai parameter (aman dari SQL injection); harga pesanan dihitung ulang di server.
+* Kata sandi admin di-hash bcrypt; endpoint admin wajib token JWT.
+* *Rate limit* per IP: login (5 kali gagal / 15 menit), ulasan (3 / jam), pesanan (10 / 15 menit), dan batas umum API.
+* *Honeypot* anti-bot (kolom tersembunyi `website`) di form ulasan dan checkout.
+* Logout mencabut token saat itu juga; mengganti kata sandi mengeluarkan semua perangkat lain yang masih login.
+* Log aktivitas admin (tabel `log_aktivitas`, disimpan 180 hari – atur dengan `ACTIVITY_LOG_DAYS`).
+* Header keamanan (`helmet`) dan validasi input.
+* Upload gambar: isi file diperiksa (bukan hanya ekstensinya), dibatasi ukurannya, dan metadata EXIF (lokasi GPS, merek HP, dll.) dihapus otomatis. Orientasi foto JPG tetap dipertahankan.
+* AI service hanya menerima request yang membawa `AI_SERVICE_KEY` dan berjalan di `127.0.0.1`.
+
+Sebelum website online, pastikan di `backend/.env`:
+
+| Variabel | Isi |
+| :--- | :--- |
+| `NODE_ENV` | `production` — backend **menolak jalan** bila `JWT_SECRET` lemah atau `CORS_ORIGIN` kosong |
+| `JWT_SECRET` | Teks acak minimal 32 karakter (jangan sama dengan milik development) |
+| `CORS_ORIGIN` | Alamat website, mis. `https://capullet.com` |
+| `TRUST_PROXY` | `1` bila memakai hosting/proxy (Railway, Render, Nginx, dll.) agar rate limit membaca IP asli pengunjung |
+| `AI_SERVICE_KEY` | Kunci acak, sama dengan yang dipakai AI service |
+
+> ⚠️ **Ganti kata sandi admin bawaan** dari `capullet.sql` sebelum online: login ke panel admin → klik kartu profil di sidebar (atau ikon profil di dashboard) → **Akun** → **Ganti kata sandi**. Selama kata sandi masih bawaan/mudah ditebak, panel admin menampilkan peringatan.
 
 ---
 

@@ -1,11 +1,14 @@
 import os
 import re
 import json
+import hmac
+import logging
 from pathlib import Path
 from typing import List, Optional
 
 import joblib
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 from google import genai
 from google.genai import types
@@ -14,13 +17,33 @@ from fastapi.middleware.cors import CORSMiddleware
 
 app = FastAPI(title="Capullet AI Service")
 
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+# ---------- Keamanan ----------
+# Layanan ini dipanggil oleh BACKEND (server ke server), bukan langsung oleh browser, sehingga:
+#  1. CORS tidak dibuka untuk semua situs. Isi AI_CORS_ORIGINS (pisahkan koma) hanya bila memang perlu.
+#  2. Setiap request /api/* wajib membawa header X-AI-Key yang sama dengan AI_SERVICE_KEY
+#     (nilai yang sama juga diisi di backend/.env) agar kuota Gemini tidak dipakai orang lain.
+#  3. Jalankan uvicorn dengan --host 127.0.0.1 (bawaan) supaya port 8000 tidak terbuka ke internet.
+AI_SERVICE_KEY = os.getenv("AI_SERVICE_KEY", "")
+if not AI_SERVICE_KEY:
+    logging.warning("AI_SERVICE_KEY belum diisi: endpoint /api/* bisa dipanggil siapa saja. Isi sebelum online!")
+
+cors_origins = [o.strip() for o in os.getenv("AI_CORS_ORIGINS", "").split(",") if o.strip()]
+if cors_origins:
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=cors_origins,
+        allow_methods=["GET", "POST"],
+        allow_headers=["Content-Type", "X-AI-Key"],
+    )
+
+
+@app.middleware("http")
+async def require_service_key(request: Request, call_next):
+    if AI_SERVICE_KEY and request.url.path.startswith("/api/"):
+        given = request.headers.get("x-ai-key", "")
+        if not hmac.compare_digest(given.encode(), AI_SERVICE_KEY.encode()):
+            return JSONResponse(status_code=401, content={"detail": "Kunci layanan AI tidak valid"})
+    return await call_next(request)
 
 # ---------- Analisis sentimen (model Naive Bayes dari model_sentimen_kuliner.ipynb) ----------
 BASE_DIR = Path(__file__).resolve().parent.parent  # folder ai-service/

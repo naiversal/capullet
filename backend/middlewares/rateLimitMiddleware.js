@@ -1,0 +1,54 @@
+/**
+ * Pembatas jumlah permintaan (rate limit) per alamat IP.
+ * - loginLimiter  : mencegah brute force kata sandi admin (hanya percobaan GAGAL yang dihitung)
+ * - reviewLimiter : mencegah spam ulasan dari form publik
+ * - orderLimiter  : mencegah spam pesanan dari form publik
+ * - apiLimiter    : batas umum seluruh API (longgar, hanya untuk menahan banjir request)
+ *
+ * Batas bisa diubah lewat .env (lihat .env.example). Bila backend berada di balik proxy/hosting
+ * (Nginx, Railway, Render, dll.), isi TRUST_PROXY=1 agar IP asli pengunjung yang dihitung.
+ */
+const rateLimit = require('express-rate-limit');
+
+const num = (value, fallback) => (Number(value) > 0 ? Number(value) : fallback);
+
+const limiter = ({ windowMinutes, max, message, ...rest }) =>
+  rateLimit({
+    windowMs: windowMinutes * 60 * 1000,
+    limit: max,
+    standardHeaders: 'draft-7',
+    legacyHeaders: false,
+    handler: (req, res, next, options) =>
+      res.status(options.statusCode).json({
+        success: false,
+        message: `${message} Coba lagi dalam ${Math.ceil(windowMinutes)} menit.`,
+      }),
+    ...rest,
+  });
+
+const loginLimiter = limiter({
+  windowMinutes: num(process.env.LOGIN_LIMIT_WINDOW_MIN, 15),
+  max: num(process.env.LOGIN_LIMIT_MAX, 5),
+  skipSuccessfulRequests: true, // login berhasil tidak menambah hitungan
+  message: 'Terlalu banyak percobaan login yang gagal.',
+});
+
+const reviewLimiter = limiter({
+  windowMinutes: num(process.env.REVIEW_LIMIT_WINDOW_MIN, 60),
+  max: num(process.env.REVIEW_LIMIT_MAX, 3),
+  message: 'Anda sudah mengirim beberapa ulasan.',
+});
+
+const orderLimiter = limiter({
+  windowMinutes: num(process.env.ORDER_LIMIT_WINDOW_MIN, 15),
+  max: num(process.env.ORDER_LIMIT_MAX, 10),
+  message: 'Terlalu banyak pesanan dalam waktu singkat.',
+});
+
+const apiLimiter = limiter({
+  windowMinutes: 1,
+  max: num(process.env.API_LIMIT_PER_MIN, 300),
+  message: 'Terlalu banyak permintaan.',
+});
+
+module.exports = { loginLimiter, reviewLimiter, orderLimiter, apiLimiter };

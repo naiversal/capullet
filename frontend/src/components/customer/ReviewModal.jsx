@@ -3,6 +3,7 @@ import { Modal } from '../common/Modal';
 import { Field, StarInput } from '../common/Form';
 import { reviewApi } from '../../services';
 import { useToast } from '../common/ToastContext';
+import Honeypot from '../common/Honeypot';
 import { btn, inputCls } from '../../utils/ui';
 
 const EMPTY = { name: '', rating: 0, comment: '' };
@@ -13,6 +14,7 @@ export default function ReviewModal({ open, onClose, onCreated }) {
   const [form, setForm] = useState(EMPTY);
   const [errors, setErrors] = useState({});
   const [saving, setSaving] = useState(false);
+  const [website, setWebsite] = useState(''); // honeypot anti-bot
   const set = (k, v) => {
     setForm((f) => ({ ...f, [k]: v }));
     if (errors[k]) setErrors((e) => ({ ...e, [k]: undefined }));
@@ -28,7 +30,7 @@ export default function ReviewModal({ open, onClose, onCreated }) {
     if (Object.keys(errs).length) return;
     setSaving(true);
     try {
-      await reviewApi.create({ name: form.name, rating: form.rating, comment: form.comment });
+      await reviewApi.create({ name: form.name, rating: form.rating, comment: form.comment, website });
       toast.success('Ulasan terkirim. Terima kasih!');
       setForm(EMPTY);
       onCreated?.();
@@ -75,6 +77,13 @@ export default function ReviewModal({ open, onClose, onCreated }) {
             maxLength={500}
           />
         </Field>
+        <Honeypot value={website} onChange={setWebsite} />
+        <p className="-mt-1 text-xs leading-relaxed text-muted">
+          Nama dan ulasanmu akan tampil di website Capullet.{' '}
+          <a href="/kebijakan-privasi" target="_blank" rel="noopener noreferrer" className="font-semibold text-link underline-offset-2 hover:underline">
+            Kebijakan Privasi
+          </a>
+        </p>
       </form>
     </Modal>
   );

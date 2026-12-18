@@ -27,8 +27,16 @@ export function AuthProvider({ children }) {
     authApi
       .me()
       .then((me) => {
-        setUser(me);
-        localStorage.setItem(USER_KEY, JSON.stringify(me));
+        // weakPassword hanya diketahui saat login → pertahankan dari data tersimpan
+        let stored = null;
+        try {
+          stored = JSON.parse(localStorage.getItem(USER_KEY));
+        } catch {
+          stored = null;
+        }
+        const merged = { ...me, weakPassword: Boolean(stored?.weakPassword) };
+        setUser(merged);
+        localStorage.setItem(USER_KEY, JSON.stringify(merged));
       })
       .catch(clearSession)
       .finally(() => setChecking(false));
@@ -56,9 +64,20 @@ export function AuthProvider({ children }) {
     }
   }, [clearSession]);
 
+  /** Ganti kata sandi: server mencabut semua token lama dan mengirim token baru untuk sesi ini. */
+  const changePassword = useCallback(async (currentPassword, newPassword) => {
+    const { token } = await authApi.changePassword(currentPassword, newPassword);
+    tokenStore.set(token);
+    setUser((prev) => {
+      const next = { ...prev, weakPassword: false };
+      localStorage.setItem(USER_KEY, JSON.stringify(next));
+      return next;
+    });
+  }, []);
+
   const value = useMemo(
-    () => ({ user, isAuthenticated: Boolean(user), checking, login, logout }),
-    [user, checking, login, logout],
+    () => ({ user, isAuthenticated: Boolean(user), checking, login, logout, changePassword }),
+    [user, checking, login, logout, changePassword],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

@@ -28,15 +28,15 @@ export default function Dashboard() {
           <h2 className="font-display text-2xl font-bold">Halo, Admin!</h2>
           <p className="text-[11.5px] text-muted">Ini kondisi toko hari ini.</p>
         </div>
-        {/* ikon profil admin (menggantikan tombol "Buat pesanan") */}
-        <span
-          className="grid size-12 shrink-0 place-items-center rounded-full bg-navy text-[22px] text-sky ring-4 ring-white"
-          role="img"
-          aria-label={`Profil ${user?.name || 'admin'}`}
+        {/* ikon profil admin → halaman Akun (ganti kata sandi) */}
+        <Link
+          to="/admin/akun"
+          className="grid size-12 shrink-0 place-items-center rounded-full bg-navy text-[22px] text-sky ring-4 ring-white transition hover:scale-105"
+          aria-label={`Akun ${user?.name || 'admin'}`}
           title={user?.name ? `${user.name}${user.email ? ` · ${user.email}` : ''}` : 'Admin'}
         >
           <FiUser />
-        </span>
+        </Link>
       </section>
 
       {/* Ringkasan sekaligus menu pintas: tiap kartu membuka halaman terkait */}

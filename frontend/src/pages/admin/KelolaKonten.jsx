@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { FiSave, FiPhone, FiClock, FiInfo, FiHelpCircle, FiPlus, FiTrash2, FiEdit2, FiImage, FiUpload, FiX, FiEyeOff } from 'react-icons/fi';
+import { FiSave, FiPhone, FiClock, FiInfo, FiHelpCircle, FiPlus, FiTrash2, FiEdit2, FiImage, FiUpload, FiX, FiEyeOff, FiShield, FiArrowUp, FiArrowDown, FiExternalLink, FiRotateCcw } from 'react-icons/fi';
 import { contentApi, faqApi, aboutApi } from '../../services';
 import { invalidateContent, parseContent } from '../../services/contentService';
 import { useFetch } from '../../utils/useFetch';
@@ -12,6 +12,7 @@ import { isValidPhone, normalizePhone, truncate } from '../../utils/format';
 import { readImageFile } from '../../utils/image';
 import { assetUrl } from '../../utils/config';
 import { btn, cardPad, chip, cn, inputCls } from '../../utils/ui';
+import { PRIVACY_PLACEHOLDERS } from '../../utils/privacyPolicy';
 
 const CONTACT_FIELDS = [
   ['whatsapp', 'WhatsApp penerima pesanan', '6282251004290'],
@@ -25,9 +26,10 @@ const TABS = [
   ['toko', 'Info toko'],
   ['tentang', 'Tentang'],
   ['faq', 'FAQ'],
+  ['privasi', 'Privasi'],
 ];
 
-/** Kelola Konten – pengaturan toko (pengaturan_toko), section Tentang Kami (tentang_kami) dan FAQ (faq). */
+/** Kelola Konten – pengaturan toko (pengaturan_toko), section Tentang Kami (tentang_kami), FAQ (faq) dan Kebijakan Privasi. */
 export default function KelolaKonten() {
   const [tab, setTab] = useState('toko');
   return (
@@ -43,6 +45,7 @@ export default function KelolaKonten() {
       {tab === 'toko' && <StoreSettings />}
       {tab === 'tentang' && <AboutSections />}
       {tab === 'faq' && <FaqManager />}
+      {tab === 'privasi' && <PrivacyEditor />}
     </>
   );
 }
@@ -141,6 +144,181 @@ function StoreSettings() {
       </section>
 
       <SaveBar saving={saving} label="Simpan" />
+    </form>
+  );
+}
+
+/* ---------------- Kebijakan Privasi ---------------- */
+const PRIVACY_LIMITS = { sections: 20, title: 120, content: 4000 };
+
+function PrivacyEditor() {
+  const toast = useToast();
+  const { data, loading, error, reload } = useFetch(() => contentApi.get());
+  const [sections, setSections] = useState(null);
+  const [isCustom, setIsCustom] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [confirmReset, setConfirmReset] = useState(false);
+  const [formError, setFormError] = useState('');
+
+  useEffect(() => {
+    if (!data) return;
+    const parsed = parseContent(data);
+    setSections(parsed.privacy.map((s, i) => ({ ...s, key: `s${i}-${Date.now()}` })));
+    setIsCustom(parsed.privacyCustom);
+  }, [data]);
+
+  if (loading && !sections) return <Loader />;
+  if (error) return <ErrorState error={error} onRetry={reload} />;
+  if (!sections) return null;
+
+  const update = (i, field, value) => {
+    setSections((list) => list.map((s, idx) => (idx === i ? { ...s, [field]: value } : s)));
+    setFormError('');
+  };
+  const move = (i, dir) =>
+    setSections((list) => {
+      const next = [...list];
+      const j = i + dir;
+      if (j < 0 || j >= next.length) return list;
+      [next[i], next[j]] = [next[j], next[i]];
+      return next;
+    });
+  const remove = (i) => setSections((list) => list.filter((_, idx) => idx !== i));
+  const add = () => setSections((list) => [...list, { title: '', content: '', key: `n${Date.now()}` }]);
+
+  const save = async (payload, message) => {
+    setSaving(true);
+    try {
+      const saved = await contentApi.update({ privacy_policy: payload });
+      invalidateContent();
+      const parsed = parseContent(saved);
+      setSections(parsed.privacy.map((s, i) => ({ ...s, key: `s${i}-${Date.now()}` })));
+      setIsCustom(parsed.privacyCustom);
+      toast.success(message);
+    } catch (err) {
+      setFormError(err.errors?.privacy_policy || err.message);
+      toast.error(err.message);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const submit = (e) => {
+    e.preventDefault();
+    const filled = sections.map(({ title, content }) => ({ title: title.trim(), content: content.trim() })).filter((s) => s.title || s.content);
+    if (!filled.length) {
+      setFormError('Isi minimal satu bagian');
+      return;
+    }
+    if (filled.some((s) => !s.content)) {
+      setFormError('Setiap bagian yang berjudul harus ada isinya');
+      return;
+    }
+    save(filled, 'Kebijakan Privasi disimpan');
+  };
+
+  return (
+    <form className="flex flex-col gap-3 pb-24" onSubmit={submit} noValidate>
+      <section className={cardPad}>
+        <CardTitle
+          icon={FiShield}
+          title="Kebijakan Privasi"
+          subtitle={isCustom ? 'Memakai teks yang sudah diubah admin' : 'Memakai teks bawaan website'}
+          action={
+            <a href="/kebijakan-privasi" target="_blank" rel="noopener noreferrer" className={btn('soft', 'sm')}>
+              <FiExternalLink /> Lihat halaman
+            </a>
+          }
+        />
+        <div className="rounded-xl bg-bg p-3 text-xs leading-relaxed text-muted">
+          <p className="mb-1 font-semibold text-navy">Cara menulis isi</p>
+          <ul className="flex list-disc flex-col gap-0.5 pl-4">
+            <li>Baris kosong = paragraf baru. Awali baris dengan <code className="rounded bg-white px-1">- </code> untuk membuat poin.</li>
+            <li>
+              Apit teks dengan <code className="rounded bg-white px-1">**dua bintang**</code> untuk cetak tebal.
+            </li>
+            <li>
+              Kode berikut otomatis diganti data dari tab Info toko:{' '}
+              {PRIVACY_PLACEHOLDERS.map((p) => (
+                <code key={p} className="mr-1 rounded bg-white px-1">
+                  {p}
+                </code>
+              ))}
+            </li>
+            <li>Bagian tanpa judul tampil sebagai paragraf pembuka. Tombol "Hubungi lewat WhatsApp" selalu tampil di akhir halaman.</li>
+          </ul>
+        </div>
+        {formError && (
+          <p className="mt-3 text-xs font-medium text-danger" role="alert">
+            {formError}
+          </p>
+        )}
+      </section>
+
+      {sections.map((s, i) => (
+        <section key={s.key} className={cardPad}>
+          <div className="mb-2 flex items-center justify-between gap-2">
+            <strong className="text-[13px] text-muted">Bagian {i + 1}</strong>
+            <div className="flex">
+              <IconBtn label="Pindah ke atas" onClick={() => move(i, -1)}>
+                <FiArrowUp />
+              </IconBtn>
+              <IconBtn label="Pindah ke bawah" onClick={() => move(i, 1)}>
+                <FiArrowDown />
+              </IconBtn>
+              <IconBtn label="Hapus bagian ini" danger onClick={() => remove(i)}>
+                <FiTrash2 />
+              </IconBtn>
+            </div>
+          </div>
+          <Field label="Judul" hint="Kosongkan untuk paragraf pembuka" htmlFor={`pv-title-${i}`}>
+            <input
+              className={inputCls}
+              id={`pv-title-${i}`}
+              value={s.title}
+              maxLength={PRIVACY_LIMITS.title}
+              onChange={(e) => update(i, 'title', e.target.value)}
+              placeholder="Mis. Data yang kami kumpulkan"
+            />
+          </Field>
+          <Field label="Isi" hint={`${s.content.length}/${PRIVACY_LIMITS.content}`} htmlFor={`pv-content-${i}`} className="mb-0">
+            <textarea
+              className={cn(inputCls, 'font-[inherit] leading-relaxed')}
+              id={`pv-content-${i}`}
+              rows={Math.min(14, Math.max(4, s.content.split('\n').length + 1))}
+              value={s.content}
+              maxLength={PRIVACY_LIMITS.content}
+              onChange={(e) => update(i, 'content', e.target.value)}
+            />
+          </Field>
+        </section>
+      ))}
+
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className={btn('soft', 'md')} onClick={add} disabled={sections.length >= PRIVACY_LIMITS.sections}>
+          <FiPlus /> Tambah bagian
+        </button>
+        {isCustom && (
+          <button type="button" className={btn('outline', 'md')} onClick={() => setConfirmReset(true)} disabled={saving}>
+            <FiRotateCcw /> Kembalikan teks bawaan
+          </button>
+        )}
+      </div>
+
+      <SaveBar saving={saving} label="Simpan kebijakan" />
+      <ConfirmDialog
+        open={confirmReset}
+        title="Kembalikan teks bawaan?"
+        message="Semua perubahan pada Kebijakan Privasi akan diganti dengan teks bawaan website."
+        confirmText="Kembalikan"
+        danger={false}
+        icon={FiRotateCcw}
+        onConfirm={() => {
+          setConfirmReset(false);
+          save(null, 'Kebijakan Privasi kembali ke teks bawaan');
+        }}
+        onClose={() => setConfirmReset(false)}
+      />
     </form>
   );
 }

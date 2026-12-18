@@ -53,8 +53,13 @@ Model **Multinomial Naive Bayes (TF-IDF Bigram, `ngram_range=(1, 2)`, `sublinear
 cd ai-service
 python -m venv venv && source venv/bin/activate   # Windows: venv\Scripts\activate
 pip install -r requirements.txt                   # scikit-learn dikunci 1.6.1 (versi saat model dilatih)
-uvicorn api.main:app --port 8000
+uvicorn api.main:app --host 127.0.0.1 --port 8000
 ```
+
+**Keamanan (wajib sebelum online):**
+- Isi environment `AI_SERVICE_KEY` dengan string acak panjang, dan isi **nilai yang sama** di `backend/.env`. Setiap request ke `/api/*` tanpa header `X-AI-Key` yang cocok ditolak (401), sehingga kuota Gemini tidak bisa dipakai orang lain.
+- Biarkan `--host 127.0.0.1` agar port 8000 hanya bisa diakses dari server itu sendiri (backend), bukan dari internet.
+- Layanan ini dipanggil backend (server ke server), jadi CORS tidak dibuka. Isi `AI_CORS_ORIGINS` hanya bila memang perlu dipanggil dari browser.
 
 | Method | Endpoint | Keterangan |
 | :--- | :--- | :--- |

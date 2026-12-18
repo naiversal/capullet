@@ -2,6 +2,7 @@ import { Navigate, Route, Routes } from 'react-router-dom';
 import PublicLayout from './components/common/PublicLayout';
 import AdminLayout from './components/admin/AdminLayout';
 import { ProtectedRoute } from './components/common/Shared';
+import { RouteTitle } from './utils/pageTitle';
 
 // Halaman pelanggan (aktor: User)
 import Home from './pages/customer/Home';
@@ -11,6 +12,7 @@ import Keranjang from './pages/customer/Keranjang';
 import PesananBerhasil from './pages/customer/PesananBerhasil';
 import TentangKami from './pages/customer/TentangKami';
 import Kontak from './pages/customer/Kontak';
+import KebijakanPrivasi from './pages/customer/KebijakanPrivasi';
 import NotFound from './pages/customer/NotFound';
 
 // Halaman admin (aktor: Admin)
@@ -26,45 +28,53 @@ import LaporanPenjualan from './pages/admin/LaporanPenjualan';
 import LaporanBelanja from './pages/admin/LaporanBelanja';
 import UlasanSentimen from './pages/admin/UlasanSentimen';
 import KelolaKonten from './pages/admin/KelolaKonten';
+import Akun from './pages/admin/Akun';
+import LogAktivitas from './pages/admin/LogAktivitas';
 
 /** Routing halaman publik (pelanggan) & panel admin. */
 export default function App() {
   return (
-    <Routes>
-      <Route element={<PublicLayout />}>
-        <Route index element={<Home />} />
-        <Route path="produk" element={<Katalog />} />
-        <Route path="produk/:id" element={<DetailProduk />} />
-        <Route path="keranjang" element={<Keranjang />} />
-        <Route path="checkout" element={<Navigate to="/keranjang" replace />} />
-        <Route path="pesanan/:code" element={<PesananBerhasil />} />
-        <Route path="tentang" element={<TentangKami />} />
-        <Route path="kontak" element={<Kontak />} />
-        <Route path="*" element={<NotFound />} />
-      </Route>
+    <>
+      <RouteTitle />
+      <Routes>
+        <Route element={<PublicLayout />}>
+          <Route index element={<Home />} />
+          <Route path="produk" element={<Katalog />} />
+          <Route path="produk/:id" element={<DetailProduk />} />
+          <Route path="keranjang" element={<Keranjang />} />
+          <Route path="checkout" element={<Navigate to="/keranjang" replace />} />
+          <Route path="pesanan/:code" element={<PesananBerhasil />} />
+          <Route path="tentang" element={<TentangKami />} />
+          <Route path="kontak" element={<Kontak />} />
+          <Route path="kebijakan-privasi" element={<KebijakanPrivasi />} />
+          <Route path="*" element={<NotFound />} />
+        </Route>
 
-      <Route path="admin/login" element={<Login />} />
-      <Route
-        path="admin"
-        element={
-          <ProtectedRoute>
-            <AdminLayout />
-          </ProtectedRoute>
-        }
-      >
-        <Route index element={<Dashboard />} />
-        <Route path="produk" element={<KelolaProduk />} />
-        <Route path="produk/tambah" element={<FormProduk />} />
-        <Route path="produk/:id/edit" element={<FormProduk />} />
-        <Route path="kategori" element={<KelolaKategori />} />
-        <Route path="pesanan" element={<KelolaPesanan />} />
-        <Route path="penjualan" element={<KelolaPenjualan />} />
-        <Route path="belanja" element={<BelanjaBahanBaku />} />
-        <Route path="laporan/penjualan" element={<LaporanPenjualan />} />
-        <Route path="laporan/belanja" element={<LaporanBelanja />} />
-        <Route path="ulasan" element={<UlasanSentimen />} />
-        <Route path="konten" element={<KelolaKonten />} />
-      </Route>
-    </Routes>
+        <Route path="admin/login" element={<Login />} />
+        <Route
+          path="admin"
+          element={
+            <ProtectedRoute>
+              <AdminLayout />
+            </ProtectedRoute>
+          }
+        >
+          <Route index element={<Dashboard />} />
+          <Route path="produk" element={<KelolaProduk />} />
+          <Route path="produk/tambah" element={<FormProduk />} />
+          <Route path="produk/:id/edit" element={<FormProduk />} />
+          <Route path="kategori" element={<KelolaKategori />} />
+          <Route path="pesanan" element={<KelolaPesanan />} />
+          <Route path="penjualan" element={<KelolaPenjualan />} />
+          <Route path="belanja" element={<BelanjaBahanBaku />} />
+          <Route path="laporan/penjualan" element={<LaporanPenjualan />} />
+          <Route path="laporan/belanja" element={<LaporanBelanja />} />
+          <Route path="ulasan" element={<UlasanSentimen />} />
+          <Route path="konten" element={<KelolaKonten />} />
+          <Route path="akun" element={<Akun />} />
+          <Route path="log" element={<LogAktivitas />} />
+        </Route>
+      </Routes>
+    </>
   );
 }

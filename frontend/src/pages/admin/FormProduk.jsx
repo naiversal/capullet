@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate, useParams } from 'react-router-dom';
+import { usePageTitle } from '../../utils/pageTitle';
 import { FiUpload, FiImage, FiX, FiCornerUpLeft, FiSave, FiEdit3, FiZap, FiRefreshCw, FiEye } from 'react-icons/fi';
 import { productApi, categoryApi } from '../../services';
 import { useFetch } from '../../utils/useFetch';
@@ -114,6 +115,7 @@ export default function FormProduk() {
   const toast = useToast();
   const categories = useFetch(() => categoryApi.list());
   const product = useFetch(() => (isEdit ? productApi.get(id) : Promise.resolve(null)), [id]);
+  usePageTitle(isEdit && product.data?.name ? `Ubah ${product.data.name}` : null, { admin: true });
   const [form, setForm] = useState(EMPTY);
   const [fileName, setFileName] = useState('');
   const [errors, setErrors] = useState({});

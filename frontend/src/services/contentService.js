@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { api } from './apiClient';
 import { withImage } from './formData';
 import { DEFAULT_CONTENT } from '../utils/config';
+import { DEFAULT_PRIVACY } from '../utils/privacyPolicy';
 
 export const contentApi = {
   /** Publik: pengaturan toko + faq[] + about[] (section Tentang Kami) */
@@ -26,7 +27,8 @@ export const aboutApi = {
   remove: (id) => api.del(`/content/about/${id}`),
 };
 
-/** Normalisasi konten dari server: hours = JSON string, faq & about = array dari tabel. */
+/** Normalisasi konten dari server: hours = JSON string, faq & about = array dari tabel,
+ *  privacy_policy = array bagian Kebijakan Privasi (null/kosong → teks bawaan). */
 export function parseContent(raw = {}) {
   const merged = { ...DEFAULT_CONTENT, ...raw };
   let hours = DEFAULT_CONTENT.hours;
@@ -38,7 +40,9 @@ export function parseContent(raw = {}) {
   }
   const faq = Array.isArray(raw.faq) ? raw.faq.map((f) => ({ q: f.question ?? f.q, a: f.answer ?? f.a })) : DEFAULT_CONTENT.faq;
   const about = Array.isArray(raw.about) && raw.about.length ? raw.about : DEFAULT_CONTENT.about;
-  return { ...merged, hours, faq, about };
+  const privacyCustom = Array.isArray(raw.privacy_policy) && raw.privacy_policy.length > 0;
+  const privacy = privacyCustom ? raw.privacy_policy : DEFAULT_PRIVACY;
+  return { ...merged, hours, faq, about, privacy, privacyCustom, privacyUpdatedAt: raw.privacy_updated_at || null };
 }
 
 // cache sederhana agar konten hanya diambil sekali per kunjungan

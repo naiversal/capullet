@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { FiChevronRight, FiShoppingCart, FiArrowLeft } from 'react-icons/fi';
 import { productApi } from '../../services';
 import { useFetch } from '../../utils/useFetch';
+import { usePageTitle } from '../../utils/pageTitle';
 import { useCart } from '../../components/customer/CartContext';
 import { useToast } from '../../components/common/ToastContext';
 import ProductImage from '../../components/customer/ProductImage';
@@ -23,6 +24,7 @@ export default function ProductDetailPage() {
   const [fried, setFried] = useState(false);
 
   const product = useFetch(() => productApi.get(id), [id]);
+  usePageTitle(product.data?.name);
   const related = useFetch(
     () => (product.data ? productApi.list({ category: product.data.categoryId, sort: 'popular' }) : Promise.resolve([])),
     [product.data?.categoryId],

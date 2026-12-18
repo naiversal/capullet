@@ -1,11 +1,12 @@
 const router = require('express').Router();
 const { asyncHandler } = require('../config/helpers');
-const { requireAuth } = require('../middlewares/authMiddleware');
+const { requireAuth, optionalAuth } = require('../middlewares/authMiddleware');
 const auth = require('../controllers/authController');
+const { loginLimiter } = require('../middlewares/rateLimitMiddleware');
 
-router.post('/login', asyncHandler(auth.login));
+router.post('/login', loginLimiter, asyncHandler(auth.login));
 router.get('/me', requireAuth, asyncHandler(auth.me));
 router.put('/password', requireAuth, asyncHandler(auth.changePassword));
-router.post('/logout', asyncHandler(auth.logout));
+router.post('/logout', optionalAuth, asyncHandler(auth.logout)); // mencabut token yang dipakai
 
 module.exports = router;

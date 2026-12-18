@@ -9,6 +9,7 @@ import ProductImage from '../../components/customer/ProductImage';
 import { QuantityInput, Field } from '../../components/common/Form';
 import { EmptyState } from '../../components/common/Feedback';
 import { ConfirmDialog } from '../../components/common/Modal';
+import Honeypot from '../../components/common/Honeypot';
 import { formatRupiah, isValidPhone } from '../../utils/format';
 import { orderWaLink } from '../../utils/formatLinkWhatsApp';
 import { useContent } from '../../services/contentService';
@@ -76,6 +77,8 @@ export default function CartPage() {
     if (errors[k]) setErrors((e) => ({ ...e, [k]: undefined }));
   };
 
+  const [website, setWebsite] = useState(''); // honeypot anti-bot
+
   if (!items.length && !placed.current) {
     return (
       <Page>
@@ -119,6 +122,7 @@ export default function CartPage() {
     try {
       const order = await orderApi.create({
         ...form,
+        website, // honeypot anti-bot (kosong untuk pembeli asli)
         items: items.map((it) => ({ productId: it.productId, qty: it.qty, fried: it.fried })),
       });
       const url = orderWaLink(order, content.whatsapp);
@@ -248,6 +252,13 @@ export default function CartPage() {
             <Field label="Catatan (opsional)" htmlFor="co-note">
               <textarea className={inputCls} id="co-note" rows={2} value={form.note} onChange={(e) => set('note', e.target.value)} placeholder="Mis. level pedas, jam ambil" maxLength={300} />
             </Field>
+            <Honeypot value={website} onChange={setWebsite} />
+            <p className="text-xs leading-relaxed text-muted">
+              Dengan memesan, kamu setuju data di atas dipakai untuk memproses pesanan dan menghubungimu lewat WhatsApp.{' '}
+              <a href="/kebijakan-privasi" target="_blank" rel="noopener noreferrer" className="font-semibold text-link underline-offset-2 hover:underline">
+                Kebijakan Privasi
+              </a>
+            </p>
           </section>
 
           {/* Bar checkout – kartu melayang tepat di atas tab bawah (pil) pada HP */}

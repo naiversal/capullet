@@ -6,7 +6,7 @@
  */
 const { query, withTransaction } = require('../config/db');
 const {
-  ok, fail, assertValid, trim, normalizePhone, isValidPhone, toIso, utcBounds, isDateKey, localDateKey, todayKey, toBool,
+  ok, fail, assertValid, trim, normalizePhone, isValidPhone, toIso, utcBounds, isDateKey, localDateKey, todayKey, toBool, isHoneypotFilled,
 } = require('../config/helpers');
 const { createSale, replaceSale, deleteSale } = require('./salesController');
 
@@ -72,6 +72,8 @@ const validateCustomer = (b) => {
   if (b.deliveryMethod && !DELIVERY.includes(b.deliveryMethod)) errors.deliveryMethod = 'Metode pengambilan tidak valid';
   if (b.paymentMethod && !PAYMENT.includes(b.paymentMethod)) errors.paymentMethod = 'Metode pembayaran tidak valid';
   if (b.deliveryMethod === 'kurir' && !trim(b.address)) errors.address = 'Alamat wajib diisi untuk pengantaran';
+  if (trim(b.address).length > 500) errors.address = 'Alamat maksimal 500 karakter';
+  if (trim(b.note).length > 1000) errors.note = 'Catatan maksimal 1000 karakter';
   if (b.status && !STATUSES.includes(b.status)) errors.status = 'Status tidak valid';
   assertValid(errors, 'Data pemesan belum lengkap');
 };
@@ -79,8 +81,13 @@ const validateCustomer = (b) => {
 /** Susun item dari data produk terbaru (harga dihitung di server) dan cek ketersediaan stok. */
 async function buildItems(conn, items) {
   if (!Array.isArray(items) || !items.length) fail(422, 'Pesanan harus berisi minimal 1 produk');
+  if (items.length > 50) fail(422, 'Maksimal 50 jenis produk dalam satu pesanan');
   const merged = {};
   items.forEach((it) => {
+    const id = Number(it?.productId);
+    const qty = Number(it?.qty);
+    if (!Number.isInteger(id) || id < 1) fail(422, 'Ada produk yang tidak valid, silakan perbarui keranjang');
+    if (!Number.isFinite(qty) || qty > 999) fail(422, 'Jumlah produk maksimal 999');
     const key = `${Number(it.productId)}-${toBool(it.fried) ? 1 : 0}`;
     merged[key] = (merged[key] || 0) + Math.max(0, Math.floor(Number(it.qty) || 0));
   });
@@ -166,6 +173,7 @@ async function assignOrderNumber(conn, id) {
 // POST /api/orders – pelanggan checkout dari website (dipakai juga oleh "Buat pesanan" di admin)
 exports.create = async (req, res) => {
   const b = req.body || {};
+  if (isHoneypotFilled(b)) fail(422, 'Pesanan tidak dapat diproses. Muat ulang halaman lalu coba lagi.');
   validateCustomer({ ...b, status: undefined });
   const order = await withTransaction(async (conn) => {
     const items = await buildItems(conn, b.items);

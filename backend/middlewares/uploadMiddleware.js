@@ -3,11 +3,13 @@
  * (di database ditulis "images/<nama-file>", sama seperti data awal capullet.sql)
  * dan dapat diakses publik lewat URL /uploads/images/<nama-file>.
  * Nama field form: "image".
+ * Isi file diperiksa (bukan hanya Content-Type) dan metadata EXIF dihapus – lihat config/imageSanitizer.js.
  */
 const fs = require('fs');
 const path = require('path');
 const multer = require('multer');
 const { HttpError, UPLOAD_ROOT, IMAGE_DIR } = require('../config/helpers');
+const { detectImageType, stripMetadata } = require('../config/imageSanitizer');
 
 const ALLOWED = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
 const EXT = { 'image/jpeg': '.jpg', 'image/png': '.png', 'image/webp': '.webp', 'image/gif': '.gif' };
@@ -31,13 +33,39 @@ function uploadImage(prefix = 'img') {
 
   return (req, res, next) =>
     upload(req, res, (err) => {
-      if (!err) return next();
+      if (!err) return verifyAndClean(req, next);
       if (err instanceof HttpError) return next(err);
       if (err.code === 'LIMIT_FILE_SIZE') {
         return next(new HttpError(422, `Ukuran gambar maksimal ${Number(process.env.UPLOAD_MAX_MB) || 2} MB`, { image: 'Ukuran gambar terlalu besar' }));
       }
       return next(new HttpError(422, 'Upload gambar gagal', { image: err.message }));
     });
+}
+
+/**
+ * Setelah file tersimpan: pastikan ISI file benar-benar gambar yang sesuai (bukan hanya
+ * Content-Type dari browser), lalu hapus metadata EXIF (lokasi GPS, dll.).
+ */
+async function verifyAndClean(req, next) {
+  if (!req.file) return next();
+  const filePath = req.file.path;
+  try {
+    const buf = await fs.promises.readFile(filePath);
+    const actual = detectImageType(buf);
+    if (!actual || actual !== req.file.mimetype) {
+      await fs.promises.unlink(filePath).catch(() => {});
+      req.file = undefined;
+      return next(new HttpError(422, 'File bukan gambar yang valid atau isinya tidak sesuai formatnya', { image: 'Isi file bukan gambar JPG, PNG, WEBP, atau GIF' }));
+    }
+    const cleaned = stripMetadata(buf, actual);
+    if (cleaned !== buf) await fs.promises.writeFile(filePath, cleaned);
+    req.file.size = cleaned.length;
+    return next();
+  } catch (err) {
+    await fs.promises.unlink(filePath).catch(() => {});
+    req.file = undefined;
+    return next(err);
+  }
 }
 
 module.exports = { uploadImage };

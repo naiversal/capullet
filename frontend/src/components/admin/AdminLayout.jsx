@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { FiLogOut, FiMenu } from 'react-icons/fi';
+import { FiLogOut, FiMenu, FiAlertTriangle } from 'react-icons/fi';
 import SidebarAdmin from './SidebarAdmin';
 import { useAuth } from '../common/AuthContext';
 import { useToast } from '../common/ToastContext';
@@ -55,6 +55,20 @@ export default function AdminLayout() {
           <span aria-hidden className="size-10 shrink-0 lg:hidden" />
         </header>
         <main className="w-full max-w-[1280px] min-w-0 flex-1 px-4 pt-4 pb-2 lg:px-7 lg:pt-6">
+          {/* Peringatan kata sandi bawaan/lemah – tampil di semua halaman sampai sandi diganti */}
+          {user?.weakPassword && pathname !== '/admin/akun' && (
+            <div className="mb-4 flex flex-col gap-2 rounded-card border border-warning/30 bg-warning-soft p-3 text-[13px] text-navy sm:flex-row sm:items-center sm:justify-between" role="alert">
+              <p className="flex items-start gap-2.5">
+                <FiAlertTriangle aria-hidden className="mt-0.5 shrink-0 text-base text-warning" />
+                <span>
+                  <strong>Kata sandi admin masih bawaan atau mudah ditebak.</strong> Ganti sebelum website dipakai pelanggan.
+                </span>
+              </p>
+              <Link to="/admin/akun" className="shrink-0 self-start rounded-full bg-navy px-3.5 py-1.5 text-xs font-semibold text-white sm:self-auto">
+                Ganti sekarang
+              </Link>
+            </div>
+          )}
           <Outlet />
         </main>
         <p className="pt-5 pb-6 text-center text-[11.5px] text-subtle print:hidden">© {new Date().getFullYear()} Capullet. All rights reserved.</p>

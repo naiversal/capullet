@@ -60,7 +60,7 @@ exports.list = async (req, res) => {
     where.push("LOWER(CONCAT(nama_produk, ' ', COALESCE(deskripsi, ''), ' ', COALESCE(bahan_utama, ''), ' ', COALESCE(nama_kategori, ''))) LIKE ?");
     params.push(`%${search}%`);
   }
-  if (q.category) {
+  if (q.category && Number.isInteger(Number(q.category))) {
     where.push('id_kategori = ?');
     params.push(Number(q.category));
   }
@@ -215,7 +215,11 @@ exports.generateDescription = async (req, res) => {
   try {
     response = await fetch(`${AI_SERVICE_URL}/api/generate-description`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+        ...(process.env.AI_SERVICE_KEY && { 'X-AI-Key': process.env.AI_SERVICE_KEY }),
+      },
       body: JSON.stringify({
         name,
         category: cat[0].nama_kategori,

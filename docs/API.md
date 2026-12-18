@@ -8,7 +8,8 @@ Backend: `backend/` (Node.js + Express + MySQL). Database: cukup `database/capul
 - JSON dengan nama field `camelCase`; nama tabel/kolom di database tetap seperti di `capullet.sql`.
 - Endpoint 🔒 wajib header `Authorization: Bearer <token>` (JWT dari login, masa berlaku `JWT_EXPIRES_IN`).
 - Upload gambar (produk, kategori, section Tentang Kami): `multipart/form-data`, field file `image`
-  (JPG/PNG/WEBP/GIF, maks. `UPLOAD_MAX_MB`). Kirim `removeImage=1` untuk menghapus gambar.
+  (JPG/PNG/WEBP/GIF, maks. `UPLOAD_MAX_MB`). Isi file diperiksa (tanda tangan byte awal harus cocok dengan formatnya, bila tidak → 422)
+  dan metadata EXIF/GPS dihapus otomatis. Kirim `removeImage=1` untuk menghapus gambar.
   File disimpan di `backend/uploads/images/`, di database ditulis `images/<file>`, dan dikirim ke klien sebagai URL `/uploads/images/<file>`.
 - Tanggal: ISO 8601 untuk waktu (`createdAt`), `YYYY-MM-DD` untuk tanggal & filter. Laporan harian memakai zona `APP_TZ_OFFSET` (default WITA).
 
@@ -23,7 +24,18 @@ Backend: `backend/` (Node.js + Express + MySQL). Database: cukup `database/capul
 | 401 | Belum login / token kedaluwarsa (frontend otomatis logout) |
 | 404 | Data tidak ditemukan |
 | 409 | Konflik, mis. kategori/produk masih dipakai data lain |
-| 422 | Validasi gagal – `errors` berisi pesan per field |
+| 413 | Data yang dikirim terlalu besar (body JSON maks. 1 MB) |
+| 422 | Validasi gagal – `errors` berisi pesan per field (juga untuk angka/ID tidak valid & teks terlalu panjang) |
+| 429 | Terlalu banyak permintaan (rate limit) – lihat tabel di bawah |
+
+**Rate limit per IP** (dapat diubah lewat `backend/.env`). Respons menyertakan header `RateLimit` / `RateLimit-Policy`.
+
+| Endpoint | Batas bawaan | Variabel `.env` |
+|---|---|---|
+| `POST /auth/login` | 5 percobaan **gagal** / 15 menit (login berhasil tidak dihitung) | `LOGIN_LIMIT_MAX`, `LOGIN_LIMIT_WINDOW_MIN` |
+| `POST /reviews` | 3 ulasan / 60 menit | `REVIEW_LIMIT_MAX`, `REVIEW_LIMIT_WINDOW_MIN` |
+| `POST /orders` | 10 pesanan / 15 menit | `ORDER_LIMIT_MAX`, `ORDER_LIMIT_WINDOW_MIN` |
+| Semua `/api/*` | 300 request / menit | `API_LIMIT_PER_MIN` |
 
 ---
 
@@ -31,10 +43,12 @@ Backend: `backend/` (Node.js + Express + MySQL). Database: cukup `database/capul
 
 | Method | Endpoint | Body | `data` |
 |---|---|---|---|
-| POST | `/auth/login` | `{ username, password }` (username boleh email) | `{ token, user: { id, name, username, email, role } }` |
+| POST | `/auth/login` | `{ username, password }` (username boleh email) | `{ token, user: { id, name, username, email, role, weakPassword } }` – `weakPassword: true` bila kata sandi bawaan/mudah ditebak |
 | GET 🔒 | `/auth/me` | – | user |
-| PUT 🔒 | `/auth/password` | `{ currentPassword, newPassword }` (min. 8 karakter) | `null` |
-| POST | `/auth/logout` | – | `null` |
+| PUT 🔒 | `/auth/password` | `{ currentPassword, newPassword }` (8–72 karakter, berbeda dari yang lama, tidak mudah ditebak) | `{ token }` baru. **Semua token lama otomatis tidak berlaku** (`admin.password_changed_at`) |
+| POST | `/auth/logout` | – (kirim header `Authorization`) | `null`. Token yang dikirim dicabut (tabel `token_dicabut`) |
+
+Token JWT berisi `jti` (ID unik). Token ditolak bila sudah dicabut lewat logout atau dibuat sebelum kata sandi terakhir diganti.
 
 Hash `$2y$` (bcrypt PHP) di `capullet.sql` diterima. Bila tabel `admin` kosong, server membuat admin dari `ADMIN_*` di `.env`.
 
@@ -67,7 +81,7 @@ Publik hanya melihat produk aktif dari kategori aktif.
 | PUT 🔒 | `/products/:id` | sama |
 | DELETE 🔒 | `/products/:id` | 409 bila produk sudah tercatat di `detail_penjualan` – nonaktifkan saja |
 
-`sold` = jumlah dari `detail_penjualan`. Produk tidak punya rating sendiri karena testimoni berlaku untuk toko.
+`sold` = jumlah dari `detail_penjualan`. `isBestSeller` diisi manual oleh admin (centang *Terlaris*); bagian Terlaris di beranda menampilkan produk yang dicentang, atau 3 produk dengan `sold` terbanyak bila belum ada yang dicentang. Produk tidak punya rating sendiri karena testimoni berlaku untuk toko.
 
 ## 4. Penjualan – tabel `penjualan` & `detail_penjualan` (Kelola Penjualan)
 
@@ -84,7 +98,7 @@ Stok produk berkurang saat dicatat, dikembalikan saat diubah/dihapus. Stok kuran
 
 | Method | Endpoint | Body / query | Keterangan |
 |---|---|---|---|
-| POST | `/orders` | `{ customerName, phone, deliveryMethod: pickup|kurir, address, paymentMethod: qris|transfer|cash, note, items: [{ productId, qty, fried }] }` | Checkout; harga dihitung server, stok dicek (belum dipotong). Kode `ORD-YYYY-NNN` |
+| POST | `/orders` | `{ customerName, phone, deliveryMethod: pickup|kurir, address, paymentMethod: qris|transfer|cash, note, items: [{ productId, qty, fried }], website? }` (`website` = honeypot; bila terisi → 422) | Checkout; harga dihitung server (harga dari klien diabaikan), stok dicek (belum dipotong). Kode `ORD-YYYY-NNN`. Batas: nama ≤ 100, alamat ≤ 500, catatan ≤ 1000 karakter, maks. 50 jenis produk, `qty` ≤ 999 |
 | GET 🔒 | `/orders` | `search, status, start, end` | daftar pesanan |
 | PUT 🔒 | `/orders/:id` | data pesanan + `status`, `shippingCost` | ubah pesanan |
 | PATCH 🔒 | `/orders/:id/status` | `{ status }` | `pending | dikonfirmasi | diproses | dikirim | selesai | dibatalkan` |
@@ -110,15 +124,17 @@ Mengikuti buku kas UMKM di `capullet.sql`: setiap baris = `nama_barang` + `subto
 
 | Method | Endpoint | Body / query | Keterangan |
 |---|---|---|---|
-| POST | `/reviews` | `{ name, profile?, rating, comment }` | ulasan untuk toko; sentimen dianalisis otomatis (`sumber = 'asli'`) |
-| GET | `/reviews/latest?limit=8` | – | ulasan positif terbaru (beranda) |
-| GET 🔒 | `/reviews` | `search, sentiment=positif|negatif|belum, rating, source=asli|dummy, status=active|hidden` | `{ reviews, summary: { total, positif, negatif, belum, avgRating } }` |
+| POST | `/reviews` | `{ name, rating, comment, website? }` (nama ≤ 100, ulasan 5–1000 karakter) | ulasan untuk toko; sentimen dianalisis otomatis (`sumber = 'asli'`). `website` = honeypot: bila terisi, respons tetap 201 tetapi ulasan **tidak disimpan** |
+| GET | `/reviews/latest?limit=5` | – | "Kata pembeli" di beranda: hanya ulasan aktif, **positif, bintang 5, teks ≥ 40 karakter**, urut skor sentimen tertinggi lalu terbaru; `limit` maks. 5 |
+| GET 🔒 | `/reviews` | `search, sentiment=positif|negatif|belum, rating, source=asli|google|dummy, status=active|hidden` | `{ reviews, summary: { total, positif, negatif, belum, avgRating } }` (pagination dilakukan di frontend, 10 per halaman) |
 | PATCH 🔒 | `/reviews/:id` | `{ isActive }` | tampilkan / sembunyikan |
 | POST 🔒 | `/reviews/analyze` | `{ all? }` | isi sentimen/skor yang masih kosong (label manual dipertahankan) |
 | DELETE 🔒 | `/reviews/:id` | – | |
 
 Objek ulasan: `{ id, name, profile, rating, comment, source, sentiment, sentimentScore, sentimentModel, analyzedAt, isActive, createdAt }`.
-Sentimen biner (`positif` / `negatif`, `null` = belum dianalisis) dari kamus kata bahasa Indonesia (`model_sentimen = 'leksikon-id-v1'`).
+`source`: `asli` = form website, `google` = ulasan Google Maps (hasil scraping, lihat README), `dummy` = data contoh. Field `profile` tetap ada di objek untuk data lama, tetapi tidak lagi diisi dari form.
+
+Sentimen biner (`positif` / `negatif`, `null` = belum dianalisis) dihitung oleh **model Naive Bayes** di AI service (`POST /api/sentiment`, `model_sentimen = 'nb-tfidf-bigram-v1'`). Bila keyakinan model < 0,6 dan ulasan punya rating, label mengikuti rating. Bila AI service tidak bisa dihubungi, backend memakai kamus kata bahasa Indonesia sebagai cadangan (`model_sentimen = 'leksikon-id-v1'`). Backend mengirim header `X-AI-Key` (`AI_SERVICE_KEY`) ke AI service.
 
 ## 8. Konten situs – tabel `pengaturan_toko` (satu baris, `id_pengaturan = 1`), `faq`, `tentang_kami`
 
@@ -132,6 +148,10 @@ Sentimen biner (`positif` / `negatif`, `null` = belum dianalisis) dari kamus kat
 | PUT / DELETE 🔒 | `/content/about/:id` | |
 
 Nama key = nama kolom `pengaturan_toko`. `status` = `buka | tutup`. `whatsapp` dipakai sebagai nomor tujuan checkout. Section `about` urutan pertama = kisah utama, sisanya kartu (Visi, Misi, …).
+
+**Kebijakan Privasi** disimpan di `pengaturan_toko.privacy_policy` (JSON). `GET /content` mengembalikan `privacy_policy: [{ title, content }] | null` (null = website memakai teks bawaan) dan `privacy_updated_at` (ISO).
+`PUT /content` 🔒 menerima `privacy_policy`: array `[{ title, content }]` (maks. 20 bagian, judul ≤ 120, isi ≤ 4000 karakter) atau `null` untuk kembali ke teks bawaan; `privacy_updated_at` diisi otomatis.
+Format isi: baris kosong = paragraf, baris diawali `- ` = poin, `**teks**` = tebal, serta `{nama_toko} {whatsapp} {email} {alamat} {instagram}` yang diganti dari pengaturan toko.
 
 ## 9. Laporan & dashboard
 
@@ -153,3 +173,13 @@ Nama key = nama kolom `pengaturan_toko`. `status` = `buka | tutup`. `whatsapp` d
 **GET 🔒 `/reports/products`** → isi view `v_laporan_produk` (sepanjang waktu): `[{ productId, name, qty, revenue, spending }]`.
 
 **GET 🔒 `/dashboard`** → `todayRevenue, monthRevenue, monthSpending, monthProfit, pendingOrders, processingOrders, totalOrders, totalSales, totalRevenue, totalProducts, activeProducts, totalCategories, totalPurchases, totalReviews, lowStock[], recentOrders[], sentiment { positif, negatif, belum }, last7 [{ date, total }]`.
+
+## Log aktivitas admin – tabel `log_aktivitas`
+
+| Method | Endpoint | Query | `data` |
+|---|---|---|---|
+| GET 🔒 | `/activity-logs` | `search, action, start, end, page=1, limit=20` (maks. 100) | `{ logs: [{ id, adminId, adminName, action, module, dataId, description, ip, createdAt }], total, page, limit, retentionDays }` |
+
+`action`: `login | login_gagal | logout | ganti_password | tambah | ubah | hapus | lainnya`.
+Login/logout/ganti kata sandi dicatat oleh `authController`; setiap POST/PUT/PATCH/DELETE admin yang berhasil dicatat otomatis oleh middleware `auditTrail` (`backend/config/activityLog.js`).
+Log lebih tua dari `ACTIVITY_LOG_DAYS` (bawaan 180 hari) dihapus otomatis.

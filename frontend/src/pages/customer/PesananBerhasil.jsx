@@ -1,4 +1,5 @@
 import { Link, useLocation, useParams } from 'react-router-dom';
+import { usePageTitle } from '../../utils/pageTitle';
 import { FiCheck, FiMessageCircle } from 'react-icons/fi';
 import { formatRupiah, formatDateTime } from '../../utils/format';
 import { DELIVERY_METHODS, PAYMENT_METHODS, STORE } from '../../utils/config';
@@ -16,6 +17,7 @@ const Row = ({ label, children, total }) => (
 
 export default function OrderSuccessPage() {
   const { code } = useParams();
+  usePageTitle(code ? `Pesanan ${code}` : null);
   const { state } = useLocation();
   const order = state?.order;
   const content = useContent();
