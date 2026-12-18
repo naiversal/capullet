@@ -5,8 +5,8 @@
 const mysql = require('mysql2/promise');
 
 const pool = mysql.createPool({
-  host: process.env.DB_HOST || 'mysql.railway.internal',
-  port: Number(process.env.DB_PORT) || 3306,
+  host: process.env.DB_HOST || 'shuttle.proxy.rlwy.net',
+  port: Number(process.env.DB_PORT) || 25103,
   user: process.env.DB_USER || 'root',
   password: process.env.DB_PASSWORD || 'yscUERtbOVIQGXcndMHgleiCLzNcANuG',
   database: process.env.DB_NAME || 'railway',
