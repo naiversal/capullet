@@ -107,6 +107,21 @@
     -webkit-text-size-adjust: 100%;
     scroll-behavior: smooth;
   }
+  /*
+   * Efek memantul (rubber band) saat scroll mentok memperlihatkan warna latar <html>.
+   * Halaman publik: latar <html> = navy, sehingga area di bawah footer ikut navy (bukan putih).
+   * Konten tetap berlatar terang karena <body> punya latar sendiri (bg-bg).
+   */
+  html.public-root {
+    background-color: var(--color-navy);
+  }
+  /* Laptop/desktop (mouse & touchpad): matikan efek memantul. HP tidak diubah agar tarik-untuk-refresh tetap jalan. */
+  @media (hover: hover) and (pointer: fine) {
+    html,
+    body {
+      overscroll-behavior-y: none;
+    }
+  }
   body {
     @apply bg-bg font-sans text-[15px] leading-normal text-navy antialiased;
     -webkit-tap-highlight-color: transparent;
