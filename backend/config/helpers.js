@@ -111,8 +111,36 @@ const reportRange = (query) => {
 // ---------- file upload ----------
 // Gambar disimpan di backend/uploads/images/ dan di database ditulis relatif, mis. "images/produk-123.jpg"
 // (sama seperti data awal capullet.sql). URL publiknya: /uploads/images/produk-123.jpg
-const UPLOAD_ROOT = path.join(__dirname, '..', 'uploads');
+// Folder bawaan repo (berisi gambar data awal).
+const BUNDLED_UPLOADS = path.join(__dirname, '..', 'uploads');
+// UPLOAD_DIR (opsional) = folder penyimpanan permanen, mis. Railway Volume di /data/uploads.
+// Kosong → pakai folder bawaan (perilaku lokal tidak berubah).
+const UPLOAD_ROOT = process.env.UPLOAD_DIR ? path.resolve(process.env.UPLOAD_DIR) : BUNDLED_UPLOADS;
 const IMAGE_DIR = 'images';
+
+/**
+ * Bila UPLOAD_DIR dipakai, salin gambar bawaan repo yang belum ada ke sana
+ * (volume baru masih kosong). File yang sudah ada tidak ditimpa.
+ */
+const seedUploads = () => {
+  if (UPLOAD_ROOT === BUNDLED_UPLOADS) return 0;
+  let copied = 0;
+  const walk = (rel) => {
+    const src = path.join(BUNDLED_UPLOADS, rel);
+    if (!fs.existsSync(src)) return;
+    fs.mkdirSync(path.join(UPLOAD_ROOT, rel), { recursive: true });
+    for (const entry of fs.readdirSync(src, { withFileTypes: true })) {
+      const child = path.join(rel, entry.name);
+      if (entry.isDirectory()) walk(child);
+      else if (entry.isFile() && !fs.existsSync(path.join(UPLOAD_ROOT, child))) {
+        fs.copyFileSync(path.join(BUNDLED_UPLOADS, child), path.join(UPLOAD_ROOT, child));
+        copied += 1;
+      }
+    }
+  };
+  walk('');
+  return copied;
+};
 /**
  * Path database → URL publik, ditambah ?v=<waktu ubah file>.
  * Gambar di /uploads di-cache browser 7 hari; dengan versi ini, begitu file diganti
@@ -202,6 +230,7 @@ module.exports = {
   localDateWithCurrentTime,
   reportRange,
   UPLOAD_ROOT,
+  seedUploads,
   IMAGE_DIR,
   imageUrl,
   toDbPath,
