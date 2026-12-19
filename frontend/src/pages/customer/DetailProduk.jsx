@@ -35,7 +35,7 @@ export default function ProductDetailPage() {
   const barRef = useRef(null);
   useFloatingBarSpace(barRef, Boolean(product.data));
 
-  if (product.loading) return <Loader />;
+  if (product.loading) return <Loader page />;
   // 404 = produk sudah dihapus / alamat salah → "Coba lagi" tidak ada gunanya, arahkan ke katalog
   if (product.error?.status === 404)
     return (
@@ -94,7 +94,7 @@ export default function ProductDetailPage() {
       <div className="grid gap-5 lg:grid-cols-2 lg:gap-12 [&>*]:min-w-0">
         {/* Foto – penuh selebar layar di HP */}
         <div className="relative -mx-4 aspect-square overflow-hidden bg-sky-soft sm:mx-0 sm:aspect-[4/3] sm:rounded-3xl lg:aspect-square">
-          <ProductImage product={p} />
+          <ProductImage product={p} priority />
           {/* Tombol kembali melayang (HP): menempel di bawah navbar, tetap terlihat saat halaman di-scroll */}
           <button
             type="button"

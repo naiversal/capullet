@@ -259,7 +259,7 @@ Yang sudah diterapkan:
 * Header keamanan (`helmet`) dan validasi input dengan skema **Joi** (`backend/validators/`).
 * Riwayat pemakaian AI (tabel `riwayat_ai`, disimpan 365 hari – atur dengan `AI_HISTORY_DAYS`).
 * Upload gambar: isi file diperiksa (bukan hanya ekstensinya), dibatasi ukurannya, dan metadata EXIF (lokasi GPS, merek HP, dll.) dihapus otomatis. Orientasi foto JPG tetap dipertahankan.
-* AI service hanya menerima request yang membawa `AI_SERVICE_KEY` dan berjalan di `127.0.0.1`.
+* AI service hanya menerima request yang membawa `AI_SERVICE_KEY` dan berjalan di `127.0.0.1`. Di produksi (`AI_ENV=production`, atau otomatis saat berjalan di Railway) AI service **menolak jalan** bila `AI_SERVICE_KEY` kosong, dan halaman `/docs` dimatikan.
 * Ulasan dari website masuk **tersembunyi** dan baru tampil di beranda setelah ditinjau admin (menu Ulasan menampilkan pengingat "N ulasan belum ditampilkan"). Beranda tidak pernah menampilkan ulasan dummy.
 * `frontend/vercel.json` menambahkan header keamanan (`Content-Security-Policy`, `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`) untuk halaman website. CSP hanya mengizinkan skrip dari domain sendiri dan iframe Google Maps; jangan menambah skrip *inline* di `index.html` (taruh di `public/` seperti `app-mode.js`). Bila nanti memakai layanan luar baru (mis. analitik), tambahkan domainnya ke CSP.
 * Link Google Maps di Konten toko wajib diawali `https://`.
@@ -268,11 +268,14 @@ Yang sudah diterapkan:
 ### Aksesibilitas
 
 * Warna teks memenuhi kontras WCAG AA (≥ 4,5:1) – diperiksa dengan axe-core di semua halaman publik & admin. Teks abu kecil di latar navy memakai `text-subtle-dark`, bukan `text-subtle`.
-* Pop up mengunci fokus keyboard dan mengembalikannya ke tombol pembuka; deretan yang digeser (Terlaris, Kata pembeli, Mungkin kamu suka) bisa digulir dengan keyboard; urutan judul halaman (h1 → h2 → h3) rapi untuk pembaca layar.
+* Pop up dan menu samping admin (HP) mengunci fokus keyboard, bisa ditutup dengan Esc, dan mengembalikan fokus ke tombol pembuka; link di menu yang tertutup tidak bisa difokus; deretan yang digeser (Terlaris, Kata pembeli, Mungkin kamu suka) bisa digulir dengan keyboard; urutan judul halaman (h1 → h2 → h3) rapi untuk pembaca layar.
 
 ### Performa
 
 * Halaman panel admin dimuat terpisah (*lazy loading*), jadi pembeli tidak ikut mengunduh kode admin.
+* Foto utama Detail Produk dan 2 kartu teratas Katalog dimuat lebih dulu (`priority`); foto lain ditunda (*lazy*). Loader satu halaman diberi tinggi minimum agar tata letak tidak melompat saat data datang.
+* AI service menjalankan pembuatan deskripsi (Gemini) di thread terpisah, jadi analisis sentimen ulasan tidak ikut tertahan; panggilan Gemini dibatasi 30 detik.
+* `frontend/public/robots.txt`: mesin pencari boleh membaca semua halaman kecuali `/admin`.
 * Gambar contoh di `backend/uploads/images/` sudah dikecilkan (maks. 800 px). Foto hero beranda memakai `frontend/src/assets/hero-image.webp` (±44 KB). Foto yang diunggah admin otomatis dikecilkan di browser sebelum dikirim (maks. 800 px, 1200 px untuk Tentang Kami), jadi tidak perlu dikompres manual.
 
 Sebelum website online, pastikan di `backend/.env`:

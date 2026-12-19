@@ -18,7 +18,7 @@ export default function Footer() {
         <div className="flex flex-col gap-4 sm:col-span-2 lg:col-span-1">
           {/* Logo versi putih (transparan) agar menyatu dengan latar navy footer */}
           <Link to="/" className="self-start" aria-label="Beranda">
-            <img src="/logo-white.png" alt={STORE.name} className="h-11 w-auto lg:h-12" />
+            <img src="/logo-white.png" alt={STORE.name} width={404} height={160} className="h-11 w-auto lg:h-12" />
           </Link>
           <p className="max-w-[420px] text-sm leading-relaxed">{content.footer_description}</p>
           <p className="flex max-w-[420px] items-start gap-2.5 text-sm leading-relaxed">

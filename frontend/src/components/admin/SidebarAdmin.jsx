@@ -1,7 +1,23 @@
+import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
 import { FiGrid, FiTag, FiPackage, FiShoppingCart, FiShoppingBag, FiTruck, FiBarChart2, FiFileText, FiMessageSquare, FiLogOut, FiX, FiGlobe, FiEdit, FiActivity, FiChevronRight, FiCpu } from 'react-icons/fi';
 import { STORE } from '../../utils/config';
 import { btn, cn, iconBtn } from '../../utils/ui';
+import { useFocusTrap } from '../common/Modal';
+
+const DESKTOP_QUERY = '(min-width: 992px)';
+
+/** true bila layar selebar desktop (sidebar selalu tampil). */
+function useIsDesktop() {
+  const [desktop, setDesktop] = useState(() => window.matchMedia(DESKTOP_QUERY).matches);
+  useEffect(() => {
+    const mq = window.matchMedia(DESKTOP_QUERY);
+    const onChange = (e) => setDesktop(e.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+  return desktop;
+}
 
 export const ADMIN_MENU = [
   { to: '/admin', label: 'Dashboard', icon: FiGrid, end: true },
@@ -22,6 +38,23 @@ export const ADMIN_MENU = [
 export default function SidebarAdmin({ open, onClose, pending = 0, user, onLogout }) {
   const initial = (user?.name || 'A').charAt(0).toUpperCase();
   const avatar = 'grid size-9 shrink-0 place-items-center rounded-full bg-navy text-[15px] font-bold text-sky';
+  const asideRef = useRef(null);
+  const closeRef = useRef(null);
+  const desktop = useIsDesktop();
+  const drawerOpen = open && !desktop;
+
+  // Drawer HP: fokus terkunci di dalam menu selama terbuka, lalu kembali ke tombol "Buka menu"
+  useFocusTrap(drawerOpen, asideRef);
+  useEffect(() => {
+    if (!drawerOpen) return undefined;
+    closeRef.current?.focus();
+    const onKey = (e) => {
+      if (e.key === 'Escape') onClose();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [drawerOpen, onClose]);
+
   return (
     <>
       {/* Admin Drawer Menu – sidebar tetap di desktop */}
@@ -31,13 +64,19 @@ export default function SidebarAdmin({ open, onClose, pending = 0, user, onLogou
           'lg:w-[260px] lg:max-w-none lg:translate-x-0 lg:rounded-none lg:border-r lg:border-line lg:shadow-none print:hidden',
           open ? 'translate-x-0' : '-translate-x-[102%]',
         )}
+        id="menu-admin"
+        ref={asideRef}
         aria-label="Menu admin"
+        // HP: saat tertutup, link di dalam drawer tidak bisa difokus (tombol Tab tidak "hilang");
+        // saat terbuka, berperan sebagai dialog. Desktop: sidebar biasa.
+        inert={!desktop && !open}
+        {...(drawerOpen && { role: 'dialog', 'aria-modal': true })}
       >
         <div className="flex items-center justify-between">
           <Link to="/admin" onClick={() => onClose()} aria-label={`${STORE.name} – ke dashboard`}>
             <img src="/logo.png" alt={STORE.name} className="h-8 w-20 object-contain" />
           </Link>
-          <button type="button" className={iconBtn('rounded-[10px] bg-bg lg:hidden')} onClick={() => onClose()} aria-label="Tutup menu">
+          <button type="button" ref={closeRef} className={iconBtn('rounded-[10px] bg-bg lg:hidden')} onClick={() => onClose()} aria-label="Tutup menu">
             <FiX />
           </button>
         </div>

@@ -102,7 +102,7 @@ export default function ProductsPage() {
       </div>
 
       {products.loading ? (
-        <Loader />
+        <Loader page />
       ) : products.error ? (
         <ErrorState error={products.error} onRetry={products.reload} />
       ) : products.data.length === 0 ? (
@@ -119,8 +119,8 @@ export default function ProductsPage() {
       ) : (
         <div className={productGrid}>
           <h2 className="sr-only">Daftar produk</h2>
-          {products.data.map((p) => (
-            <ProductCard key={p.id} product={p} />
+          {products.data.map((p, i) => (
+            <ProductCard key={p.id} product={p} priority={i < 2} />
           ))}
         </div>
       )}

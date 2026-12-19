@@ -8,8 +8,9 @@
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <meta name="apple-mobile-web-app-title" content="Capullet" />
-    <!-- file terpisah (bukan skrip inline) agar sesuai Content-Security-Policy di vercel.json -->
-    <script src="/app-mode.js"></script>
+    <!-- file terpisah (bukan skrip inline) agar sesuai Content-Security-Policy di vercel.json;
+         defer: tidak menahan tampilan pertama (manifest baru dibaca browser setelah halaman dimuat) -->
+    <script src="/app-mode.js" defer></script>
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="description" content="Capullet Pangan Lumintu – keripik usus, kulit, risol frozen & minuman segar dari Samarinda. Pesan mudah lewat WhatsApp." />

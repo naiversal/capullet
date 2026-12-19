@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useState } from 'react';
+import { Suspense, useCallback, useEffect, useState } from 'react';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { FiLogOut, FiMenu, FiAlertTriangle } from 'react-icons/fi';
 import SidebarAdmin from './SidebarAdmin';
@@ -18,6 +18,7 @@ export default function AdminLayout() {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const [open, setOpen] = useState(false);
+  const closeMenu = useCallback(() => setOpen(false), []);
   const [confirmLogout, setConfirmLogout] = useState(false);
   const [pending, setPending] = useState(0);
 
@@ -43,11 +44,11 @@ export default function AdminLayout() {
 
   return (
     <div className="min-h-screen bg-bg">
-      <SidebarAdmin open={open} onClose={() => setOpen(false)} pending={pending} user={user} onLogout={() => setConfirmLogout(true)} />
+      <SidebarAdmin open={open} onClose={closeMenu} pending={pending} user={user} onLogout={() => setConfirmLogout(true)} />
 
       <div className="flex min-h-screen min-w-0 flex-col lg:ml-[260px]">
         <header className="sticky top-0 z-[150] flex h-14 items-center justify-between gap-3 border-b border-line bg-white px-4 lg:px-7 print:hidden">
-          <button type="button" className={iconBtn('rounded-[10px] lg:hidden')} onClick={() => setOpen(true)} aria-label="Buka menu" aria-expanded={open}>
+          <button type="button" className={iconBtn('rounded-[10px] lg:hidden')} onClick={() => setOpen(true)} aria-label="Buka menu" aria-expanded={open} aria-controls="menu-admin">
             <FiMenu />
           </button>
           <Link to="/admin" className="lg:invisible" aria-label={`${STORE.name} – ke dashboard`}>

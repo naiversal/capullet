@@ -11,11 +11,17 @@ const StateIcon = ({ icon: Icon, danger }) => (
 );
 const StateText = ({ children }) => <p className="mb-2 max-w-80 text-sm text-muted">{children}</p>;
 
-export const Loader = ({ text = 'Memuat…' }) => (
-  <State>
-    <Spinner />
-    <StateText>{text}</StateText>
-  </State>
+/**
+ * `page`: loader pengganti satu halaman penuh – diberi tinggi minimum agar footer tidak ikut
+ * tampil lalu "melompat" ke bawah begitu data datang (mengurangi pergeseran tata letak / CLS).
+ */
+export const Loader = ({ text = 'Memuat…', page = false }) => (
+  <div className={page ? 'flex min-h-[70vh] flex-col justify-center' : undefined}>
+    <State>
+      <Spinner />
+      <StateText>{text}</StateText>
+    </State>
+  </div>
 );
 
 export const EmptyState = ({ icon = FiInbox, title = 'Belum ada data', text, action }) => (

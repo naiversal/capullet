@@ -15,12 +15,24 @@ from google.genai import types
 from fastapi.middleware.cors import CORSMiddleware
 
 
-app = FastAPI(title="Capullet AI Service")
-
 # ---------- Keamanan ----------
+# Mode produksi: AI_ENV=production, atau otomatis saat berjalan di Railway.
+IS_PROD = os.getenv("AI_ENV", "").lower() == "production" or bool(os.getenv("RAILWAY_ENVIRONMENT_NAME"))
 AI_SERVICE_KEY = os.getenv("AI_SERVICE_KEY", "")
 if not AI_SERVICE_KEY:
+    if IS_PROD:
+        # sama seperti backend yang menolak jalan dengan JWT_SECRET lemah: lebih baik gagal start
+        # daripada endpoint AI (dan kuota Gemini) bisa dipakai siapa saja
+        raise RuntimeError("AI_SERVICE_KEY wajib diisi di produksi (samakan dengan AI_SERVICE_KEY di backend).")
     logging.warning("AI_SERVICE_KEY belum diisi: endpoint /api/* bisa dipanggil siapa saja. Isi sebelum online!")
+
+# Halaman dokumentasi otomatis (/docs, /redoc, /openapi.json) hanya untuk development
+app = FastAPI(
+    title="Capullet AI Service",
+    docs_url=None if IS_PROD else "/docs",
+    redoc_url=None if IS_PROD else "/redoc",
+    openapi_url=None if IS_PROD else "/openapi.json",
+)
 
 cors_origins = [o.strip() for o in os.getenv("AI_CORS_ORIGINS", "").split(",") if o.strip()]
 if cors_origins:
@@ -172,8 +184,11 @@ def gemini_error(e: Exception) -> HTTPException:
     return HTTPException(status_code=502, detail="AI gagal membuat deskripsi. Coba lagi sebentar lagi.")
 
 
+# Sengaja `def` (bukan `async def`): pemanggilan Gemini bersifat blocking, jadi FastAPI menjalankannya
+# di thread terpisah. Dengan `async def`, seluruh layanan (termasuk analisis sentimen ulasan) ikut
+# tertahan selama Gemini menjawab.
 @app.post("/api/generate-description", response_model=ProductDescriptionResponse)
-async def generate_product_description(payload: ProductDescriptionRequest):
+def generate_product_description(payload: ProductDescriptionRequest):
     api_key = os.getenv("GEMINI_API_KEY")
     if not api_key:
         raise HTTPException(
@@ -181,7 +196,8 @@ async def generate_product_description(payload: ProductDescriptionRequest):
             detail="Layanan AI belum dikonfigurasi (GEMINI_API_KEY kosong). Hubungi pengelola server.",
         )
 
-    client = genai.Client(api_key=api_key)
+    # batas waktu 30 dtk (sama dengan AI_TIMEOUT_MS backend) agar thread tidak tertahan selamanya
+    client = genai.Client(api_key=api_key, http_options=types.HttpOptions(timeout=30_000))
     category_clean = re.sub(r"^\s*kategori\s+", "", payload.category, flags=re.IGNORECASE).strip()
 
     system_instruction = (
