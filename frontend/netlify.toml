@@ -12,7 +12,7 @@
 
 [[redirects]]
   from = "/uploads/*"
-  to = "https://capullet-production.up.railway.app/uploads/:splat"
+  to = "https://capullet-production.up.railway.app/uploads/:path"
   status = 200
   force = true
 
