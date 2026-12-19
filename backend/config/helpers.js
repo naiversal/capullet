@@ -40,9 +40,14 @@ const slugify = (text = '') =>
   String(text)
     .toLowerCase()
     .normalize('NFD')
-    .replace(/[^a-z0-9\s-]/g, '')
+    .replace(/[\u0300-\u036f]/g, '') // é → e
+    .replace(/[^a-z0-9\s-]/g, ' ')
     .trim()
-    .replace(/\s+/g, '-');
+    .replace(/[\s-]+/g, '-') // "A & B" / "A - B" → a-b (tanpa tanda hubung ganda)
+    .replace(/^-+|-+$/g, '');
+
+/** true bila nilai berupa ID angka (bukan slug). */
+const isNumericId = (value) => /^\d+$/.test(String(value ?? ''));
 
 // ---------- telepon ----------
 const normalizePhone = (phone = '') => {
@@ -195,13 +200,36 @@ const parseJsonField = (value, fallback = []) => {
   }
 };
 /** Buat slug unik pada tabel tertentu: "nama-produk", "nama-produk-2", ... */
+/**
+ * Slug unik untuk tabel (kategori/produk). Dipakai di alamat website, mis. /produk/keripik-usus.
+ * Slug yang hanya angka diberi awalan nama tabel agar tidak tertukar dengan ID (/produk/2024).
+ */
 async function uniqueSlug(queryFn, table, idColumn, text, exceptId = 0) {
-  const base = slugify(text) || 'item';
+  let base = slugify(text) || 'item';
+  if (isNumericId(base)) base = `${table}-${base}`;
   let slug = base;
   for (let n = 2; ; n += 1) {
     const rows = await queryFn(`SELECT ${idColumn} FROM ${table} WHERE slug = ? AND ${idColumn} <> ?`, [slug, exceptId]);
     if (!rows.length) return slug;
     slug = `${base}-${n}`;
+  }
+}
+
+/**
+ * Simpan baris baru dengan slug unik. Bila slug keburu dipakai permintaan lain yang masuk bersamaan
+ * (mis. tombol Simpan tertekan dua kali), MySQL menolaknya (UNIQUE) → hitung ulang slug lalu coba lagi.
+ * insert(slug) menjalankan INSERT dan mengembalikan hasilnya.
+ */
+async function insertWithUniqueSlug(queryFn, table, idColumn, text, insert) {
+  for (let attempt = 1; ; attempt += 1) {
+    const slug = await uniqueSlug(queryFn, table, idColumn, text);
+    try {
+      return await insert(slug);
+    } catch (err) {
+      const slugTaken = err.code === 'ER_DUP_ENTRY' && /slug/i.test(err.message || '');
+      if (!slugTaken || attempt >= 8) throw err;
+      await new Promise((resolve) => setTimeout(resolve, 10 + Math.random() * 40)); // jeda acak agar tidak bentrok lagi
+    }
   }
 }
 
@@ -238,4 +266,6 @@ module.exports = {
   resolveImage,
   parseJsonField,
   uniqueSlug,
+  insertWithUniqueSlug,
+  isNumericId,
 };

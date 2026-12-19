@@ -93,6 +93,9 @@ export default function ProductsAdminPage() {
                     )}
                   </div>
                   <h2 className="text-[13px] font-bold">{p.name}</h2>
+                  <p className="truncate text-xs">
+                    <span className="text-subtle">Slug:</span> <strong>{p.slug}</strong>
+                  </p>
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="text-[13px] font-extrabold">{formatRupiah(p.price)}</span>
                     <span

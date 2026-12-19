@@ -16,6 +16,7 @@ import heroImg from '../../assets/hero-image.webp'; // 1600px WebP (sebelumnya J
 import aboutImg from '../../assets/about-home.jpg';
 import { Container, CtaCard, Faq, Section, SectionHead, ctaBtn } from '../../components/customer/PublicUI';
 import { btn, cn, eyebrow, hScroll, linkChev, priceText, tag } from '../../utils/ui';
+import { categoryPath, productPath } from '../../utils/slug';
 
 const BADGES = [
   { icon: FiCheck, label: '100% Halal' },
@@ -103,7 +104,7 @@ export default function HomePage() {
         <SectionHead title="Katalog" subtitle="Semua camilan di satu tempat" to="/produk" linkLabel="Lihat semua" />
         <div className="grid grid-cols-3 gap-3 lg:gap-6">
           {(categories.data || []).map((c) => (
-            <Link key={c.id} to={`/produk?kategori=${c.id}`} className="group relative aspect-[3/4] overflow-hidden rounded-2xl bg-sky-soft sm:aspect-[4/3]">
+            <Link key={c.id} to={categoryPath(c)} className="group relative aspect-[3/4] overflow-hidden rounded-2xl bg-sky-soft sm:aspect-[4/3]">
               {c.image ? (
                 <img src={assetUrl(c.image)} alt="" className="absolute inset-0 size-full object-cover transition duration-300 group-hover:scale-105" />
               ) : (
@@ -142,7 +143,7 @@ export default function HomePage() {
         <Section>
           <SectionHead title="Menu baru!" />
           <div className="relative overflow-hidden rounded-3xl bg-linear-to-br from-sky to-sky-2 sm:flex sm:items-stretch">
-            <Link to={`/produk/${newProduct.id}`} className="block aspect-[16/10] overflow-hidden sm:aspect-auto sm:w-[44%] sm:shrink-0 lg:w-[38%]">
+            <Link to={productPath(newProduct)} className="block aspect-[16/10] overflow-hidden sm:aspect-auto sm:w-[44%] sm:shrink-0 lg:w-[38%]">
               <ProductImage product={newProduct} />
             </Link>
             <div className="flex flex-1 flex-col gap-2 p-5 lg:justify-center lg:p-10">

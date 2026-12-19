@@ -60,13 +60,13 @@ Hash `$2y$` (bcrypt PHP) di `capullet.sql` diterima. Bila tabel `admin` kosong, 
 | Method | Endpoint | Body | `data` |
 |---|---|---|---|
 | GET | `/categories` | – | publik: kategori aktif; 🔒 admin: semua. `[{ id, name, slug, description, image, isActive, productCount }]` |
-| POST 🔒 | `/categories` | JSON / multipart: `name, description, isActive, image` | kategori (slug dibuat otomatis) |
-| PUT 🔒 | `/categories/:id` | sama | kategori |
+| POST 🔒 | `/categories` | JSON / multipart: `name, description, isActive, image` | kategori (slug dibuat otomatis dari nama, unik; slug yang hanya angka diberi awalan `kategori-`) |
+| PUT 🔒 | `/categories/:id` | sama | kategori – **slug tidak berubah** walau nama diganti (link yang sudah dibagikan tetap berfungsi) |
 | DELETE 🔒 | `/categories/:id` | – | 409 bila masih ada produk (FK `RESTRICT`) |
 
 ## 3. Produk – tabel `produk`
 
-**GET `/products`** – query: `search, category, minPrice, maxPrice, inStock=true, sort, status=active|inactive, includeInactive=true` (🔒).
+**GET `/products`** – query: `search, category` (ID **atau** slug kategori, mis. `category=keripik`), `minPrice, maxPrice, inStock=true, sort, status=active|inactive, includeInactive=true` (🔒).
 `sort`: `newest | oldest | popular | price_asc | price_desc | name_asc | name_desc | stock_asc`.
 Publik hanya melihat produk aktif dari kategori aktif.
 
@@ -79,9 +79,9 @@ Publik hanya melihat produk aktif dari kategori aktif.
 
 | Method | Endpoint | Keterangan |
 |---|---|---|
-| GET | `/products/:id` | 🔒 admin bisa membuka produk nonaktif |
+| GET | `/products/:idAtauSlug` | mis. `/products/keripik-mustofa-usus` atau `/products/1` (link lama). Respons memuat `slug` & `categorySlug`. 🔒 admin bisa membuka produk nonaktif |
 | POST 🔒 | `/products` | multipart: `name, categoryId, price, stock, mainIngredients, description, descriptionByAi, isActive, isBestSeller, canFry, fryPrice, image` |
-| PUT 🔒 | `/products/:id` | sama |
+| PUT 🔒 | `/products/:id` | sama – **slug tidak berubah** walau nama diganti |
 | DELETE 🔒 | `/products/:id` | 409 bila produk sudah tercatat di `detail_penjualan` – nonaktifkan saja |
 
 `sold` = jumlah dari `detail_penjualan`. `isBestSeller` diisi manual oleh admin (centang *Terlaris*); bagian Terlaris di beranda menampilkan produk yang dicentang, atau 3 produk dengan `sold` terbanyak bila belum ada yang dicentang. Produk tidak punya rating sendiri karena testimoni berlaku untuk toko.

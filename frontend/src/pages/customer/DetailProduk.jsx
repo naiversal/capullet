@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { FiChevronRight, FiShoppingCart, FiArrowLeft, FiPackage } from 'react-icons/fi';
 import { productApi } from '../../services';
@@ -15,6 +15,7 @@ import { Loader, ErrorState, EmptyState } from '../../components/common/Feedback
 import { formatRupiah } from '../../utils/format';
 import { useFloatingBarSpace } from '../../utils/floatingBar';
 import { btn, cn, eyebrow, hScroll, iconBtn, priceText, tag } from '../../utils/ui';
+import { categoryPath } from '../../utils/slug';
 
 export default function ProductDetailPage() {
   const { id } = useParams();
@@ -24,11 +25,22 @@ export default function ProductDetailPage() {
   const [qty, setQty] = useState(1);
   const [fried, setFried] = useState(false);
 
-  const product = useFetch(() => productApi.get(id), [id]);
+  // /produk/<slug> atau /produk/<id> (link lama). Setelah dimuat lewat ID, alamat diganti ke slug
+  // tanpa memuat ulang data (fetchKey tetap sama).
+  const loadedVia = useRef(null);
+  const fetchKey = loadedVia.current && id === loadedVia.current.slug ? loadedVia.current.key : id;
+  const product = useFetch(() => productApi.get(fetchKey), [fetchKey]);
+  useEffect(() => {
+    const slug = product.data?.slug;
+    if (slug && id !== slug) {
+      loadedVia.current = { key: fetchKey, slug };
+      navigate(`/produk/${slug}`, { replace: true });
+    }
+  }, [product.data?.slug, id, fetchKey, navigate]);
   usePageTitle(product.data?.name);
   const related = useFetch(
-    () => (product.data ? productApi.list({ category: product.data.categoryId, sort: 'popular' }) : Promise.resolve([])),
-    [product.data?.categoryId],
+    () => (product.data ? productApi.list({ category: product.data.categorySlug || product.data.categoryId, sort: 'popular' }) : Promise.resolve([])),
+    [product.data?.categorySlug, product.data?.categoryId],
   );
 
   // bar "Tambah ke keranjang" melayang di HP → beri ruang di bawah footer agar tautannya tidak tertutup
@@ -84,7 +96,7 @@ export default function ProductDetailPage() {
           Katalog
         </Link>
         <FiChevronRight />
-        <Link to={`/produk?kategori=${p.categoryId}`} className="text-subtle hover:text-link">
+        <Link to={categoryPath({ slug: p.categorySlug, id: p.categoryId })} className="text-subtle hover:text-link">
           {p.categoryName}
         </Link>
         <FiChevronRight />
@@ -178,7 +190,7 @@ export default function ProductDetailPage() {
 
       {relatedList.length > 0 && (
         <Section>
-          <SectionHead title="Mungkin kamu suka" to={`/produk?kategori=${p.categoryId}`} linkLabel="Lihat semua" />
+          <SectionHead title="Mungkin kamu suka" to={categoryPath({ slug: p.categorySlug, id: p.categoryId })} linkLabel="Lihat semua" />
           <div className={cn(hScroll, 'sm:grid sm:grid-cols-3 sm:overflow-visible lg:grid-cols-4')} role="region" aria-label="Produk serupa" tabIndex={0}>
             {relatedList.slice(0, 4).map((x) => (
               <ProductCard key={x.id} product={x} className="w-[44vw] max-w-[220px] sm:w-auto sm:max-w-none" />

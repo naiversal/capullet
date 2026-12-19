@@ -46,8 +46,11 @@ export function SortSelect({ value, onChange, extraOptions = [] }) {
 
 /** Chip kategori: Semua + tiap kategori (tab penyaring daftar produk; `panelId` = id panel daftarnya, bila ada). */
 export function CategoryChips({ categories = [], value, onChange, panelId }) {
-  const items = [{ key: '', label: 'Semua' }, ...categories.map((c) => ({ key: String(c.id), label: c.name }))];
-  return <TabList items={items} value={String(value || '')} onChange={onChange} label="Kategori" idPrefix="kategori" panelId={panelId} className="pb-0.5" />;
+  const items = [{ key: '', label: 'Semua' }, ...categories.map((c) => ({ key: c.slug || String(c.id), label: c.name }))];
+  // link lama memakai ID (?kategori=1) → tetap sorot chip kategorinya
+  const byId = categories.find((c) => String(c.id) === String(value));
+  const current = byId ? byId.slug || String(byId.id) : String(value || '');
+  return <TabList items={items} value={current} onChange={onChange} label="Kategori" idPrefix="kategori" panelId={panelId} className="pb-0.5" />;
 }
 
 export function FilterPanel({ value, onChange, showStatus = false }) {

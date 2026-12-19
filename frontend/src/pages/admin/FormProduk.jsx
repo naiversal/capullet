@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { usePageTitle } from '../../utils/pageTitle';
-import { FiUpload, FiImage, FiX, FiCornerUpLeft, FiSave, FiEdit3, FiRotateCcw, FiEye } from 'react-icons/fi';
+import { FiUpload, FiImage, FiX, FiCornerUpLeft, FiSave, FiEdit3, FiRotateCcw, FiEye, FiExternalLink } from 'react-icons/fi';
 import { productApi, categoryApi } from '../../services';
 import { useFetch } from '../../utils/useFetch';
 import { useToast } from '../../components/common/ToastContext';
@@ -15,6 +15,7 @@ import { readImageFile } from '../../utils/image';
 import { assetUrl } from '../../utils/config';
 import { btn, cardPad, cn, inputCls, optionCard, radioDot } from '../../utils/ui';
 import { focusFirstInvalid } from '../../utils/focusFirstInvalid';
+import { previewSlug, productPath } from '../../utils/slug';
 
 function YesNo({ name, value, onChange }) {
   return (
@@ -56,6 +57,8 @@ export default function FormProduk() {
   const toast = useToast();
   const categories = useFetch(() => categoryApi.list());
   const product = useFetch(() => (isEdit ? productApi.get(id) : Promise.resolve(null)), [id]);
+  // slug yang sudah dipakai → pratinjau slug produk baru sama dengan yang akan disimpan (mis. -2)
+  const existing = useFetch(() => (isEdit ? Promise.resolve([]) : productApi.list({ includeInactive: true })), [isEdit]);
   usePageTitle(isEdit && product.data?.name ? `Ubah ${product.data.name}` : null, { admin: true });
   const [form, setForm] = useState(EMPTY);
   const [fileName, setFileName] = useState('');
@@ -193,6 +196,17 @@ export default function FormProduk() {
         crumbs={[{ label: 'Produk', to: '/admin/produk' }, { label: isEdit ? 'Ubah' : 'Baru' }]}
         title={isEdit ? 'Ubah produk' : 'Produk baru'}
         subtitle={isEdit ? 'Perbarui data produk' : 'Lengkapi data produk baru'}
+        actions={
+          // buka halaman produk di toko (versi yang sudah tersimpan); produk tersembunyi belum tampil di toko
+          isEdit &&
+          product.data?.slug &&
+          product.data.isActive && (
+            <a href={productPath(product.data)} target="_blank" rel="noopener noreferrer" className={btn('soft', 'md')}>
+              <FiExternalLink aria-hidden /> Lihat di toko
+              <span className="sr-only"> (membuka tab baru)</span>
+            </a>
+          )
+        }
       />
 
       <form className="flex flex-col gap-3 pb-20 lg:grid lg:grid-cols-[340px_1fr] lg:items-start lg:gap-4" onSubmit={submit} noValidate>
@@ -248,7 +262,17 @@ export default function FormProduk() {
         </div>
 
         <div className={cardPad}>
-          <Field label="Nama produk" error={errors.name} htmlFor="pf-name">
+          <Field
+            label="Nama produk"
+            error={errors.name}
+            htmlFor="pf-name"
+            hint={
+              // slug dipakai di alamat produk (/produk/<slug>); dibuat sekali saat ditambah, tidak ikut berubah saat nama diganti
+              (isEdit
+                ? product.data?.slug && `Slug: ${product.data.slug} (tetap, walau nama diganti)`
+                : previewSlug(form.name, (existing.data || []).map((x) => x.slug)) && `Slug: ${previewSlug(form.name, (existing.data || []).map((x) => x.slug))}`) || undefined
+            }
+          >
             <input className={inputCls} id="pf-name" value={form.name} onChange={(e) => set('name', e.target.value)} placeholder="Mis. Keripik usus pedas" maxLength={200} />
           </Field>
           <Field label="Bahan utama" optional error={errors.mainIngredients} hint="Dipakai untuk membuat deskripsi otomatis" htmlFor="pf-main">

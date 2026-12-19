@@ -1,6 +1,6 @@
 /** Use case: Kelola Kategori (tabel kategori) */
 const { query } = require('../config/db');
-const { ok, fail, trim, toBool, toIso, imageUrl, resolveImage, removeUpload, uniqueSlug } = require('../config/helpers');
+const { ok, fail, trim, toBool, toIso, imageUrl, resolveImage, removeUpload, uniqueSlug, insertWithUniqueSlug } = require('../config/helpers');
 const { validate } = require('../validators');
 const S = require('../validators/schemas');
 
@@ -39,14 +39,16 @@ exports.create = async (req, res) => {
   const b = req.body || {};
   const name = trim(b.name);
   await validateName(name);
-  const slug = await uniqueSlug(query, 'kategori', 'id_kategori', name);
-  const result = await query('INSERT INTO kategori (nama_kategori, slug, deskripsi, gambar, is_aktif) VALUES (?, ?, ?, ?, ?)', [
-    name,
-    slug,
-    trim(b.description),
-    resolveImage(req),
-    toBool(b.isActive, true) ? 1 : 0,
-  ]);
+  const image = resolveImage(req);
+  const result = await insertWithUniqueSlug(query, 'kategori', 'id_kategori', name, (slug) =>
+    query('INSERT INTO kategori (nama_kategori, slug, deskripsi, gambar, is_aktif) VALUES (?, ?, ?, ?, ?)', [
+      name,
+      slug,
+      trim(b.description),
+      image,
+      toBool(b.isActive, true) ? 1 : 0,
+    ]),
+  );
   ok(res, mapCategory(await findCategory(result.insertId), true), 'Kategori ditambahkan', 201);
 };
 
@@ -57,7 +59,8 @@ exports.update = async (req, res) => {
   const b = req.body || {};
   const name = trim(b.name);
   await validateName(name, category.id_kategori);
-  const slug = name === category.nama_kategori ? category.slug : await uniqueSlug(query, 'kategori', 'id_kategori', name, category.id_kategori);
+  // slug tidak ikut berubah saat nama diganti, agar link kategori yang sudah dibagikan tetap berfungsi
+  const slug = category.slug || (await uniqueSlug(query, 'kategori', 'id_kategori', name, category.id_kategori));
   await query('UPDATE kategori SET nama_kategori = ?, slug = ?, deskripsi = ?, gambar = ?, is_aktif = ? WHERE id_kategori = ?', [
     name,
     slug,

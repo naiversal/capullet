@@ -53,6 +53,7 @@ export function CartProvider({ children }) {
         {
           key,
           productId: product.id,
+          slug: product.slug, // untuk tautan /produk/<slug> di keranjang
           name: product.name,
           categoryName: product.categoryName,
           price: unitPrice(product, fried),

@@ -18,6 +18,7 @@ import { useFloatingBarSpace } from '../../utils/floatingBar';
 import { isStandalone } from '../../utils/installApp';
 import { btn, card, cn, inputBare, inputCls, inputIconWrap, linkChev, optionCard, priceText, radioDot } from '../../utils/ui';
 import { focusFirstInvalid } from '../../utils/focusFirstInvalid';
+import { productPath } from '../../utils/slug';
 
 const FORM_KEY = 'capullet_checkout_form';
 const DELIVERY = [
@@ -174,7 +175,7 @@ export default function CartPage() {
           <div className={cn(card, 'overflow-hidden rounded-3xl')}>
             {items.map((it, i) => (
               <div key={it.key} className={cn('flex gap-3.5 p-4', i > 0 && 'border-t border-line-3', it.unavailable && 'opacity-75')}>
-                <Link to={`/produk/${it.productId}`} className="size-[84px] shrink-0 overflow-hidden rounded-2xl bg-sky-soft lg:size-24">
+                <Link to={productPath(it)} className="size-[84px] shrink-0 overflow-hidden rounded-2xl bg-sky-soft lg:size-24">
                   <ProductImage product={it} />
                 </Link>
                 <div className="flex min-w-0 flex-1 flex-col justify-between gap-2">

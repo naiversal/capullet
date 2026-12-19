@@ -3,13 +3,14 @@ import ProductImage from './ProductImage';
 import AddToCart from './AddToCart';
 import { formatRupiah } from '../../utils/format';
 import { cn, priceText, tag } from '../../utils/ui';
+import { productPath } from '../../utils/slug';
 
 /** Kartu produk: foto, label Terlaris/Habis, kategori, nama, harga, tombol +. */
 export default function ProductCard({ product, showDescription = false, className = '', priority = false }) {
   const soldOut = product.stock < 1;
   return (
     <Link
-      to={`/produk/${product.id}`}
+      to={productPath(product)}
       className={cn('group flex flex-col overflow-hidden rounded-2xl border border-line bg-white transition hover:border-sky-2 hover:shadow-soft', className)}
     >
       {/* foto 1:1 – sudut atas mengikuti kartu, sudut bawah lurus menempel ke isi kartu */}

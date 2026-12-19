@@ -15,6 +15,7 @@ import ImagePreview from '../../components/admin/ImagePreview';
 import { adminTools, btn, inputCls, itemBtn, itemCard, listGrid } from '../../utils/ui';
 import { useDiscardGuard } from '../../utils/useDiscardGuard';
 import { focusFirstInvalid } from '../../utils/focusFirstInvalid';
+import { previewSlug } from '../../utils/slug';
 
 /** Use case: Kelola Kategori */
 export default function KelolaKategori() {
@@ -101,6 +102,7 @@ export default function KelolaKategori() {
       {editing && (
         <CategoryForm
           category={editing}
+          takenSlugs={(data || []).map((c) => c.slug)}
           onClose={() => setEditing(null)}
           onSaved={() => {
             setEditing(null);
@@ -124,7 +126,7 @@ export default function KelolaKategori() {
   );
 }
 
-function CategoryForm({ category, onClose, onSaved }) {
+function CategoryForm({ category, takenSlugs = [], onClose, onSaved }) {
   const toast = useToast();
   const isEdit = Boolean(category.id);
   const [form, setForm] = useState({ name: category.name || '', description: category.description || '', isActive: category.isActive ?? true, image: category.image || null });
@@ -135,11 +137,10 @@ function CategoryForm({ category, onClose, onSaved }) {
   const [saving, setSaving] = useState(false);
   const [fileName, setFileName] = useState('');
   const [previewOpen, setPreviewOpen] = useState(false);
-  const slug = form.name
-    .toLowerCase()
-    .replace(/[^a-z0-9\s-]/g, '')
-    .trim()
-    .replace(/\s+/g, '-');
+  // slug dipakai di alamat katalog (/produk?kategori=<slug>); dibuat sekali saat ditambah, tidak ikut berubah saat nama diganti
+  const slugHint = isEdit
+    ? category.slug && `Slug: ${category.slug} (tetap, walau nama diganti)`
+    : previewSlug(form.name, takenSlugs, 'kategori') && `Slug: ${previewSlug(form.name, takenSlugs, 'kategori')}`;
 
   const onImage = async (e) => {
     try {
@@ -243,7 +244,7 @@ function CategoryForm({ category, onClose, onSaved }) {
             <input type="file" accept="image/*" hidden onChange={onImage} />
           </label>
         </Field>
-        <Field label="Nama kategori" error={errors.name} htmlFor="cat-name" hint={slug ? `Slug: ${slug}` : undefined}>
+        <Field label="Nama kategori" error={errors.name} htmlFor="cat-name" hint={slugHint || undefined}>
           <input className={inputCls} id="cat-name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Mis. Keripik" maxLength={100} autoFocus />
         </Field>
         <Field label="Deskripsi" optional htmlFor="cat-desc">

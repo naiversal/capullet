@@ -1,7 +1,7 @@
 /** Use case: Manajemen Produk & Lihat Produk (+ Filter, Search, Sort) – tabel produk */
 const { query, withTransaction } = require('../config/db');
 const {
-  ok, fail, assertValid, trim, toNumber, toIso, imageUrl, resolveImage, removeUpload, uniqueSlug,
+  ok, fail, assertValid, trim, toNumber, toIso, imageUrl, resolveImage, removeUpload, uniqueSlug, insertWithUniqueSlug, isNumericId,
 } = require('../config/helpers');
 const { check } = require('../validators');
 const { recordAi } = require('../config/aiHistory');
@@ -9,7 +9,7 @@ const S = require('../validators/schemas');
 
 // jumlah terjual dari detail_penjualan (ulasan/testimoni berlaku untuk toko, bukan per produk)
 const PRODUCT_SELECT = `
-  SELECT p.*, k.nama_kategori, k.is_aktif AS kategori_aktif,
+  SELECT p.*, k.nama_kategori, k.slug AS kategori_slug, k.is_aktif AS kategori_aktif,
     (SELECT COALESCE(SUM(dp.jumlah), 0) FROM detail_penjualan dp WHERE dp.id_produk = p.id_produk) AS sold
   FROM produk p LEFT JOIN kategori k ON k.id_kategori = p.id_kategori`;
 
@@ -17,6 +17,7 @@ const mapProduct = (r) => ({
   id: r.id_produk,
   categoryId: r.id_kategori,
   categoryName: r.nama_kategori || 'Tanpa Kategori',
+  categorySlug: r.kategori_slug || '',
   name: r.nama_produk,
   slug: r.slug,
   mainIngredients: r.bahan_utama || '',
@@ -44,8 +45,10 @@ const SORTS = {
   stock_asc: 'stok ASC',
 };
 
-exports.findProduct = async (id) => {
-  const rows = await query(`${PRODUCT_SELECT} WHERE p.id_produk = ?`, [id]);
+/** Cari produk berdasarkan ID (angka) atau slug – link lama ber-ID tetap berfungsi. */
+exports.findProduct = async (idOrSlug) => {
+  const byId = isNumericId(idOrSlug);
+  const rows = await query(`${PRODUCT_SELECT} WHERE ${byId ? 'p.id_produk' : 'p.slug'} = ?`, [byId ? Number(idOrSlug) : String(idOrSlug)]);
   return rows[0] ? { ...mapProduct(rows[0]), _row: rows[0] } : null;
 };
 const strip = ({ _row, ...p }) => p;
@@ -63,9 +66,13 @@ exports.list = async (req, res) => {
     where.push("LOWER(CONCAT(nama_produk, ' ', COALESCE(deskripsi, ''), ' ', COALESCE(bahan_utama, ''), ' ', COALESCE(nama_kategori, ''))) LIKE ?");
     params.push(`%${search}%`);
   }
-  if (q.category && Number.isInteger(Number(q.category))) {
+  // kategori boleh berupa ID atau slug (?category=1 atau ?category=keripik)
+  if (q.category && isNumericId(q.category)) {
     where.push('id_kategori = ?');
     params.push(Number(q.category));
+  } else if (q.category) {
+    where.push('kategori_slug = ?');
+    params.push(String(q.category));
   }
   if (toNumber(q.minPrice) > 0) {
     where.push('harga >= ?');
@@ -120,11 +127,13 @@ const productValues = (d, image, slug) => [
 // POST /api/products  (multipart/form-data, field gambar: image)
 exports.create = async (req, res) => {
   const data = await readProductBody(req.body || {});
-  const slug = await uniqueSlug(query, 'produk', 'id_produk', data.name);
-  const result = await query(
-    `INSERT INTO produk (id_kategori, nama_produk, bahan_utama, deskripsi, deskripsi_dibuat_ai, harga, gambar_utama, slug, stok,
-       is_best_seller, is_aktif, can_fry, fry_price) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    productValues(data, resolveImage(req), slug),
+  const image = resolveImage(req);
+  const result = await insertWithUniqueSlug(query, 'produk', 'id_produk', data.name, (slug) =>
+    query(
+      `INSERT INTO produk (id_kategori, nama_produk, bahan_utama, deskripsi, deskripsi_dibuat_ai, harga, gambar_utama, slug, stok,
+         is_best_seller, is_aktif, can_fry, fry_price) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      productValues(data, image, slug),
+    ),
   );
   ok(res, strip(await exports.findProduct(result.insertId)), 'Produk ditambahkan', 201);
 };
@@ -134,7 +143,8 @@ exports.update = async (req, res) => {
   const current = await exports.findProduct(req.params.id);
   if (!current) fail(404, 'Produk tidak ditemukan');
   const data = await readProductBody(req.body || {});
-  const slug = data.name === current.name ? current.slug : await uniqueSlug(query, 'produk', 'id_produk', data.name, current.id);
+  // slug tidak ikut berubah saat nama diganti, agar link yang sudah dibagikan tetap berfungsi
+  const slug = current.slug || (await uniqueSlug(query, 'produk', 'id_produk', data.name, current.id));
   await query(
     `UPDATE produk SET id_kategori = ?, nama_produk = ?, bahan_utama = ?, deskripsi = ?, deskripsi_dibuat_ai = ?, harga = ?, gambar_utama = ?,
        slug = ?, stok = ?, is_best_seller = ?, is_aktif = ?, can_fry = ?, fry_price = ? WHERE id_produk = ?`,

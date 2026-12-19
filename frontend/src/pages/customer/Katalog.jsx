@@ -63,6 +63,12 @@ export default function ProductsPage() {
 
   const queryKey = JSON.stringify(filtersToParams(filters));
   const categories = useFetch(() => categoryApi.list());
+  // link lama ?kategori=<id> → rapikan alamatnya ke slug (?kategori=keripik)
+  useEffect(() => {
+    const match = /^\d+$/.test(filters.category) && (categories.data || []).find((c) => String(c.id) === filters.category);
+    if (match?.slug) setFilters({ ...filters, category: match.slug });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [categories.data, filters.category]);
   const products = useFetch(() => productApi.list(filtersToParams(filters)), [queryKey]);
 
   const activeCount = countActiveFilters(filters);
