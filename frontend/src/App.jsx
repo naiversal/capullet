@@ -3,6 +3,7 @@ import PublicLayout from './components/common/PublicLayout';
 import AdminLayout from './components/admin/AdminLayout';
 import { ProtectedRoute } from './components/common/Shared';
 import { RouteTitle } from './utils/pageTitle';
+import { AppManifest } from './utils/installApp';
 
 // Halaman pelanggan (aktor: User)
 import Home from './pages/customer/Home';
@@ -37,6 +38,7 @@ export default function App() {
   return (
     <>
       <RouteTitle />
+      <AppManifest />
       <Routes>
         <Route element={<PublicLayout />}>
           <Route index element={<Home />} />

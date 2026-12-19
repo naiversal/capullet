@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from 'react';
 import { FiMessageCircle, FiInstagram, FiMail, FiNavigation, FiMapPin, FiClock } from 'react-icons/fi';
 import { STORE } from '../../utils/config';
 import { useContent } from '../../services/contentService';
@@ -21,6 +22,49 @@ const TONES = {
   mail: 'bg-sky-soft text-link',
 };
 
+/**
+ * Peta Google Maps yang selalu memenuhi kotaknya.
+ * Google Maps menggambar peta sesuai ukuran saat pertama dimuat; bila kotak berubah ukuran
+ * (HP diputar, jendela diubah), peta dimuat ulang agar tidak tersisa area kosong.
+ */
+function MapEmbed({ address }) {
+  const boxRef = useRef(null);
+  const [size, setSize] = useState('');
+  useEffect(() => {
+    const el = boxRef.current;
+    if (!el) return undefined;
+    let timer;
+    const observer = new ResizeObserver(([entry]) => {
+      const { width, height } = entry.contentRect;
+      clearTimeout(timer);
+      // tunggu ukuran stabil dulu; perubahan kecil (<24px) diabaikan
+      timer = setTimeout(() => setSize((prev) => {
+        const [w, h] = prev.split('x').map(Number);
+        return prev && Math.abs(w - width) < 24 && Math.abs(h - height) < 24 ? prev : `${Math.round(width)}x${Math.round(height)}`;
+      }), 300);
+    });
+    observer.observe(el);
+    return () => {
+      clearTimeout(timer);
+      observer.disconnect();
+    };
+  }, []);
+  return (
+    <div ref={boxRef} className="relative h-80 overflow-hidden bg-[#e2efe5] lg:h-auto lg:min-h-[220px] lg:flex-1">
+      {size && (
+        <iframe
+          key={size}
+          title="Peta lokasi Capullet"
+          loading="lazy"
+          referrerPolicy="no-referrer-when-downgrade"
+          src={`https://www.google.com/maps?q=${encodeURIComponent(address)}&output=embed`}
+          className="absolute inset-0 size-full border-0"
+        />
+      )}
+    </div>
+  );
+}
+
 export default function Kontak() {
   const open = isOpenNow();
   const content = useContent();
@@ -41,15 +85,7 @@ export default function Kontak() {
         <Section className="pt-0 lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:flex lg:flex-col lg:pt-0">
           <SectionHead title="Lokasi" />
           <div className={cn(card, 'overflow-hidden rounded-3xl lg:flex lg:flex-1 lg:flex-col')}>
-            <div className="relative h-56 overflow-hidden bg-[#e2efe5] lg:h-auto lg:min-h-[220px] lg:flex-1">
-              <iframe
-                title="Peta lokasi Capullet"
-                loading="lazy"
-                referrerPolicy="no-referrer-when-downgrade"
-                src={`https://www.google.com/maps?q=${encodeURIComponent(content.address)}&output=embed`}
-                className="size-full border-0"
-              />
-            </div>
+            <MapEmbed address={content.address} />
             <div className="flex flex-col gap-2 p-4 lg:p-5">
               <strong className="text-base font-semibold">{content.maps_name}</strong>
               <div className="flex items-center gap-1.5 text-sm font-semibold">

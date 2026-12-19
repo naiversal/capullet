@@ -1,5 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
+import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { usePageTitle } from '../../utils/pageTitle';
 import { FiUpload, FiImage, FiX, FiCornerUpLeft, FiSave, FiEdit3, FiRotateCcw, FiEye } from 'react-icons/fi';
@@ -8,53 +7,12 @@ import { useFetch } from '../../utils/useFetch';
 import { useToast } from '../../components/common/ToastContext';
 import { Loader, ErrorState } from '../../components/common/Feedback';
 import { PageHeader } from '../../components/admin/PageHeader';
+import ImagePreview from '../../components/admin/ImagePreview';
 import Select from '../../components/common/Select';
 import { Field } from '../../components/common/Form';
 import { readImageFile } from '../../utils/image';
 import { assetUrl } from '../../utils/config';
 import { btn, cardPad, cn, inputCls, optionCard, radioDot } from '../../utils/ui';
-
-/** Pop up gambar ukuran penuh (klik latar / tombol X / Esc untuk menutup). */
-function ImagePreview({ src, name, onClose }) {
-  const closeRef = useRef(onClose);
-  closeRef.current = onClose;
-  useEffect(() => {
-    const onKey = (e) => e.key === 'Escape' && closeRef.current();
-    document.addEventListener('keydown', onKey);
-    document.body.classList.add('overflow-hidden');
-    return () => {
-      document.removeEventListener('keydown', onKey);
-      document.body.classList.remove('overflow-hidden');
-    };
-  }, []);
-  return createPortal(
-    <div
-      className="fixed inset-0 z-[950] flex animate-fade flex-col bg-[#11181d]/95 p-4 pt-[calc(16px+env(safe-area-inset-top))] pb-[calc(16px+env(safe-area-inset-bottom))] sm:p-8"
-      role="dialog"
-      aria-modal="true"
-      aria-label="Pratinjau foto produk"
-      onMouseDown={(e) => e.target === e.currentTarget && onClose()}
-    >
-      <div className="mb-3 flex items-center justify-between gap-3 text-white">
-        <span className="min-w-0 truncate text-sm">{name || 'Foto produk'}</span>
-        <button
-          type="button"
-          className="grid size-10 shrink-0 place-items-center rounded-full border-0 bg-white/15 text-lg text-white transition hover:bg-white/25"
-          onClick={onClose}
-          aria-label="Tutup pratinjau"
-          autoFocus
-        >
-          <FiX />
-        </button>
-      </div>
-      {/* foto dibentangkan memenuhi area yang tersedia, proporsinya tetap */}
-      <div className="relative min-h-0 flex-1" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-        <img src={src} alt={name || 'Foto produk'} className="absolute inset-0 size-full animate-pop object-contain" />
-      </div>
-    </div>,
-    document.body,
-  );
-}
 
 function YesNo({ name, value, onChange }) {
   return (
@@ -268,7 +226,7 @@ export default function FormProduk() {
               </div>
             )}
           </div>
-          <Field label="Foto produk">
+          <Field label="Foto produk" optional>
             <label className="flex min-w-0 cursor-pointer items-center gap-2.5 rounded-xl border border-line-2 p-[5px] text-xs text-subtle">
               <span className={btn('soft', 'md', 'h-[34px] rounded-[9px]')}>
                 <FiUpload /> Pilih foto
@@ -283,10 +241,10 @@ export default function FormProduk() {
           <Field label="Nama produk" error={errors.name} htmlFor="pf-name">
             <input className={inputCls} id="pf-name" value={form.name} onChange={(e) => set('name', e.target.value)} placeholder="Mis. Keripik usus pedas" maxLength={200} />
           </Field>
-          <Field label="Bahan utama" error={errors.mainIngredients} hint="Dipakai untuk membuat deskripsi otomatis" htmlFor="pf-main">
+          <Field label="Bahan utama" optional error={errors.mainIngredients} hint="Dipakai untuk membuat deskripsi otomatis" htmlFor="pf-main">
             <input className={inputCls} id="pf-main" value={form.mainIngredients} onChange={(e) => set('mainIngredients', e.target.value)} placeholder="Mis. Usus ayam, bumbu mustofa" maxLength={255} />
           </Field>
-          <Field label="Deskripsi" error={errors.description} htmlFor="pf-desc">
+          <Field label="Deskripsi" optional error={errors.description} htmlFor="pf-desc">
             {/* span (bukan div): Field memberi border merah ke div anak saat error */}
             <span className="relative block">
               <textarea
@@ -372,7 +330,7 @@ export default function FormProduk() {
         </div>
       </form>
 
-      {previewOpen && form.image && <ImagePreview src={assetUrl(form.image)} name={fileName} onClose={() => setPreviewOpen(false)} />}
+      {previewOpen && form.image && <ImagePreview src={assetUrl(form.image)} name={fileName} label="Pratinjau foto produk" onClose={() => setPreviewOpen(false)} />}
     </>
   );
 }

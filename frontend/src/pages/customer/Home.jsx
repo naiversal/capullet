@@ -69,10 +69,14 @@ export default function HomePage() {
 
         {/* Nilai produk + tentang singkat */}
         <div className="flex flex-col gap-5 pt-5 lg:pt-0">
-          <ul className="flex flex-wrap justify-between gap-x-3 gap-y-2 rounded-2xl border border-line bg-white px-4 py-3.5 lg:justify-around">
+          {/* Selalu sebaris: di HP sempit (<400px) ukurannya dirapatkan, di HP sangat kecil (<340px) ikon pindah ke atas teks */}
+          <ul className="flex justify-between gap-x-2 rounded-2xl border border-line bg-white px-3 py-3 min-[400px]:gap-x-3 min-[400px]:px-4 min-[400px]:py-3.5 lg:justify-around">
             {BADGES.map(({ icon: Icon, label }) => (
-              <li key={label} className="flex items-center gap-1.5 text-[13px] font-semibold whitespace-nowrap lg:gap-2 lg:text-sm">
-                <span className="grid size-7 shrink-0 place-items-center rounded-full bg-sky-soft text-sm text-link">
+              <li
+                key={label}
+                className="flex min-w-0 items-center gap-1.5 text-[12.5px] font-semibold whitespace-nowrap max-[339px]:flex-1 max-[339px]:flex-col max-[339px]:gap-1 max-[339px]:text-[11.5px] min-[400px]:text-[13px] lg:gap-2 lg:text-sm"
+              >
+                <span className="grid size-6 shrink-0 place-items-center rounded-full bg-sky-soft text-[13px] text-link min-[400px]:size-7 min-[400px]:text-sm">
                   <Icon aria-hidden />
                 </span>
                 {label}

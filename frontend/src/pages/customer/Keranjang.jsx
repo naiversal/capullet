@@ -185,10 +185,13 @@ export default function CartPage() {
                       <FiTrash2 />
                     </button>
                   </div>
-                  <div className="flex items-center justify-between gap-2">
+                  {/* Layar sempit: tombol jumlah turun ke baris berikutnya (rata kanan) agar tidak terpotong */}
+                  <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-2">
                     <span className={cn(priceText, 'text-base lg:text-lg')}>{formatRupiah(it.price)}</span>
                     {!it.unavailable && (
-                      <QuantityInput value={it.qty} min={0} max={it.stock} onChange={(q) => (q < 1 ? setRemoving(it) : updateQty(it.key, q))} />
+                      <div className="ml-auto">
+                        <QuantityInput value={it.qty} min={0} max={it.stock} onChange={(q) => (q < 1 ? setRemoving(it) : updateQty(it.key, q))} />
+                      </div>
                     )}
                   </div>
                 </div>
@@ -253,7 +256,7 @@ export default function CartPage() {
             <Field label="Pembayaran">
               <OptionGroup name="payment" options={PAYMENT} value={form.paymentMethod} onChange={(v) => set('paymentMethod', v)} />
             </Field>
-            <Field label="Catatan (opsional)" htmlFor="co-note">
+            <Field label="Catatan" optional htmlFor="co-note">
               <textarea className={inputCls} id="co-note" rows={2} value={form.note} onChange={(e) => set('note', e.target.value)} placeholder="Mis. level pedas, jam ambil" maxLength={300} />
             </Field>
             <Honeypot value={website} onChange={setWebsite} />
@@ -272,8 +275,20 @@ export default function CartPage() {
                 <span className="block text-xs text-muted">Total</span>
                 <strong className={cn(priceText, 'text-lg whitespace-nowrap')}>{formatRupiah(totalPrice)}</strong>
               </div>
-              <button type="submit" className={btn('wa', 'lg', 'min-w-0 flex-1 px-4')} disabled={submitting || hasUnavailable}>
-                <FiMessageCircle /> {submitting ? 'Memproses…' : 'Pesan via WhatsApp'}
+              {/* Teks menyesuaikan ruang tombol (bergantung panjang total & lebar layar):
+                  cukup lebar → "Pesan via WhatsApp", sempit → "Pesan" (ikon WhatsApp tetap ada) */}
+              <button type="submit" className={btn('wa', 'lg', '@container min-w-0 flex-1 px-4')} disabled={submitting || hasUnavailable} aria-label="Pesan via WhatsApp">
+                <span className="flex min-w-0 items-center justify-center gap-2">
+                  <FiMessageCircle aria-hidden className="shrink-0" />
+                  {submitting ? (
+                    'Memproses…'
+                  ) : (
+                    <>
+                      <span className="hidden whitespace-nowrap @[10.5rem]:inline">Pesan via WhatsApp</span>
+                      <span className="whitespace-nowrap @[10.5rem]:hidden">Pesan</span>
+                    </>
+                  )}
+                </span>
               </button>
             </div>
           </div>

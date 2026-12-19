@@ -384,7 +384,7 @@ function OrderForm({ order, onClose, onSaved }) {
           </Field>
           {/* ongkir hanya bisa diisi bila pengiriman lewat kurir */}
           {isKurir ? (
-            <Field label="Ongkir" hint="Isi setelah ongkir disepakati" htmlFor="sf-ship">
+            <Field label="Ongkir" optional hint="Isi setelah ongkir disepakati" htmlFor="sf-ship">
               <input
                 className={inputCls}
                 id="sf-ship"
@@ -446,7 +446,7 @@ function OrderForm({ order, onClose, onSaved }) {
             </button>
           </div>
         </Field>
-        <Field label="Catatan" htmlFor="sf-note">
+        <Field label="Catatan" optional htmlFor="sf-note">
           <input className={inputCls} id="sf-note" value={form.note} onChange={(e) => set('note', e.target.value)} />
         </Field>
       </form>

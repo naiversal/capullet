@@ -39,7 +39,8 @@ export default function PublicLayout() {
         <Outlet />
       </main>
       <Footer />
-      <InstallPrompt />
+      {/* Keranjang: tidak ditampilkan agar tidak mengganggu saat mengisi data pesanan */}
+      <InstallPrompt app="store" hideOn={['/keranjang']} />
     </div>
   );
 }

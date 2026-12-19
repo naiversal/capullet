@@ -214,11 +214,11 @@ function PurchaseForm({ purchase, onClose, onSaved }) {
           <Field label="Tanggal" error={errors.date} htmlFor="pf-date">
             <input className={inputCls} id="pf-date" type="date" value={form.date} max={toDateKey()} onChange={(e) => set('date', e.target.value)} />
           </Field>
-          <Field label="Catatan" hint="Opsional, mis. nama toko" error={errors.note} htmlFor="pf-note">
+          <Field label="Catatan" optional hint="Mis. nama toko" error={errors.note} htmlFor="pf-note">
             <input className={inputCls} id="pf-note" value={form.note} onChange={(e) => set('note', e.target.value)} maxLength={500} />
           </Field>
         </div>
-        <Field label="Barang dibeli" hint="Jumlah dan produk boleh dikosongkan." error={errors.items}>
+        <Field label="Barang dibeli" hint="Jumlah, satuan, dan produk boleh dikosongkan." error={errors.items}>
           <div className="flex flex-col gap-2.5">
             <div className="hidden grid-cols-[1fr_80px_88px_112px_128px_36px] gap-2 sm:grid">
               <span className={small}>Nama barang</span>

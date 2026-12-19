@@ -4,7 +4,7 @@ import { STORE } from '../../utils/config';
 import { btn, cn, iconBtn } from '../../utils/ui';
 
 export const ADMIN_MENU = [
-  { to: '/admin', label: 'Beranda', icon: FiGrid, end: true },
+  { to: '/admin', label: 'Dashboard', icon: FiGrid, end: true },
   { to: '/admin/produk', label: 'Produk', icon: FiPackage },
   { to: '/admin/kategori', label: 'Kategori', icon: FiTag },
   { to: '/admin/pesanan', label: 'Pesanan', icon: FiShoppingCart, badge: 'pending' },

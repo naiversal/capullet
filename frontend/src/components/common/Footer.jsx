@@ -1,13 +1,16 @@
 import { Link } from 'react-router-dom';
-import { FiMapPin, FiMessageCircle, FiInstagram, FiMail, FiLock } from 'react-icons/fi';
+import { FiMapPin, FiMessageCircle, FiInstagram, FiMail, FiLock, FiDownload } from 'react-icons/fi';
 import { useContent } from '../../services/contentService';
 import { STORE } from '../../utils/config';
 import { waLink } from '../../utils/formatLinkWhatsApp';
 import { NAV } from './Navbar';
+import { useInstallAction } from './InstallPrompt';
 
 /** Footer gelap – info toko, menu & jam operasional (dari Kelola Konten). */
 export default function Footer() {
   const content = useContent();
+  // Tautan tetap "Pasang aplikasi" – hanya tampil bila web memang bisa di-install di perangkat ini
+  const install = useInstallAction('store');
   const social = 'grid size-11 place-items-center rounded-full bg-white/10 text-lg text-sky transition hover:bg-white/18';
   return (
     <footer className="mt-12 bg-navy shadow-[0_2px_0_0_var(--color-navy)] pt-8 pb-[max(calc(96px+env(safe-area-inset-bottom)),var(--floating-bar-space,0px))] text-foot lg:mt-20 lg:pt-14 lg:pb-8">
@@ -33,6 +36,16 @@ export default function Footer() {
               <FiMail />
             </a>
           </div>
+          {install.available && (
+            <button
+              type="button"
+              onClick={install.start}
+              className="inline-flex items-center gap-2 self-start rounded-full border border-white/20 px-4 py-2 text-sm font-semibold text-white transition hover:bg-white/10"
+            >
+              <FiDownload aria-hidden className="text-sky" /> Pasang aplikasi
+            </button>
+          )}
+          {install.sheet}
         </div>
         <div>
           <h4 className="mb-3 font-display text-base font-bold text-white">Jelajahi</h4>

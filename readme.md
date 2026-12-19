@@ -265,8 +265,23 @@ Sebelum website online, pastikan di `backend/.env`:
 | `NODE_ENV` | `production` — backend **menolak jalan** bila `JWT_SECRET` lemah atau `CORS_ORIGIN` kosong |
 | `JWT_SECRET` | Teks acak minimal 32 karakter (jangan sama dengan milik development) |
 | `CORS_ORIGIN` | Alamat website, mis. `https://capullet.com` |
-| `TRUST_PROXY` | `1` bila memakai hosting/proxy (Railway, Render, Nginx, dll.) agar rate limit membaca IP asli pengunjung |
+| `TRUST_PROXY` | Jumlah proxy di depan backend, agar rate limit membaca IP asli pengunjung. `1` bila backend diakses langsung lewat hosting (Railway, Render, Nginx). **`2` untuk susunan Netlify → Railway** (`frontend/netlify.toml` meneruskan `/api` ke Railway, jadi ada dua proxy). Bila salah, semua pengunjung terbaca dengan IP yang sama dan batas ulasan/pesanan/login berlaku untuk semua orang sekaligus. |
 | `AI_SERVICE_KEY` | Kunci acak, sama dengan yang dipakai AI service |
+
+> 💡 **Cek `TRUST_PROXY` setelah deploy:** login ke panel admin dari HP (data seluler) lalu dari laptop (Wi‑Fi), kemudian buka **Log aktivitas**. Kedua login harus menampilkan IP yang **berbeda** dan bukan IP server Netlify/Railway. Bila sama, naikkan/turunkan nilai `TRUST_PROXY`.
+
+### Aplikasi (PWA)
+
+Web bisa di-install sebagai **dua aplikasi** terpisah dari alamat yang sama:
+
+| Aplikasi | Dipasang dari | Terbuka di | Manifest |
+| :--- | :--- | :--- | :--- |
+| **Capullet** (pelanggan) | halaman publik | Beranda | `frontend/public/manifest.webmanifest` |
+| **Capullet Admin** | panel admin (dashboard atau **Akun → Aplikasi admin**) | Dashboard admin | `frontend/public/manifest-admin.webmanifest` |
+
+* Manifest & ikon ditukar otomatis sesuai halaman (`frontend/src/utils/installApp.js`).
+* Kartu ajakan install muncul setelah 2,5 detik; tidak tampil di Keranjang, di browser bawaan Instagram/Facebook/TikTok, atau bila sudah terpasang. Setelah ditutup, kartu muncul lagi saat web dibuka ulang.
+* Service worker (`frontend/public/sw.js`, hanya di build produksi) memakai strategi *network-first*: selalu versi terbaru, cache hanya untuk offline. `/api` dan `/uploads` tidak pernah di-cache.
 
 > ⚠️ **Ganti kata sandi admin bawaan** dari `capullet.sql` sebelum online: login ke panel admin → klik kartu profil di sidebar (atau ikon profil di dashboard) → **Akun** → **Ganti kata sandi**. Selama kata sandi masih bawaan/mudah ditebak, panel admin menampilkan peringatan.
 

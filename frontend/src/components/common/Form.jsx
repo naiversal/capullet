@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { FiMinus, FiPlus, FiStar, FiTrash2 } from 'react-icons/fi';
 import { cn } from '../../utils/ui';
 
-export function Field({ label, error, hint, children, htmlFor, className = '' }) {
+/** Baris isian form. `optional` menambahkan keterangan "(opsional)" di samping label. */
+export function Field({ label, error, hint, children, htmlFor, optional = false, className = '' }) {
   return (
     <div
       className={cn(
@@ -14,6 +15,7 @@ export function Field({ label, error, hint, children, htmlFor, className = '' })
       {label && (
         <label className="text-[13px] font-semibold text-navy" htmlFor={htmlFor}>
           {label}
+          {optional && <span className="font-normal text-subtle"> (opsional)</span>}
         </label>
       )}
       {children}

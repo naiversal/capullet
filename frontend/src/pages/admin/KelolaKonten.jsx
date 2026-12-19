@@ -15,12 +15,13 @@ import { btn, cardPad, chip, cn, inputCls } from '../../utils/ui';
 import { PRIVACY_PLACEHOLDERS } from '../../utils/privacyPolicy';
 
 const CONTACT_FIELDS = [
-  ['whatsapp', 'WhatsApp penerima pesanan', '6282251004290'],
-  ['phone_display', 'Nomor yang dilihat pembeli', '+62 822-5100-4290'],
-  ['instagram', 'Instagram (tanpa @)', 'capull3t.smd'],
-  ['email', 'Email', 'info@capullet.com'],
-  ['maps_name', 'Nama di Maps', ''],
-  ['maps_url', 'Link Maps', 'https://maps.google.com/...'],
+  // [kunci, label, contoh isian, opsional?]
+  ['whatsapp', 'WhatsApp penerima pesanan', '6282251004290', false],
+  ['phone_display', 'Nomor yang dilihat pembeli', '+62 822-5100-4290', true],
+  ['instagram', 'Instagram (tanpa @)', 'capull3t.smd', true],
+  ['email', 'Email', 'info@capullet.com', true],
+  ['maps_name', 'Nama di Maps', '', true],
+  ['maps_url', 'Link Maps', 'https://maps.google.com/...', true],
 ];
 const TABS = [
   ['toko', 'Info toko'],
@@ -105,8 +106,8 @@ function StoreSettings() {
       <section className={cardPad}>
         <CardTitle icon={FiPhone} title="Kontak & lokasi" />
         <div className="grid gap-x-3 sm:grid-cols-2">
-          {CONTACT_FIELDS.map(([key, label, ph]) => (
-            <Field key={key} label={label} error={errors[key]} htmlFor={`ct-${key}`}>
+          {CONTACT_FIELDS.map(([key, label, ph, optional]) => (
+            <Field key={key} label={label} optional={optional} error={errors[key]} htmlFor={`ct-${key}`}>
               <input className={inputCls} id={`ct-${key}`} value={form[key] || ''} onChange={(e) => set(key, e.target.value)} placeholder={ph} />
             </Field>
           ))}
@@ -114,7 +115,7 @@ function StoreSettings() {
         <Field label="Alamat" error={errors.address} htmlFor="ct-address">
           <textarea className={inputCls} id="ct-address" rows={2} value={form.address || ''} onChange={(e) => set('address', e.target.value)} />
         </Field>
-        <Field label="Deskripsi singkat toko" htmlFor="ct-footer">
+        <Field label="Deskripsi singkat toko" optional htmlFor="ct-footer">
           <textarea className={inputCls} id="ct-footer" rows={2} value={form.footer_description || ''} onChange={(e) => set('footer_description', e.target.value)} />
         </Field>
       </section>
@@ -271,7 +272,7 @@ function PrivacyEditor() {
               </IconBtn>
             </div>
           </div>
-          <Field label="Judul" hint="Kosongkan untuk paragraf pembuka" htmlFor={`pv-title-${i}`}>
+          <Field label="Judul" optional hint="Kosongkan untuk paragraf pembuka" htmlFor={`pv-title-${i}`}>
             <input
               className={inputCls}
               id={`pv-title-${i}`}
@@ -447,11 +448,11 @@ function SectionForm({ section, onClose, onSaved }) {
   return (
     <Modal open size="lg" title={isEdit ? 'Ubah bagian' : 'Bagian baru'} onClose={onClose} footer={<FormFooter form="section-form" saving={saving} onClose={onClose} />}>
       <form id="section-form" onSubmit={submit} noValidate>
-        <div className="grid gap-x-3 sm:grid-cols-[1fr_110px]">
-          <Field label="Judul" error={errors.title} htmlFor="sec-title">
+        <div className="grid gap-x-3 sm:grid-cols-[1fr_150px]">
+          <Field label="Judul" optional error={errors.title} htmlFor="sec-title">
             <input className={inputCls} id="sec-title" value={form.title} onChange={(e) => set('title', e.target.value)} placeholder="Mis. Visi" />
           </Field>
-          <Field label="Urutan" hint="Kosongkan untuk taruh paling akhir" htmlFor="sec-order">
+          <Field label="Urutan" optional hint="Kosongkan untuk taruh paling akhir" htmlFor="sec-order">
             <input className={inputCls} id="sec-order" type="number" min="0" value={form.order} onChange={(e) => set('order', e.target.value)} />
           </Field>
         </div>
@@ -590,7 +591,7 @@ function FaqForm({ faq, onClose, onSaved }) {
         <Field label="Jawaban" error={errors.answer} htmlFor="faq-a">
           <textarea className={inputCls} id="faq-a" rows={4} value={form.answer} onChange={(e) => set('answer', e.target.value)} />
         </Field>
-        <Field label="Urutan" hint="Kosongkan untuk taruh paling akhir" htmlFor="faq-order">
+        <Field label="Urutan" optional hint="Kosongkan untuk taruh paling akhir" htmlFor="faq-order">
           <input className={inputCls} id="faq-order" type="number" min="0" value={form.order} onChange={(e) => set('order', e.target.value)} />
         </Field>
         <label className="flex cursor-pointer items-center gap-2.5 text-xs">
@@ -641,7 +642,7 @@ const SaveBar = ({ saving, label }) => (
 
 function ImagePicker({ value, onPick, onClear }) {
   return (
-    <Field label="Foto" hint="Opsional">
+    <Field label="Foto" optional>
       <div className="flex items-center gap-3">
         {value ? (
           <img src={assetUrl(value)} alt="" className="h-14 w-20 shrink-0 rounded-xl object-cover" />

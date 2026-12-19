@@ -6,6 +6,7 @@ import { useToast } from '../../components/common/ToastContext';
 import { PageHeader } from '../../components/admin/PageHeader';
 import { Field } from '../../components/common/Form';
 import { CardTitle } from '../../components/common/Feedback';
+import AdminAppCard from '../../components/admin/AdminAppCard';
 import { btn, cardPad, cn, inputBare, inputIconWrap, linkChev } from '../../utils/ui';
 
 const EMPTY = { currentPassword: '', newPassword: '', confirmPassword: '' };
@@ -118,6 +119,7 @@ export default function Akun() {
               </div>
             </dl>
           </section>
+          <AdminAppCard />
           <section className={cn(cardPad, 'flex flex-col text-[13px] leading-relaxed text-muted lg:flex-1')}>
             <CardTitle title="Keamanan akun" />
             <ul className="flex list-disc flex-col gap-1.5 pl-4">

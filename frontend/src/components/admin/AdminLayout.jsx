@@ -8,6 +8,7 @@ import { ConfirmDialog } from '../common/Modal';
 import { orderApi } from '../../services';
 import { STORE } from '../../utils/config';
 import { iconBtn } from '../../utils/ui';
+import InstallPrompt from '../common/InstallPrompt';
 
 
 export default function AdminLayout() {
@@ -83,6 +84,9 @@ export default function AdminLayout() {
         onConfirm={handleLogout}
         onClose={() => setConfirmLogout(false)}
       />
+
+      {/* Ajakan memasang aplikasi "Capullet Admin" – hanya di dashboard agar tidak menutupi tombol simpan di halaman form */}
+      {pathname === '/admin' && <InstallPrompt app="admin" position="bottom-[calc(16px+env(safe-area-inset-bottom))]" />}
     </div>
   );
 }

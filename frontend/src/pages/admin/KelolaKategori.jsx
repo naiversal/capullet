@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { FiPlus, FiEdit2, FiTrash2, FiBox, FiTag, FiImage, FiUpload, FiX } from 'react-icons/fi';
+import { FiPlus, FiEdit2, FiTrash2, FiBox, FiTag, FiImage, FiUpload, FiX, FiEye } from 'react-icons/fi';
 import { categoryApi } from '../../services';
 import { useFetch } from '../../utils/useFetch';
 import { useToast } from '../../components/common/ToastContext';
@@ -10,6 +10,8 @@ import { Field } from '../../components/common/Form';
 import { SearchBox } from '../../components/customer/CategoryFilter';
 import { readImageFile } from '../../utils/image';
 import { assetUrl } from '../../utils/config';
+import ProductImage from '../../components/customer/ProductImage';
+import ImagePreview from '../../components/admin/ImagePreview';
 import { adminTools, btn, inputCls, itemBtn, itemCard, listGrid } from '../../utils/ui';
 
 /** Use case: Kelola Kategori */
@@ -58,14 +60,13 @@ export default function KelolaKategori() {
         <EmptyState icon={FiTag} title="Kategori tidak ditemukan" text="Coba kata lain atau tambah kategori." />
       ) : (
         <div className={listGrid}>
-          {rows.map((c, i) => (
+          {rows.map((c) => (
             <article key={c.id} className={itemCard}>
               <div className="flex items-start gap-2.5">
-                {c.image ? (
-                  <img src={assetUrl(c.image)} alt="" className="size-9 shrink-0 rounded-[10px] object-cover" />
-                ) : (
-                  <span className="grid size-9 shrink-0 place-items-center rounded-[10px] bg-sky-soft text-[15px] font-extrabold text-link">{i + 1}</span>
-                )}
+                {/* foto kategori setara thumbnail di Kelola Produk; tanpa foto → inisial nama */}
+                <div className="size-14 shrink-0 overflow-hidden rounded-[10px] bg-sky-soft">
+                  <ProductImage product={c} />
+                </div>
                 <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <h3 className="text-[13px] font-bold">{c.name}</h3>
@@ -127,6 +128,8 @@ function CategoryForm({ category, onClose, onSaved }) {
   const [form, setForm] = useState({ name: category.name || '', description: category.description || '', isActive: category.isActive ?? true, image: category.image || null });
   const [errors, setErrors] = useState({});
   const [saving, setSaving] = useState(false);
+  const [fileName, setFileName] = useState('');
+  const [previewOpen, setPreviewOpen] = useState(false);
   const slug = form.name
     .toLowerCase()
     .replace(/[^a-z0-9\s-]/g, '')
@@ -136,7 +139,10 @@ function CategoryForm({ category, onClose, onSaved }) {
   const onImage = async (e) => {
     try {
       const dataUrl = await readImageFile(e.target.files?.[0], 800);
-      if (dataUrl) setForm((f) => ({ ...f, image: dataUrl }));
+      if (dataUrl) {
+        setForm((f) => ({ ...f, image: dataUrl }));
+        setFileName(e.target.files?.[0]?.name || '');
+      }
     } catch (err) {
       toast.error(err.message);
     }
@@ -179,37 +185,68 @@ function CategoryForm({ category, onClose, onSaved }) {
       }
     >
       <form id="category-form" onSubmit={submit} noValidate>
+        {/* Foto di paling atas, sama seperti form produk */}
+        <div className="relative mb-3 aspect-[16/10] overflow-hidden rounded-card border-2 border-dashed border-line-2 bg-bg">
+          {form.image ? (
+            <>
+              {/* sama seperti form produk: arahkan kursor → overlay "Preview"; klik/ketuk → lihat foto penuh */}
+              <button
+                type="button"
+                className="group block size-full cursor-zoom-in border-0 bg-transparent p-0 outline-none"
+                onClick={() => setPreviewOpen(true)}
+                aria-label="Lihat foto ukuran penuh"
+              >
+                <img src={assetUrl(form.image)} alt="Pratinjau kategori" className="size-full object-cover transition duration-200 group-hover:scale-[1.03]" />
+                <span className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 bg-navy/55 text-white opacity-0 transition duration-200 group-hover:opacity-100 group-focus-visible:opacity-100">
+                  <FiEye className="text-[26px]" aria-hidden />
+                  <span className="text-sm font-semibold">Preview</span>
+                </span>
+                <span className="absolute bottom-2 left-2 hidden items-center gap-1 rounded-full bg-black/55 px-2.5 py-1 text-xs font-semibold text-white [@media(hover:none)]:inline-flex">
+                  <FiEye aria-hidden /> Preview
+                </span>
+              </button>
+              <button
+                type="button"
+                className="absolute top-2 right-2 z-10 grid size-[30px] place-items-center rounded-full border-0 bg-black/55 text-white"
+                onClick={() => {
+                  setForm((f) => ({ ...f, image: null }));
+                  setFileName('');
+                }}
+                aria-label="Hapus foto"
+              >
+                <FiX />
+              </button>
+            </>
+          ) : (
+            <div className="flex h-full flex-col items-center justify-center gap-2 text-xs text-subtle">
+              <FiImage className="text-3xl" />
+              <span>Belum ada foto</span>
+            </div>
+          )}
+        </div>
+        <Field label="Foto kategori" optional hint="Muncul di Beranda">
+          <label className="flex min-w-0 cursor-pointer items-center gap-2.5 rounded-xl border border-line-2 p-[5px] text-xs text-subtle">
+            <span className={btn('soft', 'md', 'h-[34px] rounded-[9px]')}>
+              <FiUpload /> {form.image ? 'Ganti foto' : 'Pilih foto'}
+            </span>
+            <span className="truncate">{fileName || (form.image ? 'Foto saat ini' : 'Belum ada foto')}</span>
+            <input type="file" accept="image/*" hidden onChange={onImage} />
+          </label>
+        </Field>
         <Field label="Nama kategori" error={errors.name} htmlFor="cat-name" hint={slug ? `Slug: ${slug}` : undefined}>
           <input className={inputCls} id="cat-name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Mis. Keripik" maxLength={100} autoFocus />
         </Field>
-        <Field label="Deskripsi" htmlFor="cat-desc">
+        <Field label="Deskripsi" optional htmlFor="cat-desc">
           <textarea className={inputCls} id="cat-desc" rows={3} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} placeholder="Mis. Camilan renyah siap makan" maxLength={500} />
-        </Field>
-        <Field label="Foto" hint="Muncul di Beranda">
-          <div className="flex items-center gap-3">
-            {form.image ? (
-              <img src={assetUrl(form.image)} alt="" className="size-14 shrink-0 rounded-xl object-cover" />
-            ) : (
-              <span className="grid size-14 shrink-0 place-items-center rounded-xl bg-bg text-xl text-subtle">
-                <FiImage />
-              </span>
-            )}
-            <label className={btn('soft', 'sm', 'cursor-pointer')}>
-              <FiUpload /> {form.image ? 'Ganti foto' : 'Pilih foto'}
-              <input type="file" accept="image/*" hidden onChange={onImage} />
-            </label>
-            {form.image && (
-              <button type="button" className={btn('soft', 'sm')} onClick={() => setForm({ ...form, image: null })}>
-                <FiX /> Hapus
-              </button>
-            )}
-          </div>
         </Field>
         <label className="flex cursor-pointer items-center gap-2.5 text-xs">
           <input type="checkbox" className="size-[18px] accent-navy" checked={form.isActive} onChange={(e) => setForm({ ...form, isActive: e.target.checked })} />
           Aktif (tampil di katalog pelanggan)
         </label>
       </form>
+      {previewOpen && form.image && (
+        <ImagePreview src={assetUrl(form.image)} name={fileName || form.name} label="Pratinjau foto kategori" onClose={() => setPreviewOpen(false)} />
+      )}
     </Modal>
   );
 }

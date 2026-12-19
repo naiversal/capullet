@@ -272,7 +272,7 @@ function SaleForm({ sale, onClose, onSaved }) {
           <Field label="Tanggal" error={errors.date} htmlFor="sf-date">
             <input className={inputCls} id="sf-date" type="date" value={form.date} max={toDateKey()} onChange={(e) => set('date', e.target.value)} />
           </Field>
-          <Field label="Catatan" hint="Opsional, mis. Bazar Pojok UMKM" error={errors.note} htmlFor="sf-note">
+          <Field label="Catatan" optional hint="Mis. Bazar Pojok UMKM" error={errors.note} htmlFor="sf-note">
             <input className={inputCls} id="sf-note" value={form.note} onChange={(e) => set('note', e.target.value)} />
           </Field>
         </div>

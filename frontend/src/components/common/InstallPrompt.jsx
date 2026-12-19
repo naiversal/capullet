@@ -1,142 +1,149 @@
 import { useEffect, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import { FiDownload, FiPlusSquare, FiShare, FiX } from 'react-icons/fi';
+import { Modal } from './Modal';
+import { APPS, rememberDismiss, useInstallApp, wasDismissed } from '../../utils/installApp';
 import { btn, cn } from '../../utils/ui';
 
-/**
- * Kartu ajakan "Pasang aplikasi" (PWA).
- * - Chrome/Edge/Android: memakai event beforeinstallprompt → tombol "Pasang" membuka dialog install bawaan.
- * - iPhone/iPad (Safari): tidak ada dialog install, jadi ditampilkan langkah "Bagikan → Tambahkan ke Layar Utama".
- * - Tidak muncul bila sudah ter-install. Setelah ditutup, kartu baru muncul lagi saat web dibuka ulang.
- */
+/** Nama yang ditampilkan per aplikasi. */
+const NAMES = { store: 'Capullet', admin: 'Capullet Admin' };
 
-// sessionStorage: status "ditutup" hanya berlaku selama tab ini terbuka.
-const DISMISS_KEY = 'capullet:install-dismissed';
-
-// Event bisa terpicu sebelum komponen dipasang, jadi ditangkap sejak modul dimuat.
-let deferredPrompt = null;
-const listeners = new Set();
-if (typeof window !== 'undefined') {
-  window.addEventListener('beforeinstallprompt', (e) => {
-    e.preventDefault();
-    deferredPrompt = e;
-    listeners.forEach((fn) => fn());
-  });
-  window.addEventListener('appinstalled', () => {
-    deferredPrompt = null;
-    listeners.forEach((fn) => fn());
-  });
+/** Langkah "Tambahkan ke Layar Utama" untuk iPhone/iPad (tidak ada tombol install otomatis di sana). */
+export function IosInstallSteps({ className }) {
+  return (
+    <ol className={cn('space-y-2 rounded-xl bg-sky-soft/60 p-3 text-[13px] text-navy', className)}>
+      <li className="flex items-center gap-2">
+        <span className="grid size-6 shrink-0 place-items-center rounded-full bg-white text-link">
+          <FiShare aria-hidden />
+        </span>
+        <span>
+          Ketuk ikon <b>Bagikan</b> (bila tidak terlihat, buka menu <b>•••</b>)
+        </span>
+      </li>
+      <li className="flex items-center gap-2">
+        <span className="grid size-6 shrink-0 place-items-center rounded-full bg-white text-link">
+          <FiPlusSquare aria-hidden />
+        </span>
+        <span>
+          Pilih <b>Tambahkan ke Layar Utama</b>
+        </span>
+      </li>
+    </ol>
+  );
 }
 
-const isStandalone = () =>
-  window.matchMedia?.('(display-mode: standalone)').matches || window.navigator.standalone === true;
+/** Lembar berisi cara memasang di iPhone/iPad (dibuka dari tombol "Cara pasang"). */
+export function IosInstallSheet({ app = 'store', open, onClose }) {
+  return (
+    <Modal open={open} title={`Pasang ${NAMES[app]}`} onClose={onClose} size="sm">
+      <div className="mb-3 flex items-center gap-3">
+        <img src={APPS[app].icon} alt="" className="size-12 shrink-0 rounded-xl" />
+        <p className="text-[13px] leading-snug text-muted">
+          {app === 'admin'
+            ? 'Buka panel admin langsung dari layar utama, terpisah dari aplikasi toko.'
+            : 'Buka katalog Capullet langsung dari layar utama, seperti aplikasi.'}
+        </p>
+      </div>
+      <IosInstallSteps />
+    </Modal>
+  );
+}
 
-const isIos = () =>
-  /iphone|ipad|ipod/i.test(navigator.userAgent) ||
-  (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+/**
+ * Status & aksi tombol pasang, dipakai kartu melayang dan tautan di footer.
+ * - Chrome/Edge/Android: membuka dialog install bawaan browser.
+ * - iPhone/iPad: membuka lembar berisi langkah "Bagikan → Tambahkan ke Layar Utama".
+ * `available` = false bila sudah ter-install, di browser bawaan aplikasi lain, atau browser tidak mendukung.
+ */
+export function useInstallAction(app) {
+  const { installed, canPrompt, ios, inApp, install } = useInstallApp(app);
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const available = !installed && !inApp && (canPrompt || ios);
+  const start = async () => {
+    if (canPrompt) return install();
+    setSheetOpen(true);
+    return null;
+  };
+  const sheet = <IosInstallSheet app={app} open={sheetOpen} onClose={() => setSheetOpen(false)} />;
+  return { available, canPrompt, start, sheet };
+}
 
-const wasDismissed = () => {
-  try {
-    return sessionStorage.getItem(DISMISS_KEY) === '1';
-  } catch {
-    return false;
-  }
-};
-
-export default function InstallPrompt() {
-  const [canPrompt, setCanPrompt] = useState(() => Boolean(deferredPrompt));
+/**
+ * Kartu melayang "Pasang aplikasi" (PWA) – satu baris ringkas.
+ * - Tidak muncul bila: sudah ter-install, dibuka dari browser bawaan aplikasi lain (Instagram, dll.),
+ *   halaman ada di `hideOn`, atau sudah ditutup (berlaku selama tab terbuka; muncul lagi saat web dibuka ulang).
+ * - Di HP posisinya di atas tab bawah, atau di atas bar melayang (mis. "Beli sekarang") bila ada.
+ *
+ * @param {'store'|'admin'} app
+ * @param {string[]} [hideOn]   awalan path tempat kartu tidak ditampilkan
+ * @param {string}  [position] kelas posisi tambahan (default: di atas tab bawah)
+ */
+export default function InstallPrompt({ app = 'store', hideOn = [], position }) {
+  const { pathname } = useLocation();
+  const { available, canPrompt, start, sheet } = useInstallAction(app);
   const [visible, setVisible] = useState(false);
-  const ios = typeof navigator !== 'undefined' && isIos();
+  const [dismissed, setDismissed] = useState(() => wasDismissed(app));
+  const hiddenHere = hideOn.some((p) => pathname === p || pathname.startsWith(`${p}/`));
+  const eligible = available && !dismissed;
 
   useEffect(() => {
-    const sync = () => setCanPrompt(Boolean(deferredPrompt));
-    listeners.add(sync);
-    return () => listeners.delete(sync);
-  }, []);
-
-  useEffect(() => {
-    if (isStandalone() || wasDismissed() || !(canPrompt || ios)) {
+    if (!eligible) {
       setVisible(false);
-      return;
+      return undefined;
     }
     const t = setTimeout(() => setVisible(true), 2500); // jangan langsung menutupi konten
     return () => clearTimeout(t);
-  }, [canPrompt, ios]);
+  }, [eligible]);
 
   const dismiss = () => {
-    setVisible(false);
-    try {
-      sessionStorage.setItem(DISMISS_KEY, '1');
-    } catch {
-      /* abaikan */
-    }
+    rememberDismiss(app);
+    setDismissed(true);
   };
 
-  const install = async () => {
-    if (!deferredPrompt) return;
-    deferredPrompt.prompt();
-    const { outcome } = await deferredPrompt.userChoice;
-    deferredPrompt = null;
-    setCanPrompt(false);
-    if (outcome === 'accepted') setVisible(false);
-    else dismiss();
+  const onInstall = async () => {
+    const outcome = await start();
+    if (outcome === 'dismissed') dismiss();
   };
-
-  if (!visible) return null;
 
   return (
-    <div
-      role="dialog"
-      aria-labelledby="install-title"
-      className={cn(
-        'fixed inset-x-3 z-[190] mx-auto max-w-[520px] print:hidden',
-        'bottom-[calc(84px+env(safe-area-inset-bottom))]',
-        'lg:inset-x-auto lg:right-6 lg:bottom-6 lg:w-[360px]',
-        'animate-sheet',
-      )}
-    >
-      <div className="rounded-card border border-line bg-white p-4 shadow-[0_12px_32px_rgb(54_69_79/0.18),0_2px_6px_rgb(54_69_79/0.06)]">
-        <div className="flex items-start gap-3">
-          <img src="/icon-192.png" alt="" className="size-12 shrink-0 rounded-xl border border-line" />
-          <div className="min-w-0 flex-1">
-            <p id="install-title" className="font-display text-[15px] leading-snug font-bold text-navy">
-              Pasang aplikasi Capullet
+    <>
+      {visible && !hiddenHere && (
+        <div
+          role="dialog"
+          aria-labelledby="install-title"
+          className={cn(
+            'fixed inset-x-3 z-[190] mx-auto max-w-[520px] print:hidden',
+            position || 'bottom-[max(calc(84px+env(safe-area-inset-bottom)),var(--floating-bar-space,0px))]',
+            'lg:inset-x-auto lg:right-6 lg:bottom-6 lg:w-[380px]',
+            'animate-sheet',
+          )}
+        >
+          <div className="flex items-center gap-3 rounded-card border border-line bg-white py-2.5 pr-2 pl-2.5 shadow-[0_12px_32px_rgb(54_69_79/0.18),0_2px_6px_rgb(54_69_79/0.06)]">
+            <img src={APPS[app].icon} alt="" className="size-10 shrink-0 rounded-xl" />
+            <p id="install-title" className="min-w-0 flex-1 font-display text-[14px] leading-snug font-bold text-navy">
+              Pasang aplikasi {NAMES[app]}
             </p>
-            <p className="mt-0.5 text-[13px] leading-snug text-muted">
-              Buka katalog lebih cepat, langsung dari layar utama.
-            </p>
+            <button type="button" onClick={onInstall} className={btn('dark', 'sm', 'shrink-0 px-3.5')}>
+              {canPrompt ? (
+                <>
+                  <FiDownload aria-hidden /> Pasang
+                </>
+              ) : (
+                'Cara pasang'
+              )}
+            </button>
+            <button
+              type="button"
+              onClick={dismiss}
+              aria-label="Tutup"
+              className="grid size-8 shrink-0 place-items-center rounded-full text-muted transition hover:bg-sky-soft hover:text-navy"
+            >
+              <FiX />
+            </button>
           </div>
-          <button
-            type="button"
-            onClick={dismiss}
-            aria-label="Tutup"
-            className="-mt-1 -mr-1 grid size-8 shrink-0 place-items-center rounded-full text-muted transition hover:bg-sky-soft hover:text-navy"
-          >
-            <FiX />
-          </button>
         </div>
-
-        {canPrompt ? (
-          <div className="mt-3.5 flex gap-2">
-            <button type="button" onClick={dismiss} className={btn('ghost', 'sm', 'flex-1')}>
-              Nanti saja
-            </button>
-            <button type="button" onClick={install} className={btn('dark', 'sm', 'flex-[1.4]')}>
-              <FiDownload /> Pasang
-            </button>
-          </div>
-        ) : (
-          <ol className="mt-3.5 space-y-2 rounded-xl bg-sky-soft/60 p-3 text-[13px] text-navy">
-            <li className="flex items-center gap-2">
-              <span className="grid size-6 shrink-0 place-items-center rounded-full bg-white text-link"><FiShare /></span>
-              Ketuk <b>Bagikan</b> di bar Safari
-            </li>
-            <li className="flex items-center gap-2">
-              <span className="grid size-6 shrink-0 place-items-center rounded-full bg-white text-link"><FiPlusSquare /></span>
-              Pilih <b>Tambahkan ke Layar Utama</b>
-            </li>
-          </ol>
-        )}
-      </div>
-    </div>
+      )}
+      {sheet}
+    </>
   );
 }

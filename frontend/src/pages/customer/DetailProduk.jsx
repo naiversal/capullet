@@ -79,9 +79,10 @@ export default function ProductDetailPage() {
         {/* Foto – penuh selebar layar di HP */}
         <div className="relative -mx-4 aspect-square overflow-hidden bg-sky-soft sm:mx-0 sm:aspect-[4/3] sm:rounded-3xl lg:aspect-square">
           <ProductImage product={p} />
+          {/* Tombol kembali melayang (HP): menempel di bawah navbar, tetap terlihat saat halaman di-scroll */}
           <button
             type="button"
-            className={iconBtn('absolute top-3 left-3 bg-white/90 shadow-soft backdrop-blur-sm sm:hidden')}
+            className={iconBtn('fixed top-[calc(56px+env(safe-area-inset-top)+12px)] left-3 z-[140] border border-line/60 bg-white/90 shadow-soft backdrop-blur-sm sm:hidden')}
             onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/produk'))}
             aria-label="Kembali"
           >
@@ -125,11 +126,11 @@ export default function ProductDetailPage() {
             </p>
           )}
 
-          {/* Bar aksi – di HP berupa pil melayang (sama dengan tab bawah di halaman lain), biasa di desktop */}
+          {/* Bar aksi – di HP berupa pil melayang setinggi tab bawah (74px) di halaman lain, biasa di desktop */}
           {!soldOut && (
             <div
               ref={barRef}
-              className="fixed inset-x-3 bottom-[calc(8px+env(safe-area-inset-bottom))] z-[150] mx-auto max-w-[520px] rounded-[30px] border border-line/70 bg-white p-1.5 shadow-[0_10px_30px_rgb(54_69_79/0.16),0_2px_6px_rgb(54_69_79/0.06)] lg:static lg:mx-0 lg:mt-8 lg:max-w-none lg:rounded-none lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none"
+              className="fixed inset-x-3 bottom-[calc(8px+env(safe-area-inset-bottom))] z-[150] mx-auto max-w-[520px] rounded-[30px] border border-line/70 bg-white p-[11px] shadow-[0_10px_30px_rgb(54_69_79/0.16),0_2px_6px_rgb(54_69_79/0.06)] lg:static lg:mx-0 lg:mt-8 lg:max-w-none lg:rounded-none lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none"
             >
               <div className="flex items-center gap-1.5 lg:gap-3">
                 <QuantityInput size="lg" value={Math.min(qty, Math.max(1, maxQty))} onChange={setQty} max={Math.max(1, maxQty)} />
@@ -142,8 +143,16 @@ export default function ProductDetailPage() {
                 >
                   <FiShoppingCart /> <span className="hidden lg:inline">Keranjang</span>
                 </button>
-                <button type="button" className={btn('dark', 'lg', 'min-w-0 flex-1')} onClick={() => handleAdd(true)} disabled={maxQty < 1}>
-                  Beli sekarang
+                {/* HP sangat sempit (<360px): teks dipendekkan jadi "Beli" agar tidak terpotong */}
+                <button
+                  type="button"
+                  className={btn('dark', 'lg', 'min-w-0 flex-1 max-[359px]:px-3')}
+                  onClick={() => handleAdd(true)}
+                  disabled={maxQty < 1}
+                  aria-label="Beli sekarang"
+                >
+                  <span className="max-[359px]:hidden">Beli sekarang</span>
+                  <span className="min-[360px]:hidden">Beli</span>
                 </button>
               </div>
             </div>
