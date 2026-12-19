@@ -140,6 +140,7 @@ export const ICON_TONE = {
   navy: 'bg-navy text-sky',
   green: 'bg-success text-white',
   red: 'bg-danger text-white',
+  orange: 'bg-mixed text-white',
   soft: 'bg-sky-soft text-link',
 };
 export const DOT_COLOR = {
@@ -150,6 +151,7 @@ export const DOT_COLOR = {
   positif: 'bg-success',
   belum: 'bg-neutral-dot',
   negatif: 'bg-danger',
+  campuran: 'bg-mixed',
 };
 
 /** Dropdown status pesanan berwarna (kartu Pesanan): tombol + warna baris terpilih per status. */

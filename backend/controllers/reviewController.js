@@ -1,7 +1,8 @@
 /**
  * Use case: Buat Ulasan (pelanggan) & Lihat Ulasan dan Sentimen (admin) – tabel testimoni.
  * Ulasan berlaku untuk TOKO, bukan per produk (sesuai capullet.sql).
- * Sentimen biner (positif / negatif) sesuai kolom testimoni.sentimen; NULL = belum dianalisis / tidak dapat ditentukan.
+ * Sentimen 3 kelas sesuai kolom testimoni.sentimen: positif / negatif / campuran (memuat pujian sekaligus keluhan);
+ * NULL = belum dianalisis / tidak dapat ditentukan.
  */
 const { query } = require('../config/db');
 const { ok, fail, trim, toBool, nowSql, toIso, isHoneypotFilled } = require('../config/helpers');
@@ -9,13 +10,16 @@ const { validate } = require('../validators');
 const { recordAi } = require('../config/aiHistory');
 const S = require('../validators/schemas');
 
-// Model utama: Naive Bayes TF-IDF dari ai-service (ai-service/api/main.py → POST /api/sentiment).
-// Bila ai-service tidak bisa dihubungi, dipakai analisis leksikon di bawah sebagai cadangan.
+// Model utama: Logistic Regression TF-IDF 3 kelas dari ai-service (ai-service/api/main.py → POST /api/sentiment).
+// Bila ai-service tidak bisa dihubungi, dipakai analisis leksikon di bawah sebagai cadangan (hanya positif/negatif).
+const SENTIMENTS = ['positif', 'negatif', 'campuran'];
 const LEXICON_MODEL = 'leksikon-id-v1';
 const AI_SERVICE_URL = (process.env.AI_SERVICE_URL || 'http://localhost:8000').replace(/\/+$/, '');
 const AI_SENTIMENT_TIMEOUT_MS = Number(process.env.AI_SENTIMENT_TIMEOUT_MS) || 5000;
 const AI_BATCH = 500; // batas jumlah teks per permintaan ke ai-service
-const LOW_CONFIDENCE = 0.6; // di bawah ini, rating bintang dipakai sebagai penentu
+// Di bawah ini model dianggap ragu dan rating bintang dipakai sebagai penentu (≥4 positif, ≤2 negatif),
+// jadi label "campuran" hanya dipakai bila model cukup yakin.
+const LOW_CONFIDENCE = 0.6;
 
 // ---------- analisis sentimen berbasis leksikon (cadangan, bahasa Indonesia) ----------
 const POSITIVE = [
@@ -68,7 +72,7 @@ function analyzeSentiment(text = '', rating = null) {
 /** Label dari rating bintang (≥4 positif, ≤2 negatif, 3 / kosong = tidak ditentukan). */
 const labelFromRating = (rating) => (rating ? (rating >= 4 ? 'positif' : rating <= 2 ? 'negatif' : null) : null);
 
-/** Panggil model Naive Bayes di ai-service untuk sekumpulan teks. */
+/** Panggil model sentimen 3 kelas di ai-service untuk sekumpulan teks. */
 async function predictWithModel(texts) {
   const results = [];
   let modelName = null;
@@ -104,7 +108,7 @@ const countLabels = (list) => list.reduce((acc, r) => ({ ...acc, [r.label || 'ne
  * Analisis sentimen untuk banyak ulasan sekaligus. Setiap panggilan dicatat di riwayat_ai.
  * @param {{ text: string, rating: number|null }[]} items
  * @param {{ admin?: object }} [ctx]  admin yang memicu (kosong = ulasan baru dari pelanggan)
- * @returns {Promise<{ label: 'positif'|'negatif'|null, score: number, model: string }[]>}
+ * @returns {Promise<{ label: 'positif'|'negatif'|'campuran'|null, score: number, model: string }[]>}
  */
 async function analyzeMany(items, { admin = null } = {}) {
   if (!items.length) return [];
@@ -115,7 +119,9 @@ async function analyzeMany(items, { admin = null } = {}) {
     const mapped = results.map((r, i) => {
       // model ragu (mis. ulasan campuran) → ikuti rating bila ada
       const byRating = r.confidence < LOW_CONFIDENCE ? labelFromRating(items[i].rating) : null;
-      return { label: byRating || r.label || labelFromRating(items[i].rating), score: r.score, model: modelName };
+      // hanya label yang dikenal database (positif / negatif / campuran) yang disimpan
+      const modelLabel = SENTIMENTS.includes(r.label) ? r.label : null;
+      return { label: byRating || modelLabel || labelFromRating(items[i].rating), score: r.score, model: modelName };
     });
     await recordAi({ layanan: 'sentimen', admin, model: modelName, input, output: countLabels(mapped), success: true, startedAt });
     return mapped;
@@ -190,7 +196,7 @@ exports.latest = async (req, res) => {
   ok(res, rows.map(mapReview));
 };
 
-// GET /api/reviews?search=&sentiment=positif|negatif|belum&rating=&source=asli|google|dummy&status=active|hidden  (admin)
+// GET /api/reviews?search=&sentiment=positif|negatif|campuran|belum&rating=&source=asli|google|dummy&status=active|hidden  (admin)
 exports.list = async (req, res) => {
   const q = req.query;
   const where = [];
@@ -219,6 +225,7 @@ exports.list = async (req, res) => {
     total: reviews.length,
     positif: reviews.filter((r) => r.sentiment === 'positif').length,
     negatif: reviews.filter((r) => r.sentiment === 'negatif').length,
+    campuran: reviews.filter((r) => r.sentiment === 'campuran').length,
     belum: reviews.filter((r) => !r.sentiment).length,
     avgRating: rated.length ? Number((rated.reduce((s, r) => s + r.rating, 0) / rated.length).toFixed(1)) : 0,
   };

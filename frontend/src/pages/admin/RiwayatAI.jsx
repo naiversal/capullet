@@ -24,7 +24,7 @@ const STATUS = {
   berhasil: { label: 'Berhasil', tone: 'success' },
   gagal: { label: 'Gagal', tone: 'danger' },
 };
-const LABEL_NAMES = { positif: 'positif', negatif: 'negatif', netral: 'belum jelas' };
+const LABEL_NAMES = { positif: 'positif', campuran: 'campuran', negatif: 'negatif', netral: 'belum jelas' };
 
 const formatDuration = (ms) => (ms === null || ms === undefined ? '–' : ms < 1000 ? `${ms} ms` : `${(ms / 1000).toFixed(1)} detik`);
 

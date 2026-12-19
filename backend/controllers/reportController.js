@@ -171,9 +171,10 @@ exports.dashboard = async (req, res) => {
       (SELECT COUNT(*) FROM testimoni) AS total_reviews`);
 
   const sentimentRows = await query('SELECT sentimen, COUNT(*) AS total FROM testimoni GROUP BY sentimen');
-  const sentiment = { positif: 0, negatif: 0, belum: 0 };
+  const sentiment = { positif: 0, negatif: 0, campuran: 0, belum: 0 };
   sentimentRows.forEach((r) => {
-    sentiment[r.sentimen || 'belum'] += n(r.total);
+    const key = r.sentimen && r.sentimen in sentiment ? r.sentimen : 'belum';
+    sentiment[key] += n(r.total);
   });
 
   const lowStock = await query('SELECT id_produk, nama_produk, stok FROM produk WHERE is_aktif = 1 AND stok <= 5 ORDER BY stok ASC');

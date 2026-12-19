@@ -3,7 +3,7 @@ import { FiChevronRight } from 'react-icons/fi';
 import { ICON_TONE, cn } from '../../utils/ui';
 
 /**
- * tone: sky | amber | blue | navy | green | red | soft
+ * tone: sky | amber | blue | navy | green | red | orange | soft
  * to (opsional): kartu menjadi link pintas ke halaman terkait (dipakai di Dashboard).
  */
 export const StatCard = ({ label, value, hint, icon: Icon, tone = 'sky', to }) => {

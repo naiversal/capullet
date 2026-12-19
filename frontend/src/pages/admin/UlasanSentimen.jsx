@@ -101,18 +101,26 @@ export default function UlasanSentimen() {
       {summary && (
         <>
           <StatGrid>
-            <StatCard icon={FiStar} tone="amber" label="Rating rata²" value={summary.avgRating ? `${summary.avgRating}/5` : '–'} hint={`${summary.total} ulasan`} />
+            <StatCard
+              icon={FiStar}
+              tone="amber"
+              label="Rating rata²"
+              value={summary.avgRating ? `${summary.avgRating}/5` : '–'}
+              hint={`${summary.total} ulasan${summary.belum ? ` · ${summary.belum} belum dianalisis` : ''}`}
+            />
             <StatCard icon={FiSmile} tone="green" label="Positif" value={summary.positif} hint={pct(summary.positif)} />
-            <StatCard icon={FiMeh} tone="soft" label="Belum dianalisis" value={summary.belum} hint={pct(summary.belum)} />
+            {/* campuran = satu ulasan memuat pujian sekaligus keluhan (kelas ke-3 model sentimen) */}
+            <StatCard icon={FiMeh} tone="orange" label="Campuran" value={summary.campuran || 0} hint={pct(summary.campuran || 0)} />
             <StatCard icon={FiFrown} tone="red" label="Negatif" value={summary.negatif} hint={pct(summary.negatif)} />
           </StatGrid>
           <div className={cardPad}>
-            <CardTitle icon={FiPieChart} title="Positif vs negatif" />
+            <CardTitle icon={FiPieChart} title="Proporsi sentimen" />
             <StatusBreakdown
               ariaLabel="Proporsi sentimen ulasan"
               format={pct}
               items={[
                 { key: 'positif', label: 'Positif', value: summary.positif },
+                { key: 'campuran', label: 'Campuran', value: summary.campuran || 0 },
                 { key: 'negatif', label: 'Negatif', value: summary.negatif },
                 { key: 'belum', label: 'Belum dianalisis', value: summary.belum },
               ]}
@@ -132,6 +140,7 @@ export default function UlasanSentimen() {
           <Select value={sentiment} onChange={(e) => setSentiment(e.target.value)} aria-label="Saring sentimen">
             <option value="">Semua</option>
             <option value="positif">Positif</option>
+            <option value="campuran">Campuran</option>
             <option value="negatif">Negatif</option>
             <option value="belum">Belum dianalisis</option>
           </Select>

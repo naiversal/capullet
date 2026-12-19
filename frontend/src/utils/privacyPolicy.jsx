@@ -35,7 +35,7 @@ export const DEFAULT_PRIVACY = [
     content: [
       '- Memproses pesanan dan menghubungimu lewat WhatsApp untuk konfirmasi, pembayaran, ongkos kirim, dan pengambilan/pengiriman.',
       '- Mencatat penjualan untuk pembukuan usaha.',
-      '- Menampilkan ulasan dan menganalisis sentimennya (positif/negatif) secara otomatis untuk perbaikan produk dan layanan.',
+      '- Menampilkan ulasan dan menganalisis sentimennya (positif, negatif, atau campuran) secara otomatis untuk perbaikan produk dan layanan.',
       '',
       '**Kami tidak menjual, menyewakan, atau membagikan data pribadimu kepada pihak lain untuk kepentingan apa pun.**',
     ].join('\n'),

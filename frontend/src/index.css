@@ -52,6 +52,8 @@
   --color-warning: #b97a00;
   --color-amber: #f5b301;
   --color-warning-soft: #fff4d4;
+  /* sentimen "campuran" (oranye: di antara hijau positif dan merah negatif) */
+  --color-mixed: #ef8a2c;
   --color-danger: #e04848;
   --color-danger-soft: #fdeaea;
   --color-purple: #7c5cd6;

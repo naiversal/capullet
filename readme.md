@@ -2,7 +2,7 @@
 
 ![Status](https://img.shields.io/badge/Status-In%20Development-yellow)
 
-**Capullet** adalah website toko online untuk UMKM **Capullet Pangan Lumintu** di Samarinda. Pelanggan dapat melihat katalog keripik, risol, dan minuman, lalu memesannya melalui keranjang belanja yang otomatis terkirim ke WhatsApp. Di sisi lain, admin dapat mengelola produk, pesanan, penjualan, belanja bahan, ulasan, serta konten informasi usaha secara terpusat melalui panel admin. Ulasan pelanggan dianalisis sentimennya secara otomatis dengan model *machine learning* (Naive Bayes).
+**Capullet** adalah website toko online untuk UMKM **Capullet Pangan Lumintu** di Samarinda. Pelanggan dapat melihat katalog keripik, risol, dan minuman, lalu memesannya melalui keranjang belanja yang otomatis terkirim ke WhatsApp. Di sisi lain, admin dapat mengelola produk, pesanan, penjualan, belanja bahan, ulasan, serta konten informasi usaha secara terpusat melalui panel admin. Ulasan pelanggan dianalisis sentimennya secara otomatis dengan model *machine learning* (Logistic Regression 3 kelas: positif, negatif, campuran).
 
 > **Catatan:** Proyek ini masih dalam tahap pengembangan aktif (*Work in Progress*). Beberapa fitur masih dalam proses penyempurnaan dan struktur kode dapat berubah sewaktu-waktu.
 
@@ -22,7 +22,7 @@
 * **Deskripsi Produk dengan AI:** Saat menambah/mengubah produk, admin bisa mengetik deskripsi sendiri atau menekan tombol **Buat dengan AI** di dalam kolom deskripsi untuk membuatnya otomatis (Google Gemini) dari nama, kategori, harga, dan bahan utama produk. Hasil AI diberi keterangan kecil dan bisa dibatalkan.
 * **Pencatatan Pesanan:** Mengelola dan memantau data pesanan masuk dengan lebih rapi. Pesanan berstatus *selesai* otomatis tercatat sebagai penjualan.
 * **Penjualan, Belanja Bahan & Laporan:** Mencatat penjualan langsung dan belanja bahan (format buku kas UMKM), lengkap dengan laporan penjualan, laporan belanja, dan grafik.
-* **Ulasan & Sentimen:** Melihat ulasan pelanggan (dari website dan Google Maps) beserta hasil analisis sentimennya dari model Naive Bayes, dengan filter dan *pagination*.
+* **Ulasan & Sentimen:** Melihat ulasan pelanggan (dari website dan Google Maps) beserta hasil analisis sentimennya (**positif, negatif, atau campuran**) dari model Logistic Regression 3 kelas, dengan filter dan *pagination*.
 * **Akun & Keamanan:** Halaman **Akun** untuk mengganti kata sandi (muncul peringatan selama kata sandi masih bawaan), serta **Log aktivitas** yang mencatat login, logout, dan setiap perubahan data oleh admin.
 * **Riwayat AI:** Setiap pemakaian deskripsi AI dan analisis sentimen (berhasil maupun gagal) tersimpan di database beserta data yang dikirim, hasil, model, dan lama prosesnya, lengkap dengan ringkasan 30 hari terakhir.
 
@@ -31,7 +31,7 @@
 * **Frontend:** React, Vite, Tailwind CSS, Axios (request ke API)
 * **Backend:** Node.js, Express, Joi (validasi data)
 * **Database:** MySQL
-* **AI Service:** Python, FastAPI, scikit-learn (Naive Bayes, untuk analisis sentimen), Google Gemini API (untuk deskripsi produk)
+* **AI Service:** Python, FastAPI, scikit-learn (Logistic Regression TF-IDF 3 kelas, untuk analisis sentimen), Google Gemini API (untuk deskripsi produk)
 
 ## Struktur Folder
 
@@ -167,7 +167,7 @@ uvicorn api.main:app --reload --host 127.0.0.1 --port 8000
 
 *(macOS/Linux: `source .venv/bin/activate`, lalu `export GEMINI_API_KEY="..."` dan `export AI_SERVICE_KEY="..."`)*
 
-AI service melayani dua fitur: **analisis sentimen ulasan** (model Naive Bayes `model_sentimen_kuliner.joblib`) dan **generator deskripsi produk** (Gemini). Bila AI service mati, analisis sentimen otomatis memakai kamus kata cadangan, sedangkan generator deskripsi tidak bisa dipakai.
+AI service melayani dua fitur: **analisis sentimen ulasan** (model Logistic Regression 3 kelas `model_sentimen_kuliner.joblib`: positif, negatif, campuran) dan **generator deskripsi produk** (Gemini). Bila AI service mati, analisis sentimen otomatis memakai kamus kata cadangan, sedangkan generator deskripsi tidak bisa dipakai.
 
 Berhasil bila muncul `Uvicorn running on http://127.0.0.1:8000`. Dokumentasi & uji coba endpoint ada di http://localhost:8000/docs.
 
@@ -199,7 +199,10 @@ Ulasan baru dari website langsung dianalisis saat dikirim. Untuk ulasan lama ata
 
 1. Pastikan AI service berjalan (Terminal 1) dengan `AI_SERVICE_KEY` yang sama seperti di `backend/.env`.
 2. Login ke panel admin → **Ulasan** → tekan tombol **analisis**.
-3. Kolom *model* pada ulasan berisi `nb-tfidf-bigram-v1` bila dinilai model Naive Bayes, atau `leksikon-id-v1` bila AI service tidak bisa dihubungi.
+3. Kolom *model* pada ulasan berisi `logreg-tfidf-trigram-food-3cls-v1` bila dinilai model AI service, atau `leksikon-id-v1` bila AI service tidak bisa dihubungi.
+4. Label **Campuran** berarti ulasan memuat pujian sekaligus keluhan. Label ini hanya dipakai bila model cukup yakin (≥ 0,6); bila ragu, label mengikuti rating bintang.
+
+> Database lama yang dibuat sebelum ada label campuran otomatis disesuaikan saat `database/capullet.sql` dijalankan ulang. Tanpa itu, ulasan bernada campuran gagal disimpan (*"Data tidak valid"*).
 
 ### Mencoba fitur deskripsi AI
 

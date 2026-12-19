@@ -26,7 +26,7 @@ export const reviewApi = {
   latest: (limit = 5) => api.get('/reviews/latest', { limit }),
   /** Ulasan untuk toko (bukan per produk) */
   create: (data) => api.post('/reviews', data),
-  /** Admin – params: search, sentiment (positif|negatif|belum), rating, source, status */
+  /** Admin – params: search, sentiment (positif|negatif|campuran|belum), rating, source, status */
   list: (params) => api.get('/reviews', params),
   setActive: (id, isActive) => api.patch(`/reviews/${id}`, { isActive }),
   analyze: (all = false) => api.post('/reviews/analyze', { all }),

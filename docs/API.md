@@ -129,7 +129,7 @@ Mengikuti buku kas UMKM di `capullet.sql`: setiap baris = `nama_barang` + `subto
 |---|---|---|---|
 | POST | `/reviews` | `{ name, rating, comment, website? }` (nama ≤ 100, ulasan 5–1000 karakter) | ulasan untuk toko; sentimen dianalisis otomatis (`sumber = 'asli'`). `website` = honeypot: bila terisi, respons tetap 201 tetapi ulasan **tidak disimpan** |
 | GET | `/reviews/latest?limit=5` | – | "Kata pembeli" di beranda: hanya ulasan aktif, **positif, bintang 5, teks ≥ 40 karakter**, urut skor sentimen tertinggi lalu terbaru; `limit` maks. 5 |
-| GET 🔒 | `/reviews` | `search, sentiment=positif|negatif|belum, rating, source=asli|google|dummy, status=active|hidden` | `{ reviews, summary: { total, positif, negatif, belum, avgRating } }` (pagination dilakukan di frontend, 10 per halaman) |
+| GET 🔒 | `/reviews` | `search, sentiment=positif|negatif|campuran|belum, rating, source=asli|google|dummy, status=active|hidden` | `{ reviews, summary: { total, positif, negatif, campuran, belum, avgRating } }` (pagination dilakukan di frontend, 10 per halaman) |
 | PATCH 🔒 | `/reviews/:id` | `{ isActive }` | tampilkan / sembunyikan |
 | POST 🔒 | `/reviews/analyze` | `{ all? }` | isi sentimen/skor yang masih kosong (label manual dipertahankan) |
 | DELETE 🔒 | `/reviews/:id` | – | |
@@ -137,7 +137,7 @@ Mengikuti buku kas UMKM di `capullet.sql`: setiap baris = `nama_barang` + `subto
 Objek ulasan: `{ id, name, profile, rating, comment, source, sentiment, sentimentScore, sentimentModel, analyzedAt, isActive, createdAt }`.
 `source`: `asli` = form website, `google` = ulasan Google Maps (hasil scraping, lihat README), `dummy` = data contoh. Field `profile` tetap ada di objek untuk data lama, tetapi tidak lagi diisi dari form.
 
-Sentimen biner (`positif` / `negatif`, `null` = belum dianalisis) dihitung oleh **model Naive Bayes** di AI service (`POST /api/sentiment`, `model_sentimen = 'nb-tfidf-bigram-v1'`). Bila keyakinan model < 0,6 dan ulasan punya rating, label mengikuti rating. Bila AI service tidak bisa dihubungi, backend memakai kamus kata bahasa Indonesia sebagai cadangan (`model_sentimen = 'leksikon-id-v1'`). Backend mengirim header `X-AI-Key` (`AI_SERVICE_KEY`) ke AI service.
+Sentimen **3 kelas** (`positif` / `negatif` / `campuran`, `null` = belum dianalisis) dihitung oleh **model Logistic Regression TF-IDF** di AI service (`POST /api/sentiment`, `model_sentimen = 'logreg-tfidf-trigram-food-3cls-v1'`). `campuran` = satu ulasan memuat pujian sekaligus keluhan (mis. "rasa enak tapi pengirimannya lama"). Bila keyakinan model < 0,6 dan ulasan punya rating, label mengikuti rating (≥ 4 positif, ≤ 2 negatif), jadi `campuran` hanya dipakai bila model cukup yakin. Label di luar ketiga kelas tidak disimpan. Bila AI service tidak bisa dihubungi, backend memakai kamus kata bahasa Indonesia sebagai cadangan (`model_sentimen = 'leksikon-id-v1'`; hanya positif/negatif). Backend mengirim header `X-AI-Key` (`AI_SERVICE_KEY`) ke AI service.
 
 ## 8. Konten situs – tabel `pengaturan_toko` (satu baris, `id_pengaturan = 1`), `faq`, `tentang_kami`
 
@@ -195,5 +195,5 @@ Log lebih tua dari `ACTIVITY_LOG_DAYS` (bawaan 180 hari) dihapus otomatis.
 
 - `stats` = jumlah berhasil/gagal per layanan selama 30 hari terakhir, mis. `{ "deskripsi": { "berhasil": 12, "gagal": 1 }, "sentimen": { "berhasil": 40, "gagal": 0 } }`.
 - **deskripsi**: dicatat setiap `POST /products/generate-description` yang sampai ke layanan AI. `input` = data yang dikirim ke Gemini (nama, kategori, harga, bahan), `output` = `{ tagline, description, highlights, text }`.
-- **sentimen**: dicatat setiap analisis (ulasan baru dari pelanggan atau tombol analisis admin). `input` = `{ jumlahUlasan, contoh }`, `output` = jumlah per label. Bila model Naive Bayes tidak bisa dipakai, status `gagal` dan hasil berasal dari leksikon cadangan (`output.cadangan`).
+- **sentimen**: dicatat setiap analisis (ulasan baru dari pelanggan atau tombol analisis admin). `input` = `{ jumlahUlasan, contoh }`, `output` = jumlah per label. Bila model sentimen tidak bisa dipakai, status `gagal` dan hasil berasal dari leksikon cadangan (`output.cadangan`).
 - Pencatatan tidak pernah menggagalkan request. Data lebih tua dari `AI_HISTORY_DAYS` (bawaan 365 hari) dihapus otomatis.

@@ -93,5 +93,6 @@ export const SORT_OPTIONS = [
 export const SENTIMENT_META = {
   positif: { label: 'Positif', tone: 'success' },
   negatif: { label: 'Negatif', tone: 'danger' },
+  campuran: { label: 'Campuran', tone: 'warning' }, // memuat pujian sekaligus keluhan
   belum: { label: 'Belum dianalisis', tone: 'neutral' },
 };

@@ -1,5 +1,5 @@
 import { Navigate, useLocation } from 'react-router-dom';
-import { FiSmile, FiMeh, FiFrown } from 'react-icons/fi';
+import { FiSmile, FiMeh, FiFrown, FiClock } from 'react-icons/fi';
 import { useAuth } from './AuthContext';
 import { Badge, Loader } from './Feedback';
 import { ORDER_STATUS, SENTIMENT_META } from '../../utils/config';
@@ -20,7 +20,7 @@ export const StatusBadge = ({ status }) => {
   return <Badge tone={meta.tone}>{meta.label}</Badge>;
 };
 
-const SENTIMENT_ICONS = { positif: FiSmile, belum: FiMeh, negatif: FiFrown };
+const SENTIMENT_ICONS = { positif: FiSmile, campuran: FiMeh, negatif: FiFrown, belum: FiClock };
 export const SentimentBadge = ({ sentiment }) => {
   const meta = SENTIMENT_META[sentiment || 'belum'] || SENTIMENT_META.belum;
   return (

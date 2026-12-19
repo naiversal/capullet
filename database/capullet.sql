@@ -4,7 +4,8 @@
 -- Aman dijalankan kapan saja (MySQL 8):
 --   * Database & tabel hanya dibuat bila BELUM ADA  -> data yang sudah ada tidak terhapus.
 --   * Data awal/contoh (admin, kategori, produk, FAQ, dll.) hanya diisi bila tabelnya MASIH KOSONG.
---   * Database lama otomatis disesuaikan: kolom testimoni.sumber boleh 'google', tabel testimoni utf8mb4,
+--   * Database lama otomatis disesuaikan: kolom testimoni.sumber boleh 'google', testimoni.sentimen boleh 'campuran',
+--     tabel testimoni utf8mb4,
 --     kolom admin.password_changed_at, tabel token_dicabut & log_aktivitas (keamanan), tabel riwayat_ai,
 --     serta kolom Kebijakan Privasi di pengaturan_toko.
 --   * 30 ulasan Google Maps dimasukkan tanpa dobel (dicek per isi ulasan).
@@ -105,7 +106,7 @@ CREATE TABLE IF NOT EXISTS testimoni (
     rating INT NULL CHECK (rating IS NULL OR (rating >= 1 AND rating <= 5)),
     sumber VARCHAR(10) NOT NULL DEFAULT 'asli',                       -- asli = form website, google = hasil scraping Google Maps, dummy = contoh
     isi_testimoni VARCHAR(1000) NOT NULL,
-    sentimen VARCHAR(10) NULL CHECK (sentimen IS NULL OR sentimen IN ('positif', 'negatif')),
+    sentimen VARCHAR(10) NULL,                                       -- positif | negatif | campuran (NULL = belum dianalisis)
     skor_sentimen DECIMAL(5, 4) NULL,
     profil VARCHAR(255),                                                                    -- (tambahan, tidak di ERD)
     model_sentimen VARCHAR(50) NULL,                                                        -- (tambahan, tidak di ERD)
@@ -113,7 +114,9 @@ CREATE TABLE IF NOT EXISTS testimoni (
     is_aktif BOOLEAN DEFAULT TRUE,                                                          -- (tambahan, tidak di ERD)
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,                                         -- (tambahan, tidak di ERD)
     INDEX idx_sentimen (sentimen),
-    CONSTRAINT chk_testimoni_sumber CHECK (sumber IN ('asli', 'google', 'dummy'))
+    CONSTRAINT chk_testimoni_sumber CHECK (sumber IN ('asli', 'google', 'dummy')),
+    -- 3 kelas sesuai model ai-service (logreg 3 kelas): campuran = memuat pujian sekaligus keluhan
+    CONSTRAINT chk_testimoni_sentimen CHECK (sentimen IS NULL OR sentimen IN ('positif', 'negatif', 'campuran'))
 );
 
 -- ========================================
@@ -334,6 +337,7 @@ CREATE OR REPLACE VIEW v_ringkasan_sentimen AS
 SELECT COUNT(*)                                   AS total_ulasan,
        COALESCE(SUM(sentimen = 'positif'), 0)     AS ulasan_positif,
        COALESCE(SUM(sentimen = 'negatif'), 0)     AS ulasan_negatif,
+       COALESCE(SUM(sentimen = 'campuran'), 0)    AS ulasan_campuran,
        COALESCE(SUM(sentimen IS NULL), 0)         AS belum_dianalisis,
        AVG(rating)                                AS rata_rata_rating
 FROM testimoni
@@ -491,6 +495,30 @@ SET @ada_kolom := (SELECT COUNT(*) FROM information_schema.COLUMNS
                    WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'pengaturan_toko' AND COLUMN_NAME = 'privacy_policy');
 SET @sql := IF(@ada_kolom > 0, 'DO 0',
     'ALTER TABLE pengaturan_toko ADD COLUMN privacy_policy TEXT NULL AFTER footer_description, ADD COLUMN privacy_updated_at TIMESTAMP NULL AFTER privacy_policy');
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+-- e. CHECK kolom testimoni.sentimen: versi lama hanya 'positif','negatif' → ganti agar menerima 'campuran'
+--    (model sentimen kini 3 kelas). Data yang ada tidak berubah.
+SET @chk_lama := (
+    SELECT tc.CONSTRAINT_NAME
+    FROM information_schema.TABLE_CONSTRAINTS tc
+    JOIN information_schema.CHECK_CONSTRAINTS cc
+      ON cc.CONSTRAINT_SCHEMA = tc.CONSTRAINT_SCHEMA AND cc.CONSTRAINT_NAME = tc.CONSTRAINT_NAME
+    WHERE tc.TABLE_SCHEMA = DATABASE() AND tc.TABLE_NAME = 'testimoni' AND tc.CONSTRAINT_TYPE = 'CHECK'
+      AND cc.CHECK_CLAUSE LIKE '%sentimen%' AND cc.CHECK_CLAUSE NOT LIKE '%campuran%'
+    LIMIT 1);
+SET @sql := IF(@chk_lama IS NULL, 'DO 0', CONCAT('ALTER TABLE testimoni DROP CHECK `', @chk_lama, '`'));
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+SET @ada_chk_campuran := (
+    SELECT COUNT(*)
+    FROM information_schema.TABLE_CONSTRAINTS tc
+    JOIN information_schema.CHECK_CONSTRAINTS cc
+      ON cc.CONSTRAINT_SCHEMA = tc.CONSTRAINT_SCHEMA AND cc.CONSTRAINT_NAME = tc.CONSTRAINT_NAME
+    WHERE tc.TABLE_SCHEMA = DATABASE() AND tc.TABLE_NAME = 'testimoni' AND tc.CONSTRAINT_TYPE = 'CHECK'
+      AND cc.CHECK_CLAUSE LIKE '%sentimen%' AND cc.CHECK_CLAUSE LIKE '%campuran%');
+SET @sql := IF(@ada_chk_campuran > 0, 'DO 0',
+    'ALTER TABLE testimoni ADD CONSTRAINT chk_testimoni_sentimen CHECK (sentimen IS NULL OR sentimen IN (''positif'', ''negatif'', ''campuran''))');
 PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
 
 -- b. Tabel testimoni memakai utf8mb4 (ulasan Google berisi emoji 😋👍🏻)
