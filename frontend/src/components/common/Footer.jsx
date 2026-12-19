@@ -48,7 +48,7 @@ export default function Footer() {
           {install.sheet}
         </div>
         <div>
-          <h4 className="mb-3 font-display text-base font-bold text-white">Jelajahi</h4>
+          <h2 className="mb-3 font-display text-base font-bold text-white">Jelajahi</h2>
           <ul className="grid grid-cols-2 gap-x-4 text-sm sm:grid-cols-1">
             {NAV.map((n) => (
               <li key={n.to}>
@@ -60,25 +60,25 @@ export default function Footer() {
           </ul>
         </div>
         <div>
-          <h4 className="mb-3 font-display text-base font-bold text-white">Jam buka</h4>
+          <h2 className="mb-3 font-display text-base font-bold text-white">Jam buka</h2>
           <dl className="flex flex-col gap-2 text-sm">
             {content.hours.map((h) => (
               <div key={h.day} className="flex justify-between gap-4 sm:flex-col sm:gap-0.5 lg:flex-row">
                 <dt>{h.day}</dt>
-                <dd className={h.open ? 'font-semibold text-white' : 'text-subtle'}>{h.time}</dd>
+                <dd className={h.open ? 'font-semibold text-white' : 'text-subtle-dark'}>{h.time}</dd>
               </div>
             ))}
           </dl>
         </div>
-        <div className="flex items-center justify-between gap-4 border-t border-white/12 pt-5 text-xs text-subtle sm:col-span-2 lg:col-span-full">
+        <div className="flex items-center justify-between gap-4 border-t border-white/12 pt-5 text-xs text-subtle-dark sm:col-span-2 lg:col-span-full">
           <p>
             © {new Date().getFullYear()} Capullet. All rights reserved.{' '}
-            <Link to="/kebijakan-privasi" className="-my-3.5 ml-1 inline-block py-3.5 whitespace-nowrap text-subtle underline-offset-2 transition hover:text-white hover:underline">
+            <Link to="/kebijakan-privasi" className="-my-3.5 ml-1 inline-block py-3.5 whitespace-nowrap text-subtle-dark underline-offset-2 transition hover:text-white hover:underline">
               Kebijakan Privasi
             </Link>
           </p>
           {/* Akses panel admin: sengaja kecil & pudar agar tidak mengganggu pembeli. /admin → login bila belum masuk. */}
-          <Link to="/admin" className="-my-3.5 inline-flex shrink-0 items-center gap-1 py-3.5 text-subtle no-underline transition hover:text-white">
+          <Link to="/admin" className="-my-3.5 inline-flex shrink-0 items-center gap-1 py-3.5 text-subtle-dark no-underline transition hover:text-white">
             <FiLock aria-hidden className="text-[11px]" />
             Masuk admin
           </Link>

@@ -60,7 +60,7 @@ export function CtaCard({ title, text, icon: Icon, stack = false, className = ''
             <Icon />
           </span>
         )}
-        <h3 className="font-display text-xl font-bold text-white lg:text-[28px]">{title}</h3>
+        <h2 className="font-display text-xl font-bold text-white lg:text-[28px]">{title}</h2>
         <p className="mt-1.5 text-sm leading-relaxed text-foot lg:max-w-[520px] lg:text-base">{text}</p>
       </div>
       <div className="relative flex gap-2.5 pt-3 lg:shrink-0 lg:pt-0">{children}</div>

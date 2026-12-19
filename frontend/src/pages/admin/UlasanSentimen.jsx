@@ -206,8 +206,8 @@ export default function UlasanSentimen() {
               key: 'comment',
               label: 'Ulasan',
               render: (r) => (
-                <div className={cn('max-w-[340px] lg:max-w-none', !r.isActive && 'opacity-60')}>
-                  <p>{r.comment}</p>
+                <div className="max-w-[340px] lg:max-w-none">
+                  <p className={cn(!r.isActive && 'opacity-75')}>{r.comment}</p>
                   <div className="mt-1 flex flex-wrap justify-end gap-1 lg:justify-start">
                     {r.source === 'dummy' && <Badge tone="neutral">Contoh</Badge>}
                     {r.source === 'google' && <Badge tone="info">Google</Badge>}

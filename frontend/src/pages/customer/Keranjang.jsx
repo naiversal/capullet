@@ -170,7 +170,7 @@ export default function CartPage() {
           {/* Ringkasan pesanan */}
           <div className={cn(card, 'overflow-hidden rounded-3xl')}>
             {items.map((it, i) => (
-              <div key={it.key} className={cn('flex gap-3.5 p-4', i > 0 && 'border-t border-line-3', it.unavailable && 'opacity-60')}>
+              <div key={it.key} className={cn('flex gap-3.5 p-4', i > 0 && 'border-t border-line-3', it.unavailable && 'opacity-75')}>
                 <Link to={`/produk/${it.productId}`} className="size-[84px] shrink-0 overflow-hidden rounded-2xl bg-sky-soft lg:size-24">
                   <ProductImage product={it} />
                 </Link>

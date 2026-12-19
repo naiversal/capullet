@@ -73,10 +73,13 @@ export function QuantityInput({ value, onChange, min = 1, max = 99, size }) {
 
 export function StarRating({ value = 0, count, size = 'md' }) {
   return (
-    <span className={cn('inline-flex items-center gap-px text-line-2', size === 'sm' ? 'text-[11.5px]' : 'text-xs')} aria-label={`Rating ${value} dari 5`}>
-      {[1, 2, 3, 4, 5].map((n) => (
-        <FiStar key={n} className={n <= Math.round(value) ? 'fill-star text-star' : ''} aria-hidden />
-      ))}
+    <span className={cn('inline-flex items-center gap-px text-line-2', size === 'sm' ? 'text-[11.5px]' : 'text-xs')}>
+      {/* role="img" agar label "Rating x dari 5" dibaca pembaca layar (aria-label di <span> biasa diabaikan) */}
+      <span role="img" aria-label={`Rating ${value} dari 5`} className="inline-flex items-center gap-px">
+        {[1, 2, 3, 4, 5].map((n) => (
+          <FiStar key={n} className={n <= Math.round(value) ? 'fill-star text-star' : ''} aria-hidden />
+        ))}
+      </span>
       {count !== undefined && <span className="ml-1 text-[11.5px] text-subtle">({count})</span>}
     </span>
   );

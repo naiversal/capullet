@@ -25,7 +25,7 @@ export default function Dashboard() {
       <section className="relative mb-4 flex items-center justify-between gap-3 overflow-hidden rounded-2xl border border-line bg-[linear-gradient(90deg,rgb(234_247_255/0.96)_55%,rgb(234_247_255/0.75))] px-4 py-3.5">
         <div>
           <small className="text-xs font-semibold text-link">{today}</small>
-          <h2 className="font-display text-2xl font-bold">Halo, Admin!</h2>
+          <h1 className="font-display text-2xl font-bold">Halo, Admin!</h1>
           <p className="text-[11.5px] text-muted">Ini kondisi toko hari ini.</p>
         </div>
         {/* ikon profil admin → halaman Akun (ganti kata sandi) */}

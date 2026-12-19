@@ -89,7 +89,7 @@ function VisionCard({ dark, icon: Icon, title, text, image, wide }) {
       <span className={cn('mb-2 grid size-11 place-items-center rounded-full text-xl', dark ? 'bg-sky text-navy' : 'bg-sky-soft text-link')}>
         <Icon />
       </span>
-      <h3 className={cn('font-display text-xl font-bold', dark && 'text-white')}>{title}</h3>
+      {title && <h3 className={cn('font-display text-xl font-bold', dark && 'text-white')}>{title}</h3>}
       <p className={cn('text-[15px] leading-relaxed whitespace-pre-line', dark ? 'text-foot' : 'text-muted')}>{text}</p>
     </div>
   );

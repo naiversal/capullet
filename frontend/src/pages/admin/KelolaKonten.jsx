@@ -402,7 +402,7 @@ function AboutSections() {
       ) : (
         <div className="flex flex-col gap-2">
           {data.map((sec) => (
-            <article key={sec.id} className={cn('flex items-start gap-3 rounded-xl border border-line-3 p-3', !sec.isActive && 'opacity-60')}>
+            <article key={sec.id} className={cn('flex items-start gap-3 rounded-xl border border-line-3 p-3', !sec.isActive && 'opacity-75')}>
               <span className="grid size-8 shrink-0 place-items-center rounded-[9px] bg-sky-soft text-xs font-extrabold text-link">{sec.order}</span>
               {sec.image && <img src={assetUrl(sec.image)} alt="" className="size-12 shrink-0 rounded-lg object-cover" />}
               <div className="min-w-0 flex-1">
@@ -551,7 +551,7 @@ function FaqManager() {
       ) : (
         <div className="flex flex-col gap-2">
           {data.map((f) => (
-            <article key={f.id} className={cn('flex items-start gap-3 rounded-xl border border-line-3 p-3', !f.isActive && 'opacity-60')}>
+            <article key={f.id} className={cn('flex items-start gap-3 rounded-xl border border-line-3 p-3', !f.isActive && 'opacity-75')}>
               <span className="grid size-8 shrink-0 place-items-center rounded-[9px] bg-sky-soft text-xs font-extrabold text-link">{f.order}</span>
               <div className="min-w-0 flex-1">
                 <h3 className="flex items-center gap-1.5 text-[13px] font-bold">

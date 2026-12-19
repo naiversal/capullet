@@ -118,6 +118,7 @@ export default function ProductsPage() {
         />
       ) : (
         <div className={productGrid}>
+          <h2 className="sr-only">Daftar produk</h2>
           {products.data.map((p) => (
             <ProductCard key={p.id} product={p} />
           ))}

@@ -19,7 +19,7 @@ export default function ProductImage({ product, className = '' }) {
     .toUpperCase();
   return (
     <div
-      className={cn('grid size-full place-items-center text-[22px] font-extrabold text-navy/45', PALETTE[(product?.productId ?? product?.id ?? 0) % PALETTE.length], className)}
+      className={cn('grid size-full place-items-center text-[22px] font-extrabold text-navy/70', PALETTE[(product?.productId ?? product?.id ?? 0) % PALETTE.length], className)}
       role="img"
       aria-label={name}
     >

@@ -179,7 +179,7 @@ export default function ProductDetailPage() {
       {relatedList.length > 0 && (
         <Section>
           <SectionHead title="Mungkin kamu suka" to={`/produk?kategori=${p.categoryId}`} linkLabel="Lihat semua" />
-          <div className={cn(hScroll, 'sm:grid sm:grid-cols-3 sm:overflow-visible lg:grid-cols-4')}>
+          <div className={cn(hScroll, 'sm:grid sm:grid-cols-3 sm:overflow-visible lg:grid-cols-4')} role="region" aria-label="Produk serupa" tabIndex={0}>
             {relatedList.slice(0, 4).map((x) => (
               <ProductCard key={x.id} product={x} className="w-[44vw] max-w-[220px] sm:w-auto sm:max-w-none" />
             ))}

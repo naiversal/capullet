@@ -76,7 +76,7 @@ export default function AdminLayout() {
             <Outlet />
           </Suspense>
         </main>
-        <p className="pt-5 pb-6 text-center text-[11.5px] text-subtle print:hidden">© {new Date().getFullYear()} Capullet. All rights reserved.</p>
+        <footer className="pt-5 pb-6 text-center text-[11.5px] text-subtle print:hidden">© {new Date().getFullYear()} Capullet. All rights reserved.</footer>
       </div>
 
       <ConfirmDialog

@@ -70,7 +70,7 @@ export default function KelolaKategori() {
                 </div>
                 <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h3 className="text-[13px] font-bold">{c.name}</h3>
+                    <h2 className="text-[13px] font-bold">{c.name}</h2>
                     <span className="inline-flex items-center gap-1 rounded-full bg-line-3 px-2 py-0.5 text-[11px] font-bold whitespace-nowrap">
                       <FiBox /> {c.productCount} produk
                     </span>

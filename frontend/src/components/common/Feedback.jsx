@@ -21,7 +21,7 @@ export const Loader = ({ text = 'Memuat…' }) => (
 export const EmptyState = ({ icon = FiInbox, title = 'Belum ada data', text, action }) => (
   <State>
     <StateIcon icon={icon} />
-    <h3 className="font-display text-lg font-bold">{title}</h3>
+    <h2 className="font-display text-lg font-bold">{title}</h2>
     {text && <StateText>{text}</StateText>}
     {action}
   </State>
@@ -30,7 +30,7 @@ export const EmptyState = ({ icon = FiInbox, title = 'Belum ada data', text, act
 export const ErrorState = ({ error, onRetry }) => (
   <State>
     <StateIcon icon={FiAlertCircle} danger />
-    <h3 className="font-display text-lg font-bold">Data gagal dimuat</h3>
+    <h2 className="font-display text-lg font-bold">Data gagal dimuat</h2>
     <StateText>{error?.message || 'Cek koneksi internet, lalu coba lagi.'}</StateText>
     {onRetry && (
       <button type="button" className={btn('outline', 'sm')} onClick={onRetry}>
@@ -59,7 +59,7 @@ export const CardTitle = ({ icon: Icon, title, subtitle, action }) => (
         </span>
       )}
       <div>
-        <h3 className="text-sm font-extrabold">{title}</h3>
+        <h2 className="text-sm font-extrabold">{title}</h2>
         {subtitle && <small className="block text-xs text-subtle">{subtitle}</small>}
       </div>
     </div>

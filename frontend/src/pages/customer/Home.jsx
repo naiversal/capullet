@@ -88,7 +88,7 @@ export default function HomePage() {
             <img src={aboutImg} alt="Produk minuman Capullet" className="h-48 w-full object-cover" />
             <div className="flex flex-1 flex-col gap-2 p-6">
               <p className={eyebrow}>Tentang Capullet</p>
-              <h3 className="font-display text-2xl leading-tight font-bold">Cita rasa otentik, dibuat dengan hati.</h3>
+              <h2 className="font-display text-2xl leading-tight font-bold">Cita rasa otentik, dibuat dengan hati.</h2>
               <p className="text-[15px] leading-relaxed text-muted">Keripik dan frozen food yang renyah, lezat, dan selalu segar.</p>
               <span className={cn(linkChev, 'mt-auto')}>
                 Kenali kami <FiArrowRight />
@@ -128,7 +128,7 @@ export default function HomePage() {
         ) : bestSellers.error ? (
           <ErrorState error={bestSellers.error} onRetry={bestSellers.reload} />
         ) : (
-          <div className={cn(hScroll, 'lg:grid lg:grid-cols-4 lg:overflow-visible')}>
+          <div className={cn(hScroll, 'lg:grid lg:grid-cols-4 lg:overflow-visible')} role="region" aria-label="Produk terlaris" tabIndex={0}>
             {topSellers.slice(0, 4).map((p) => (
               <ProductCard key={p.id} product={p} className="w-[44vw] max-w-[220px] lg:w-auto lg:max-w-none" />
             ))}
@@ -164,7 +164,7 @@ export default function HomePage() {
           <img src={aboutImg} alt="Produk minuman Capullet" className="size-28 shrink-0 rounded-2xl object-cover" />
           <div className="flex min-w-0 flex-col gap-1">
             <p className={eyebrow}>Tentang Capullet</p>
-            <h3 className="font-display text-lg leading-tight font-bold">Cita rasa otentik, dibuat dengan hati.</h3>
+            <h2 className="font-display text-lg leading-tight font-bold">Cita rasa otentik, dibuat dengan hati.</h2>
             <p className="text-sm leading-snug text-muted">Keripik dan frozen food yang renyah, lezat, dan selalu segar.</p>
             <span className="mt-0.5 inline-flex items-center gap-1 text-sm font-semibold text-link">
               Kenali kami <FiArrowRight />
@@ -184,7 +184,7 @@ export default function HomePage() {
             </button>
           }
         />
-        <div className={hScroll}>
+        <div className={hScroll} role="region" aria-label="Ulasan pembeli" tabIndex={0}>
           {(testimonials.data || []).map((r) => (
             <figure key={r.id} className="flex w-[78vw] max-w-[300px] flex-col gap-3 rounded-2xl border border-line bg-white p-5 lg:w-[340px] lg:max-w-none">
               <p className="text-base tracking-[2px] text-star" aria-label={`${r.rating} bintang`}>

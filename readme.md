@@ -261,9 +261,14 @@ Yang sudah diterapkan:
 * Upload gambar: isi file diperiksa (bukan hanya ekstensinya), dibatasi ukurannya, dan metadata EXIF (lokasi GPS, merek HP, dll.) dihapus otomatis. Orientasi foto JPG tetap dipertahankan.
 * AI service hanya menerima request yang membawa `AI_SERVICE_KEY` dan berjalan di `127.0.0.1`.
 * Ulasan dari website masuk **tersembunyi** dan baru tampil di beranda setelah ditinjau admin (menu Ulasan menampilkan pengingat "N ulasan belum ditampilkan"). Beranda tidak pernah menampilkan ulasan dummy.
-* `frontend/vercel.json` menambahkan header keamanan (`X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`) untuk halaman website.
+* `frontend/vercel.json` menambahkan header keamanan (`Content-Security-Policy`, `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`) untuk halaman website. CSP hanya mengizinkan skrip dari domain sendiri dan iframe Google Maps; jangan menambah skrip *inline* di `index.html` (taruh di `public/` seperti `app-mode.js`). Bila nanti memakai layanan luar baru (mis. analitik), tambahkan domainnya ke CSP.
 * Link Google Maps di Konten toko wajib diawali `https://`.
 * Bila data keranjang di browser rusak, website membuangnya dan tetap tampil; error tak terduga ditangkap `ErrorBoundary` (tombol "Muat ulang halaman") alih-alih layar putih.
+
+### Aksesibilitas
+
+* Warna teks memenuhi kontras WCAG AA (≥ 4,5:1) – diperiksa dengan axe-core di semua halaman publik & admin. Teks abu kecil di latar navy memakai `text-subtle-dark`, bukan `text-subtle`.
+* Pop up mengunci fokus keyboard dan mengembalikannya ke tombol pembuka; deretan yang digeser (Terlaris, Kata pembeli, Mungkin kamu suka) bisa digulir dengan keyboard; urutan judul halaman (h1 → h2 → h3) rapi untuk pembaca layar.
 
 ### Performa
 

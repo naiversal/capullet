@@ -72,7 +72,7 @@ export function FilterPanel({ value, onChange, showStatus = false }) {
   return (
     <div>
       <div className="mb-4">
-        <h4 className="mb-2.5 text-sm font-semibold">Harga</h4>
+        <h2 className="mb-2.5 text-sm font-semibold">Harga</h2>
         <div className="flex items-center gap-2">
           <input className={inputCls} type="number" min="0" inputMode="numeric" placeholder="Rp min" value={value.minPrice} onChange={(e) => set('minPrice', e.target.value)} aria-label="Harga minimum" />
           <span className="text-subtle">–</span>
@@ -81,7 +81,7 @@ export function FilterPanel({ value, onChange, showStatus = false }) {
       </div>
       {showStatus && (
         <div className="mb-4">
-          <h4 className="mb-2.5 text-sm font-semibold">Status</h4>
+          <h2 className="mb-2.5 text-sm font-semibold">Status</h2>
           <div className="flex flex-wrap gap-2">
             {[
               ['', 'Semua'],

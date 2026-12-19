@@ -34,10 +34,13 @@
   --color-sky-2: #c9ecff;
   --color-sky-soft: #eaf7ff;
   --color-sky-soft-hover: #d9f0ff;
-  --color-link: #1c8fcc;
+  /* warna teks digelapkan agar lolos kontras WCAG AA (≥ 4,5:1) di latar putih/abu muda */
+  --color-link: #1676a8;
 
   --color-muted: #5a6e84;
-  --color-subtle: #8a9bae;
+  --color-subtle: #5f7084;
+  /* teks abu kecil di latar navy (footer, sidebar gelap) – kontras ≈4,5:1 */
+  --color-subtle-dark: #a3b1bf;
   --color-placeholder: #9aa9b8;
   --color-body: #414141;
   --color-foot: #c9d4de;
@@ -47,16 +50,16 @@
   --color-line-2: #dce5ee;
   --color-line-3: #eef2f6;
 
-  --color-success: #17a34a;
+  --color-success: #13803b;
   --color-success-soft: #e6f7ec;
-  --color-warning: #b97a00;
+  --color-warning: #8a5a00;
   --color-amber: #f5b301;
   --color-warning-soft: #fff4d4;
   /* sentimen "campuran" (oranye: di antara hijau positif dan merah negatif) */
   --color-mixed: #ef8a2c;
-  --color-danger: #e04848;
+  --color-danger: #c23434;
   --color-danger-soft: #fdeaea;
-  --color-purple: #7c5cd6;
+  --color-purple: #6243c0;
   --color-purple-soft: #efeafd;
   --color-neutral-dot: #a9b6c3;
   /* hijau WhatsApp digelapkan agar teks putih di tombol terbaca (kontras ≈5,2:1; #25d366 hanya ≈2:1) */

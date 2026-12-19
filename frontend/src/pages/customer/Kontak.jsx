@@ -17,8 +17,8 @@ function isOpenNow() {
 }
 
 const TONES = {
-  wa: 'bg-[#e6f9ee] text-[#1aa957]',
-  ig: 'bg-[#fde7f3] text-[#d6246e]',
+  wa: 'bg-[#e6f9ee] text-[#13803b]',
+  ig: 'bg-[#fde7f3] text-[#b81d5e]',
   mail: 'bg-sky-soft text-link',
 };
 

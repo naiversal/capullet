@@ -8,15 +8,8 @@
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <meta name="apple-mobile-web-app-title" content="Capullet" />
-    <script>
-      // Halaman /admin memakai manifest & ikon aplikasi "Capullet Admin" sejak awal dimuat
-      // (setelah React jalan, pertukaran diatur utils/installApp.js → AppManifest).
-      if (/^\/admin(\/|$)/.test(location.pathname)) {
-        document.querySelector('link[rel="manifest"]').href = '/manifest-admin.webmanifest';
-        document.querySelector('link[rel="apple-touch-icon"]').href = '/apple-touch-icon-admin.png';
-        document.querySelector('meta[name="apple-mobile-web-app-title"]').content = 'Capullet Admin';
-      }
-    </script>
+    <!-- file terpisah (bukan skrip inline) agar sesuai Content-Security-Policy di vercel.json -->
+    <script src="/app-mode.js"></script>
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="description" content="Capullet Pangan Lumintu – keripik usus, kulit, risol frozen & minuman segar dari Samarinda. Pesan mudah lewat WhatsApp." />

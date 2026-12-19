@@ -75,7 +75,7 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="flex min-h-dvh flex-col bg-bg lg:items-center lg:justify-center lg:p-6">
+    <main className="flex min-h-dvh flex-col bg-bg lg:items-center lg:justify-center lg:p-6">
       <div className="flex w-full flex-1 flex-col lg:max-w-[440px] lg:flex-none lg:overflow-hidden lg:rounded-[28px] lg:bg-white lg:shadow-soft">
         {/* Kepala melengkung: tombol kembali, logo, sapaan (mengikuti referensi desain, warna Capullet) */}
         <header className="relative overflow-hidden bg-[linear-gradient(160deg,var(--color-sky)_0%,var(--color-sky-2)_100%)] px-5 pt-4 pb-16 text-center text-navy">
@@ -165,6 +165,6 @@ export default function LoginPage() {
           <p className="mt-auto pt-6 text-center text-xs text-muted lg:pt-5">© {new Date().getFullYear()} Capullet. All rights reserved.</p>
         </form>
       </div>
-    </div>
+    </main>
   );
 }

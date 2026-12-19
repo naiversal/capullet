@@ -87,12 +87,12 @@ export default function ProductsAdminPage() {
                   <div className="flex flex-wrap items-center gap-2">
                     <span className={eyebrow}>{p.categoryName}</span>
                     {p.isBestSeller && (
-                      <span className="inline-flex items-center gap-[3px] rounded-[10px] bg-[#fff3cc] px-[7px] py-[3px] text-[11px] font-bold text-[#a46b00]">
+                      <span className="inline-flex items-center gap-[3px] rounded-[10px] bg-[#fff3cc] px-[7px] py-[3px] text-[11px] font-bold text-[#8a5a00]">
                         <FiStar className="fill-current" /> Terlaris
                       </span>
                     )}
                   </div>
-                  <h3 className="text-[13px] font-bold">{p.name}</h3>
+                  <h2 className="text-[13px] font-bold">{p.name}</h2>
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="text-[13px] font-extrabold">{formatRupiah(p.price)}</span>
                     <span
