@@ -1,7 +1,8 @@
 import { FiSearch, FiX } from 'react-icons/fi';
 import Select from '../common/Select';
+import { TabList } from '../common/Tabs';
 import { SORT_OPTIONS } from '../../utils/config';
-import { chip, cn, inputCls, noScrollbar } from '../../utils/ui';
+import { chip, cn, inputCls } from '../../utils/ui';
 
 /**
  * Kontrol "Lihat Produk" – <<extend>> Search, Filter, Sort.
@@ -43,30 +44,12 @@ export function SortSelect({ value, onChange, extraOptions = [] }) {
   );
 }
 
-/** Chip kategori: Semua (jumlah) + tiap kategori. */
-export function CategoryChips({ categories = [], value, onChange }) {
-  return (
-    <div className={cn('-mx-4 flex gap-2 overflow-x-auto px-4 pb-0.5 lg:mx-0 lg:px-0', noScrollbar)} role="tablist" aria-label="Kategori">
-      <button type="button" role="tab" aria-selected={!value} className={chip(!value)} onClick={() => onChange('')}>
-        Semua
-      </button>
-      {categories.map((c) => (
-        <button
-          type="button"
-          role="tab"
-          key={c.id}
-          aria-selected={String(value) === String(c.id)}
-          className={chip(String(value) === String(c.id))}
-          onClick={() => onChange(String(c.id))}
-        >
-          {c.name}
-        </button>
-      ))}
-    </div>
-  );
+/** Chip kategori: Semua + tiap kategori (tab penyaring daftar produk; `panelId` = id panel daftarnya, bila ada). */
+export function CategoryChips({ categories = [], value, onChange, panelId }) {
+  const items = [{ key: '', label: 'Semua' }, ...categories.map((c) => ({ key: String(c.id), label: c.name }))];
+  return <TabList items={items} value={String(value || '')} onChange={onChange} label="Kategori" idPrefix="kategori" panelId={panelId} className="pb-0.5" />;
 }
 
-/** Panel filter lanjutan (dibuka dari tombol filter). */
 export function FilterPanel({ value, onChange, showStatus = false }) {
   const set = (key, v) => onChange({ ...value, [key]: v });
   return (

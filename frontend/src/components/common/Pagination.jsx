@@ -1,12 +1,19 @@
+import { useEffect, useState } from 'react';
 import { FiChevronLeft, FiChevronRight } from 'react-icons/fi';
 import { cn } from '../../utils/ui';
 
-/** Nomor halaman yang ditampilkan: 1 … 4 5 6 … 12 (maks. ±1 di sekitar halaman aktif). */
-function pageItems(page, totalPages) {
-  if (totalPages <= 7) return Array.from({ length: totalPages }, (_, i) => i + 1);
+/**
+ * Nomor halaman yang ditampilkan: 1 … 4 5 6 … 12 (±1 di sekitar halaman aktif).
+ * Layar sempit (compact): 1 … 5 … 12 – maks. 3 nomor + tanda … agar tidak meluber di HP 320px.
+ */
+function pageItems(page, totalPages, compact) {
+  const siblings = compact ? 0 : 1;
+  if (totalPages <= (compact ? 5 : 7)) return Array.from({ length: totalPages }, (_, i) => i + 1);
   const items = [1];
-  const start = Math.max(2, page - 1);
-  const end = Math.min(totalPages - 1, page + 1);
+  // compact: satu nomor di tengah, digeser ke 2 / N-1 saat di ujung (1 2 … 12, 1 … 5 … 12, 1 … 11 12)
+  const center = compact ? Math.min(Math.max(page, 2), totalPages - 1) : page;
+  const start = Math.max(2, center - siblings);
+  const end = Math.min(totalPages - 1, center + siblings);
   if (start > 2) items.push('gap-start');
   for (let p = start; p <= end; p += 1) items.push(p);
   if (end < totalPages - 1) items.push('gap-end');
@@ -18,7 +25,16 @@ function pageItems(page, totalPages) {
  * Navigasi halaman untuk daftar panjang.
  * page dimulai dari 1. Komponen tidak tampil bila hanya ada 1 halaman.
  */
+const NARROW = '(max-width: 399px)';
+
 export default function Pagination({ page, pageSize, total, onChange, label = 'data' }) {
+  const [compact, setCompact] = useState(() => window.matchMedia(NARROW).matches);
+  useEffect(() => {
+    const mq = window.matchMedia(NARROW);
+    const onChangeMq = (e) => setCompact(e.matches);
+    mq.addEventListener('change', onChangeMq);
+    return () => mq.removeEventListener('change', onChangeMq);
+  }, []);
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
   if (total <= pageSize) return null;
   const from = (page - 1) * pageSize + 1;
@@ -34,7 +50,7 @@ export default function Pagination({ page, pageSize, total, onChange, label = 'd
         <button type="button" className={navBtn} onClick={() => onChange(page - 1)} disabled={page <= 1} aria-label="Halaman sebelumnya">
           <FiChevronLeft />
         </button>
-        {pageItems(page, totalPages).map((p) =>
+        {pageItems(page, totalPages, compact).map((p) =>
           typeof p === 'number' ? (
             <button
               key={p}

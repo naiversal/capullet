@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { FiUser, FiLock, FiEye, FiEyeOff, FiArrowLeft, FiShield, FiRefreshCw } from 'react-icons/fi';
-import { useAuth } from '../../components/common/AuthContext';
+import { SESSION_EXPIRED_KEY, useAuth } from '../../components/common/AuthContext';
 import { useToast } from '../../components/common/ToastContext';
 import { Field } from '../../components/common/Form';
 import { STORE } from '../../utils/config';
@@ -29,6 +29,11 @@ export default function LoginPage() {
   const [error, setError] = useState('');
   const [errors, setErrors] = useState({});
   const [loading, setLoading] = useState(false);
+  // dikeluarkan otomatis karena sesi habis → beri tahu sekali
+  const [expired] = useState(() => sessionStorage.getItem(SESSION_EXPIRED_KEY) === '1');
+  useEffect(() => {
+    sessionStorage.removeItem(SESSION_EXPIRED_KEY);
+  }, []);
 
   const refreshCaptcha = useCallback(() => {
     setCaptcha(makeCaptcha());
@@ -41,7 +46,8 @@ export default function LoginPage() {
     return () => document.documentElement.classList.remove('login-root');
   }, []);
 
-  if (isAuthenticated) return <Navigate to="/admin" replace />;
+  // sudah login (termasuk tepat setelah login berhasil) → kembali ke halaman yang tadi dibuka
+  if (isAuthenticated) return <Navigate to={location.state?.from || '/admin'} replace />;
 
   const set = (k, v) => {
     setForm((f) => ({ ...f, [k]: v }));
@@ -102,7 +108,17 @@ export default function LoginPage() {
 
         <form className="relative -mt-8 flex flex-1 flex-col px-5 pb-6" onSubmit={submit} noValidate>
           <div className="rounded-[20px] border border-line bg-white p-4 shadow-soft lg:border-0 lg:p-1 lg:shadow-none">
-            {error && <div className="mb-3 rounded-xl bg-danger-soft px-3 py-2.5 text-sm text-danger">{error}</div>}
+            {error ? (
+              <div className="mb-3 rounded-xl bg-danger-soft px-3 py-2.5 text-sm text-danger" role="alert">
+                {error}
+              </div>
+            ) : (
+              expired && (
+                <div className="mb-3 rounded-xl bg-sky-soft px-3 py-2.5 text-sm text-navy" role="status">
+                  Sesi berakhir. Silakan login kembali untuk melanjutkan.
+                </div>
+              )
+            )}
 
             <Field label="Nama pengguna" error={errors.username} htmlFor="login-user">
               <div className={inputIconWrap}>

@@ -8,10 +8,11 @@ import { Loader, ErrorState, CardTitle, EmptyState } from '../../components/comm
 import { PageHeader } from '../../components/admin/PageHeader';
 import { Modal, ConfirmDialog } from '../../components/common/Modal';
 import { Field } from '../../components/common/Form';
+import { TabList, tabId } from '../../components/common/Tabs';
 import { isValidPhone, normalizePhone, truncate } from '../../utils/format';
 import { readImageFile } from '../../utils/image';
 import { assetUrl } from '../../utils/config';
-import { btn, cardPad, chip, cn, inputCls } from '../../utils/ui';
+import { btn, cardPad, cn, inputCls } from '../../utils/ui';
 import { PRIVACY_PLACEHOLDERS } from '../../utils/privacyPolicy';
 import { useDiscardGuard } from '../../utils/useDiscardGuard';
 import { focusFirstInvalid } from '../../utils/focusFirstInvalid';
@@ -46,17 +47,23 @@ export default function KelolaKonten() {
   return (
     <>
       <PageHeader crumbs={[{ label: 'Konten' }]} title="Konten toko" subtitle="Info toko yang dilihat pembeli" />
-      <div className="mb-3 flex gap-2" role="tablist">
-        {TABS.map(([k, label]) => (
-          <button key={k} type="button" role="tab" aria-selected={tab === k} className={chip(tab === k)} onClick={() => switchTab(k)}>
-            {label}
-          </button>
-        ))}
+      {/* panah hanya memindah fokus (Enter/Spasi memilih), karena pindah tab bisa memunculkan konfirmasi */}
+      <TabList
+        items={TABS.map(([key, label]) => ({ key, label }))}
+        value={tab}
+        onChange={switchTab}
+        label="Bagian konten"
+        idPrefix="konten"
+        panelId="konten-panel"
+        activateOnFocus={false}
+        className="mb-2"
+      />
+      <div id="konten-panel" role="tabpanel" aria-labelledby={tabId('konten', tab)}>
+        {tab === 'toko' && <StoreSettings onDirtyChange={setDirty} />}
+        {tab === 'tentang' && <AboutSections />}
+        {tab === 'faq' && <FaqManager />}
+        {tab === 'privasi' && <PrivacyEditor onDirtyChange={setDirty} />}
       </div>
-      {tab === 'toko' && <StoreSettings onDirtyChange={setDirty} />}
-      {tab === 'tentang' && <AboutSections />}
-      {tab === 'faq' && <FaqManager />}
-      {tab === 'privasi' && <PrivacyEditor onDirtyChange={setDirty} />}
       <ConfirmDialog
         open={Boolean(pendingTab)}
         icon={FiAlertTriangle}

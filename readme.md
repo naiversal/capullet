@@ -268,6 +268,8 @@ Yang sudah diterapkan:
 ### Aksesibilitas
 
 * Warna teks memenuhi kontras WCAG AA (≥ 4,5:1) – diperiksa dengan axe-core di semua halaman publik & admin. Teks abu kecil di latar navy memakai `text-subtle-dark`, bukan `text-subtle`.
+* Tab (Konten toko) dan chip kategori (Katalog, Kelola Produk) mengikuti pola tab ARIA lewat `components/common/Tabs.jsx`: panah kiri/kanan, Home, End; deretannya bisa digeser sendiri di HP. Semua halaman tidak melebar di layar 320px (setara zoom 400%); nomor halaman (pagination) diringkas di layar sempit.
+* Sesi admin diperiksa saat admin kembali ke tab (maks. sekali per 5 menit) dan saat token lewat waktunya, jadi admin diarahkan ke login **sebelum** mengisi form, bukan saat menekan Simpan. Halaman login lalu menampilkan "Sesi berakhir" dan setelah login admin kembali ke halaman semula.
 * Bila form gagal dikirim, halaman menggulir & memfokuskan kolom pertama yang salah; kolomnya ditandai `aria-invalid` dan terhubung ke pesan error (otomatis lewat komponen `Field` + `utils/focusFirstInvalid.js`).
 * Pop up dan menu samping admin (HP) mengunci fokus keyboard, bisa ditutup dengan Esc, dan mengembalikan fokus ke tombol pembuka; link di menu yang tertutup tidak bisa difokus; deretan yang digeser (Terlaris, Kata pembeli, Mungkin kamu suka) bisa digulir dengan keyboard; urutan judul halaman (h1 → h2 → h3) rapi untuk pembaca layar.
 

@@ -5,6 +5,7 @@ import { productApi, categoryApi } from '../../services';
 import { useFetch, useDebounce } from '../../utils/useFetch';
 import ProductCard from '../../components/customer/ProductCard';
 import { SearchBox, SortSelect, FilterPanel, CategoryChips, EMPTY_FILTERS, countActiveFilters, filtersToParams } from '../../components/customer/CategoryFilter';
+import { tabId } from '../../components/common/Tabs';
 import { Modal } from '../../components/common/Modal';
 import { Loader, ErrorState, EmptyState } from '../../components/common/Feedback';
 import { STORE } from '../../utils/config';
@@ -84,7 +85,7 @@ export default function ProductsPage() {
           </button>
         </div>
         <div className="min-w-0 pt-3 lg:pt-0">
-          <CategoryChips categories={categories.data || []} value={filters.category} onChange={(category) => setFilters({ ...filters, category })} />
+          <CategoryChips categories={categories.data || []} value={filters.category} onChange={(category) => setFilters({ ...filters, category })} panelId="katalog-produk" />
         </div>
       </div>
 
@@ -101,29 +102,32 @@ export default function ProductsPage() {
         <SortSelect value={filters.sort} onChange={(sort) => setFilters({ ...filters, sort })} />
       </div>
 
-      {products.loading ? (
-        <Loader page />
-      ) : products.error ? (
-        <ErrorState error={products.error} onRetry={products.reload} />
-      ) : products.data.length === 0 ? (
-        <EmptyState
-          icon={FiSearch}
-          title="Camilan tidak ditemukan"
-          text="Coba kata lain atau hapus saringan."
-          action={
-            <button type="button" className={btn('outline', 'sm')} onClick={reset}>
-              Hapus pencarian
-            </button>
-          }
-        />
-      ) : (
-        <div className={productGrid}>
-          <h2 className="sr-only">Daftar produk</h2>
-          {products.data.map((p, i) => (
-            <ProductCard key={p.id} product={p} priority={i < 2} />
-          ))}
-        </div>
-      )}
+      {/* panel milik tab kategori (CategoryChips) */}
+      <div id="katalog-produk" role="tabpanel" aria-labelledby={tabId('kategori', filters.category)}>
+        {products.loading ? (
+          <Loader page />
+        ) : products.error ? (
+          <ErrorState error={products.error} onRetry={products.reload} />
+        ) : products.data.length === 0 ? (
+          <EmptyState
+            icon={FiSearch}
+            title="Camilan tidak ditemukan"
+            text="Coba kata lain atau hapus saringan."
+            action={
+              <button type="button" className={btn('outline', 'sm')} onClick={reset}>
+                Hapus pencarian
+              </button>
+            }
+          />
+        ) : (
+          <div className={productGrid}>
+            <h2 className="sr-only">Daftar produk</h2>
+            {products.data.map((p, i) => (
+              <ProductCard key={p.id} product={p} priority={i < 2} />
+            ))}
+          </div>
+        )}
+      </div>
 
       <Section>
         <CtaCard title="Siap pesan?" text="Pesan lewat WhatsApp atau Instagram.">

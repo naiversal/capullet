@@ -4,6 +4,19 @@ import { tokenStore } from '../../services/apiClient';
 
 const AuthContext = createContext(null);
 const USER_KEY = 'capullet_user';
+/** Penanda untuk halaman Login: tampilkan "Sesi berakhir" sekali setelah dikeluarkan otomatis. */
+export const SESSION_EXPIRED_KEY = 'capullet:sesi-berakhir';
+const RECHECK_MS = 5 * 60 * 1000;
+
+/** Waktu kedaluwarsa token (ms) dari isi JWT; null bila tidak terbaca. */
+function tokenExpiry(token) {
+  try {
+    const payload = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
+    return typeof payload.exp === 'number' ? payload.exp * 1000 : null;
+  } catch {
+    return null;
+  }
+}
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(() => {
@@ -46,11 +59,44 @@ export function AuthProvider({ children }) {
       .finally(() => setChecking(false));
   }, [clearSession]);
 
-  // Token kedaluwarsa (respons 401) -> keluar otomatis
+  // Token kedaluwarsa / dicabut (respons 401) -> keluar otomatis
   useEffect(() => {
-    window.addEventListener('auth:unauthorized', clearSession);
-    return () => window.removeEventListener('auth:unauthorized', clearSession);
+    const onUnauthorized = () => {
+      sessionStorage.setItem(SESSION_EXPIRED_KEY, '1');
+      clearSession();
+    };
+    window.addEventListener('auth:unauthorized', onUnauthorized);
+    return () => window.removeEventListener('auth:unauthorized', onUnauthorized);
   }, [clearSession]);
+
+  // Cek sesi sebelum admin mulai mengetik, bukan baru saat menekan Simpan (agar isian form tidak hilang):
+  // - saat kembali ke tab (paling sering sekali per 5 menit) → tanya server (menangkap token yang dicabut);
+  // - tiap menit: bila menurut jam perangkat token sudah lewat waktunya → pastikan ke server dulu,
+  //   agar admin tidak dikeluarkan hanya karena jam HP/laptop salah.
+  // Respons 401 dari /auth/me ditangani interceptor → event auth:unauthorized di atas.
+  const loggedIn = Boolean(user);
+  useEffect(() => {
+    if (!loggedIn) return undefined;
+    let lastCheck = Date.now();
+    const verify = () => {
+      lastCheck = Date.now();
+      authApi.me().catch(() => {});
+    };
+    const onVisible = () => {
+      if (document.visibilityState === 'visible' && Date.now() - lastCheck > RECHECK_MS) verify();
+    };
+    const timer = setInterval(() => {
+      const expiry = tokenExpiry(tokenStore.get() || '');
+      if (expiry && expiry <= Date.now() && Date.now() - lastCheck > 30 * 1000) verify();
+    }, 60 * 1000);
+    document.addEventListener('visibilitychange', onVisible);
+    window.addEventListener('focus', onVisible);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('focus', onVisible);
+    };
+  }, [loggedIn]);
 
   const login = useCallback(async (username, password) => {
     const { token, user: me } = await authApi.login(username, password);
