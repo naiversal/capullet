@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { FiX } from 'react-icons/fi';
+import { useFocusTrap } from '../common/Modal';
 
 /**
  * Pop up gambar ukuran penuh (klik latar / tombol X / Esc untuk menutup).
@@ -9,6 +10,8 @@ import { FiX } from 'react-icons/fi';
  */
 export default function ImagePreview({ src, name, label = 'Pratinjau foto', onClose }) {
   const closeRef = useRef(onClose);
+  const panelRef = useRef(null);
+  useFocusTrap(true, panelRef);
   closeRef.current = onClose;
   useEffect(() => {
     const onKey = (e) => {
@@ -31,6 +34,8 @@ export default function ImagePreview({ src, name, label = 'Pratinjau foto', onCl
       role="dialog"
       aria-modal="true"
       aria-label={label}
+      ref={panelRef}
+      tabIndex={-1}
       onMouseDown={(e) => e.target === e.currentTarget && onClose()}
     >
       <div className="mb-3 flex items-center justify-between gap-3 text-white">

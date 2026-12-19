@@ -59,8 +59,9 @@
   --color-purple: #7c5cd6;
   --color-purple-soft: #efeafd;
   --color-neutral-dot: #a9b6c3;
-  --color-wa: #25d366;
-  --color-wa-dark: #1eb257;
+  /* hijau WhatsApp digelapkan agar teks putih di tombol terbaca (kontras ≈5,2:1; #25d366 hanya ≈2:1) */
+  --color-wa: #0f7d42;
+  --color-wa-dark: #0b6a37;
   --color-star: #f5b301;
 
   --radius-card: 16px;

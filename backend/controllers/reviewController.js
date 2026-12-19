@@ -164,6 +164,17 @@ const mapReview = (r) => ({
   createdAt: toIso(r.created_at),
 });
 
+/** Versi publik: tanpa data internal (skor & model AI, status tampil). */
+const mapPublicReview = (r) => ({
+  id: r.id_testimoni,
+  name: r.nama_pemberi,
+  profile: r.profil || '',
+  rating: r.rating === null || r.rating === undefined ? null : Number(r.rating),
+  comment: r.isi_testimoni,
+  source: r.sumber,
+  createdAt: toIso(r.created_at),
+});
+
 const SELECT = 'SELECT t.* FROM testimoni t';
 
 // POST /api/reviews { name, profile?, rating, comment }
@@ -174,26 +185,29 @@ exports.create = async (req, res) => {
   const { name, profile, rating, comment } = validate(S.review, b, 'Ulasan belum lengkap');
 
   const s = await analyzeOne(comment, rating);
+  // Ulasan dari website masuk dalam keadaan TERSEMBUNYI (is_aktif = 0) sampai admin menampilkannya
+  // lewat tombol mata di halaman Ulasan → ulasan spam / iklan tidak bisa langsung muncul di Beranda.
   const result = await query(
-    `INSERT INTO testimoni (nama_pemberi, profil, rating, isi_testimoni, sumber, sentimen, skor_sentimen, model_sentimen, dianalisis_at)
-     VALUES (?, ?, ?, ?, 'asli', ?, ?, ?, ?)`,
+    `INSERT INTO testimoni (nama_pemberi, profil, rating, isi_testimoni, sumber, sentimen, skor_sentimen, model_sentimen, dianalisis_at, is_aktif)
+     VALUES (?, ?, ?, ?, 'asli', ?, ?, ?, ?, 0)`,
     [name, profile || null, rating, comment, s.label, s.score, s.model, nowSql()],
   );
   const [row] = await query(`${SELECT} WHERE t.id_testimoni = ?`, [result.insertId]);
-  ok(res, mapReview(row), 'Terima kasih atas ulasan Anda!', 201);
+  ok(res, mapPublicReview(row), 'Terima kasih atas ulasan Anda!', 201);
 };
 
 // GET /api/reviews/latest?limit=5  (publik – "Kata pembeli" di beranda)
-// Hanya ulasan "sangat positif": aktif, sentimen positif, bintang 5, teks minimal 40 karakter
+// Hanya ulasan "sangat positif": aktif (sudah ditampilkan admin), bukan data contoh, sentimen positif, bintang 5, teks minimal 40 karakter
 // (agar tidak didominasi ulasan satu-dua kata). Urut skor sentimen tertinggi, lalu terbaru.
 const MIN_TESTIMONIAL_LENGTH = 40;
 exports.latest = async (req, res) => {
   const limit = Math.min(Math.max(Number(req.query.limit) || 5, 1), 5);
   const rows = await query(
-    `${SELECT} WHERE t.is_aktif = 1 AND t.sentimen = 'positif' AND t.rating = 5 AND CHAR_LENGTH(t.isi_testimoni) >= ${MIN_TESTIMONIAL_LENGTH}
+    `${SELECT} WHERE t.is_aktif = 1 AND t.sumber <> 'dummy' AND t.sentimen = 'positif' AND t.rating = 5
+       AND CHAR_LENGTH(t.isi_testimoni) >= ${MIN_TESTIMONIAL_LENGTH}
      ORDER BY t.skor_sentimen DESC, t.created_at DESC, t.id_testimoni DESC LIMIT ${limit}`,
   );
-  ok(res, rows.map(mapReview));
+  ok(res, rows.map(mapPublicReview));
 };
 
 // GET /api/reviews?search=&sentiment=positif|negatif|campuran|belum&rating=&source=asli|google|dummy&status=active|hidden  (admin)
@@ -226,6 +240,8 @@ exports.list = async (req, res) => {
     positif: reviews.filter((r) => r.sentiment === 'positif').length,
     negatif: reviews.filter((r) => r.sentiment === 'negatif').length,
     campuran: reviews.filter((r) => r.sentiment === 'campuran').length,
+    // ulasan dari website yang belum ditampilkan admin (ulasan baru selalu masuk tersembunyi)
+    menungguTinjau: reviews.filter((r) => r.source === 'asli' && !r.isActive).length,
     belum: reviews.filter((r) => !r.sentiment).length,
     avgRating: rated.length ? Number((rated.reduce((s, r) => s + r.rating, 0) / rated.length).toFixed(1)) : 0,
   };

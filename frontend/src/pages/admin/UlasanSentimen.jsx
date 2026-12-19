@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import Select from '../../components/common/Select';
-import { FiTrash2, FiMessageSquare, FiStar, FiSmile, FiMeh, FiFrown, FiPieChart, FiEye, FiEyeOff, FiCpu } from 'react-icons/fi';
+import { FiTrash2, FiMessageSquare, FiStar, FiSmile, FiMeh, FiFrown, FiPieChart, FiEye, FiEyeOff, FiCpu, FiInbox } from 'react-icons/fi';
 import { reviewApi } from '../../services';
 import { useFetch, useDebounce } from '../../utils/useFetch';
 import Pagination from '../../components/common/Pagination';
@@ -53,7 +53,7 @@ export default function UlasanSentimen() {
   const toggleActive = async (r) => {
     try {
       await reviewApi.setActive(r.id, !r.isActive);
-      toast.success(r.isActive ? 'Ulasan disembunyikan' : 'Ulasan ditampilkan lagi');
+      toast.success(r.isActive ? 'Ulasan disembunyikan' : 'Ulasan ditampilkan');
       reviews.reload();
     } catch (err) {
       toast.error(err.message);
@@ -98,6 +98,32 @@ export default function UlasanSentimen() {
         }
       />
 
+      {/* Ulasan baru dari website masuk tersembunyi → admin perlu meninjau & menampilkannya (tombol mata) */}
+      {summary?.menungguTinjau > 0 && (
+        <div className="mb-4 flex flex-col gap-3 rounded-card border border-sky bg-sky-soft/60 p-4 sm:flex-row sm:items-center">
+          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-white text-lg text-link">
+            <FiInbox aria-hidden />
+          </span>
+          <p className="min-w-0 flex-1 text-[13px] leading-relaxed text-navy">
+            <b>{summary.menungguTinjau} ulasan dari website belum ditampilkan.</b> Ulasan baru masuk dalam keadaan tersembunyi.
+            Periksa isinya, lalu tekan ikon mata untuk menampilkannya.
+          </p>
+          {!(status === 'hidden' && source === 'asli') && (
+            <button
+              type="button"
+              className={btn('dark', 'sm', 'shrink-0 self-start sm:self-auto')}
+              onClick={() => {
+                setStatus('hidden');
+                setSource('asli');
+                document.getElementById('daftar-ulasan')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+              }}
+            >
+              Tinjau sekarang
+            </button>
+          )}
+        </div>
+      )}
+
       {summary && (
         <>
           <StatGrid>
@@ -129,7 +155,7 @@ export default function UlasanSentimen() {
         </>
       )}
 
-      <div className="mt-4">
+      <div id="daftar-ulasan" className="mt-4 scroll-mt-20">
         <SectionTitle title="Semua ulasan" />
       </div>
       <div className="mb-3 flex flex-col gap-2 lg:flex-row lg:items-center">

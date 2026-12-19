@@ -2,6 +2,9 @@
 const rupiahFmt = new Intl.NumberFormat('id-ID', {
   style: 'currency',
   currency: 'IDR',
+  // minimum harus ikut 0: Rupiah bawaannya 2 angka desimal, dan di browser lama (Safari / WebView Android lama)
+  // kombinasi "minimal 2, maksimal 0" membuat Intl.NumberFormat melempar RangeError → seluruh web kosong
+  minimumFractionDigits: 0,
   maximumFractionDigits: 0,
 });
 
@@ -11,8 +14,10 @@ export const formatNumber = (value) => new Intl.NumberFormat('id-ID').format(Num
 
 /** Rupiah ringkas untuk sumbu grafik: 1.250.000 -> "1,3 jt" */
 export const formatRupiahShort = (value) => {
-  const n = Number(value) || 0;
-  if (n >= 1_000_000) return `${(n / 1_000_000).toLocaleString('id-ID', { maximumFractionDigits: 1 })} jt`;
-  if (n >= 1_000) return `${(n / 1_000).toLocaleString('id-ID', { maximumFractionDigits: 0 })} rb`;
-  return String(n);
+  const raw = Number(value) || 0;
+  const sign = raw < 0 ? '-' : ''; // mis. laba negatif di grafik
+  const n = Math.abs(raw);
+  if (n >= 1_000_000) return `${sign}${(n / 1_000_000).toLocaleString('id-ID', { minimumFractionDigits: 0, maximumFractionDigits: 1 })} jt`;
+  if (n >= 1_000) return `${sign}${(n / 1_000).toLocaleString('id-ID', { minimumFractionDigits: 0, maximumFractionDigits: 0 })} rb`;
+  return `${sign}${n}`;
 };

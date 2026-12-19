@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { FiChevronRight, FiShoppingCart, FiArrowLeft } from 'react-icons/fi';
+import { FiChevronRight, FiShoppingCart, FiArrowLeft, FiPackage } from 'react-icons/fi';
 import { productApi } from '../../services';
 import { useFetch } from '../../utils/useFetch';
 import { usePageTitle } from '../../utils/pageTitle';
@@ -11,7 +11,7 @@ import ProductCard from '../../components/customer/ProductCard';
 import { FryOptions } from '../../components/customer/AddToCart';
 import { Page, Section, SectionHead } from '../../components/customer/PublicUI';
 import { QuantityInput } from '../../components/common/Form';
-import { Loader, ErrorState } from '../../components/common/Feedback';
+import { Loader, ErrorState, EmptyState } from '../../components/common/Feedback';
 import { formatRupiah } from '../../utils/format';
 import { useFloatingBarSpace } from '../../utils/floatingBar';
 import { btn, cn, eyebrow, hScroll, iconBtn, priceText, tag } from '../../utils/ui';
@@ -36,6 +36,22 @@ export default function ProductDetailPage() {
   useFloatingBarSpace(barRef, Boolean(product.data));
 
   if (product.loading) return <Loader />;
+  // 404 = produk sudah dihapus / alamat salah → "Coba lagi" tidak ada gunanya, arahkan ke katalog
+  if (product.error?.status === 404)
+    return (
+      <Page>
+        <EmptyState
+          icon={FiPackage}
+          title="Produk ini sudah tidak tersedia"
+          text="Mungkin produknya sudah dihapus atau alamatnya salah. Lihat produk lain di katalog."
+          action={
+            <Link to="/katalog" className={btn('dark', 'md')}>
+              Lihat katalog
+            </Link>
+          }
+        />
+      </Page>
+    );
   if (product.error)
     return (
       <Page>

@@ -127,9 +127,9 @@ Mengikuti buku kas UMKM di `capullet.sql`: setiap baris = `nama_barang` + `subto
 
 | Method | Endpoint | Body / query | Keterangan |
 |---|---|---|---|
-| POST | `/reviews` | `{ name, rating, comment, website? }` (nama ≤ 100, ulasan 5–1000 karakter) | ulasan untuk toko; sentimen dianalisis otomatis (`sumber = 'asli'`). `website` = honeypot: bila terisi, respons tetap 201 tetapi ulasan **tidak disimpan** |
-| GET | `/reviews/latest?limit=5` | – | "Kata pembeli" di beranda: hanya ulasan aktif, **positif, bintang 5, teks ≥ 40 karakter**, urut skor sentimen tertinggi lalu terbaru; `limit` maks. 5 |
-| GET 🔒 | `/reviews` | `search, sentiment=positif|negatif|campuran|belum, rating, source=asli|google|dummy, status=active|hidden` | `{ reviews, summary: { total, positif, negatif, campuran, belum, avgRating } }` (pagination dilakukan di frontend, 10 per halaman) |
+| POST | `/reviews` | `{ name, rating, comment, website? }` (nama ≤ 100, ulasan 5–1000 karakter) | ulasan untuk toko; sentimen dianalisis otomatis (`sumber = 'asli'`). Ulasan baru **disimpan tersembunyi** (`is_aktif = 0`) dan baru tampil di beranda setelah admin menampilkannya (tombol mata). Respons hanya berisi `{ id, name, profile, rating, comment, source, createdAt }`. `website` = honeypot: bila terisi, respons tetap 201 tetapi ulasan **tidak disimpan** |
+| GET | `/reviews/latest?limit=5` | – | "Kata pembeli" di beranda: hanya ulasan aktif, **bukan dummy, positif, bintang 5, teks ≥ 40 karakter**, urut skor sentimen tertinggi lalu terbaru; `limit` maks. 5. Hanya kolom publik yang dikirim (tanpa skor/sumber AI) |
+| GET 🔒 | `/reviews` | `search, sentiment=positif|negatif|campuran|belum, rating, source=asli|google|dummy, status=active|hidden` | `{ reviews, summary: { total, positif, negatif, campuran, belum, avgRating, menungguTinjau } }` — `menungguTinjau` = ulasan dari website yang masih tersembunyi (pagination dilakukan di frontend, 10 per halaman) |
 | PATCH 🔒 | `/reviews/:id` | `{ isActive }` | tampilkan / sembunyikan |
 | POST 🔒 | `/reviews/analyze` | `{ all? }` | isi sentimen/skor yang masih kosong (label manual dipertahankan) |
 | DELETE 🔒 | `/reviews/:id` | – | |

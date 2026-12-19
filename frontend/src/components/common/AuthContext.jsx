@@ -38,7 +38,11 @@ export function AuthProvider({ children }) {
         setUser(merged);
         localStorage.setItem(USER_KEY, JSON.stringify(merged));
       })
-      .catch(clearSession)
+      // hanya keluar bila sesi memang tidak berlaku (401); saat server lambat / restart / error 5xx / 429,
+      // data admin yang tersimpan tetap dipakai agar pekerjaan yang belum disimpan tidak hilang
+      .catch((err) => {
+        if (err?.status === 401) clearSession();
+      })
       .finally(() => setChecking(false));
   }, [clearSession]);
 

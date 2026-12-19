@@ -8,20 +8,37 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 const CartContext = createContext(null);
 const CART_KEY = 'capullet_cart_v2';
 
+/** Item keranjang yang aman dipakai (data dari localStorage tidak bisa dipercaya begitu saja). */
+const isValidItem = (it) =>
+  Boolean(it) &&
+  typeof it === 'object' &&
+  typeof it.key === 'string' &&
+  Number.isInteger(Number(it.productId)) &&
+  typeof it.name === 'string' &&
+  Number.isFinite(it.qty) &&
+  it.qty > 0 &&
+  Number.isFinite(it.price);
+
 const itemKey = (productId, fried) => `${productId}-${fried ? 1 : 0}`;
 const unitPrice = (product, fried) => product.price + (fried && product.canFry ? product.fryPrice || 0 : 0);
 
 export function CartProvider({ children }) {
+  // Keranjang tersimpan bisa rusak / berformat lama → hanya item yang bentuknya benar yang dipakai
   const [items, setItems] = useState(() => {
     try {
-      return JSON.parse(localStorage.getItem(CART_KEY)) || [];
+      const saved = JSON.parse(localStorage.getItem(CART_KEY));
+      return Array.isArray(saved) ? saved.filter(isValidItem) : [];
     } catch {
       return [];
     }
   });
 
   useEffect(() => {
-    localStorage.setItem(CART_KEY, JSON.stringify(items));
+    try {
+      localStorage.setItem(CART_KEY, JSON.stringify(items));
+    } catch {
+      /* mode privat / penyimpanan penuh: keranjang tetap jalan, hanya tidak tersimpan */
+    }
   }, [items]);
 
   const addItem = useCallback((product, qty = 1, fried = false) => {

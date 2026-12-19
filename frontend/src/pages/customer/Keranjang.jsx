@@ -15,6 +15,7 @@ import { orderWaLink } from '../../utils/formatLinkWhatsApp';
 import { useContent } from '../../services/contentService';
 import { Page, PageHead } from '../../components/customer/PublicUI';
 import { useFloatingBarSpace } from '../../utils/floatingBar';
+import { isStandalone } from '../../utils/installApp';
 import { btn, card, cn, inputBare, inputCls, inputIconWrap, linkChev, optionCard, priceText, radioDot } from '../../utils/ui';
 
 const FORM_KEY = 'capullet_checkout_form';
@@ -121,8 +122,11 @@ export default function CartPage() {
       return;
     }
     setSubmitting(true);
-    // Buka tab lebih dulu (sinkron dengan klik) supaya tidak diblokir pop-up blocker
-    const waWindow = window.open('', '_blank');
+    // Buka tab lebih dulu (sinkron dengan klik) supaya tidak diblokir pop-up blocker.
+    // Kecuali di aplikasi yang ter-install (PWA): di iPhone, tab kosong dari window.open bisa tertinggal
+    // tanpa pernah membuka WhatsApp → di sana WhatsApp dibuka langsung setelah pesanan tersimpan.
+    const standalone = isStandalone();
+    const waWindow = standalone ? null : window.open('', '_blank');
     try {
       const order = await orderApi.create({
         ...form,
@@ -137,7 +141,9 @@ export default function CartPage() {
       );
       placed.current = true;
       clearCart();
-      navigate(`/pesanan/${order.code}`, { replace: true, state: { order, waUrl: url, opened: Boolean(waWindow) } });
+      navigate(`/pesanan/${order.code}`, { replace: true, state: { order, waUrl: url, opened: Boolean(waWindow) || standalone } });
+      // halaman "Pesanan berhasil" sudah tampil lebih dulu dan punya tombol WhatsApp sebagai cadangan
+      if (standalone) window.location.href = url;
     } catch (err) {
       waWindow?.close();
       setErrors(err.errors || {});

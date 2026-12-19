@@ -260,6 +260,15 @@ Yang sudah diterapkan:
 * Riwayat pemakaian AI (tabel `riwayat_ai`, disimpan 365 hari – atur dengan `AI_HISTORY_DAYS`).
 * Upload gambar: isi file diperiksa (bukan hanya ekstensinya), dibatasi ukurannya, dan metadata EXIF (lokasi GPS, merek HP, dll.) dihapus otomatis. Orientasi foto JPG tetap dipertahankan.
 * AI service hanya menerima request yang membawa `AI_SERVICE_KEY` dan berjalan di `127.0.0.1`.
+* Ulasan dari website masuk **tersembunyi** dan baru tampil di beranda setelah ditinjau admin (menu Ulasan menampilkan pengingat "N ulasan belum ditampilkan"). Beranda tidak pernah menampilkan ulasan dummy.
+* `frontend/vercel.json` menambahkan header keamanan (`X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`) untuk halaman website.
+* Link Google Maps di Konten toko wajib diawali `https://`.
+* Bila data keranjang di browser rusak, website membuangnya dan tetap tampil; error tak terduga ditangkap `ErrorBoundary` (tombol "Muat ulang halaman") alih-alih layar putih.
+
+### Performa
+
+* Halaman panel admin dimuat terpisah (*lazy loading*), jadi pembeli tidak ikut mengunduh kode admin.
+* Gambar contoh di `backend/uploads/images/` sudah dikecilkan (maks. 800 px). Foto hero beranda memakai `frontend/src/assets/hero-image.webp` (±44 KB). Foto yang diunggah admin otomatis dikecilkan di browser sebelum dikirim (maks. 800 px, 1200 px untuk Tentang Kami), jadi tidak perlu dikompres manual.
 
 Sebelum website online, pastikan di `backend/.env`:
 
@@ -268,10 +277,10 @@ Sebelum website online, pastikan di `backend/.env`:
 | `NODE_ENV` | `production` — backend **menolak jalan** bila `JWT_SECRET` lemah atau `CORS_ORIGIN` kosong |
 | `JWT_SECRET` | Teks acak minimal 32 karakter (jangan sama dengan milik development) |
 | `CORS_ORIGIN` | Alamat website, mis. `https://capullet.com` |
-| `TRUST_PROXY` | Jumlah proxy di depan backend, agar rate limit membaca IP asli pengunjung. `1` bila backend diakses langsung lewat hosting (Railway, Render, Nginx). **`2` untuk susunan Netlify → Railway** (`frontend/netlify.toml` meneruskan `/api` ke Railway, jadi ada dua proxy). Bila salah, semua pengunjung terbaca dengan IP yang sama dan batas ulasan/pesanan/login berlaku untuk semua orang sekaligus. |
+| `TRUST_PROXY` | Jumlah proxy di depan backend, agar rate limit membaca IP asli pengunjung. `1` bila backend diakses langsung lewat hosting (Railway, Render, Nginx). **`2` untuk susunan Vercel → Railway** (`frontend/vercel.json` meneruskan `/api` ke Railway, jadi ada dua proxy). Bila salah, semua pengunjung terbaca dengan IP yang sama dan batas ulasan/pesanan/login berlaku untuk semua orang sekaligus. |
 | `AI_SERVICE_KEY` | Kunci acak, sama dengan yang dipakai AI service |
 
-> 💡 **Cek `TRUST_PROXY` setelah deploy:** login ke panel admin dari HP (data seluler) lalu dari laptop (Wi‑Fi), kemudian buka **Log aktivitas**. Kedua login harus menampilkan IP yang **berbeda** dan bukan IP server Netlify/Railway. Bila sama, naikkan/turunkan nilai `TRUST_PROXY`.
+> 💡 **Cek `TRUST_PROXY` setelah deploy:** login ke panel admin dari HP (data seluler) lalu dari laptop (Wi‑Fi), kemudian buka **Log aktivitas**. Kedua login harus menampilkan IP yang **berbeda** dan bukan IP server Vercel/Railway. Bila sama, naikkan/turunkan nilai `TRUST_PROXY`.
 
 ### Aplikasi (PWA)
 

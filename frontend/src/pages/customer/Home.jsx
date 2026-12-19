@@ -12,7 +12,7 @@ import { formatRupiah } from '../../utils/format';
 import { STORE, assetUrl } from '../../utils/config';
 import { useContent } from '../../services/contentService';
 import { waLink } from '../../utils/formatLinkWhatsApp';
-import heroImg from '../../assets/hero-image.jpg';
+import heroImg from '../../assets/hero-image.webp'; // 1600px WebP (sebelumnya JPG 1,9 MB)
 import aboutImg from '../../assets/about-home.jpg';
 import { Container, CtaCard, Faq, Section, SectionHead, ctaBtn } from '../../components/customer/PublicUI';
 import { btn, cn, eyebrow, hScroll, linkChev, priceText, tag } from '../../utils/ui';

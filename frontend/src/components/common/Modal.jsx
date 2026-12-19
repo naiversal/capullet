@@ -5,18 +5,74 @@ import { btn, cn, iconBtn } from '../../utils/ui';
 
 const SIZES = { sm: 'sm:max-w-[400px]', md: 'sm:max-w-[520px]', lg: 'sm:max-w-[720px]' };
 
+const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+// pop up yang sedang terbuka, urut dari bawah ke atas; hanya yang paling atas yang mengunci fokus
+const trapStack = [];
+
+/**
+ * Kunci fokus keyboard di dalam pop up selama terbuka (Tab / Shift+Tab berputar di dalam panel),
+ * lalu kembalikan fokus ke tombol yang membukanya saat ditutup.
+ */
+export function useFocusTrap(open, panelRef) {
+  // Catat tombol pembuka saat pop up mulai digambar: kolom ber-autoFocus di dalam pop up
+  // sudah mengambil fokus sebelum useEffect berjalan.
+  const openerRef = useRef(null);
+  const wasOpen = useRef(false);
+  if (open && !wasOpen.current) openerRef.current = document.activeElement;
+  wasOpen.current = open;
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const previous = openerRef.current;
+    const entry = {};
+    trapStack.push(entry);
+    const onKey = (e) => {
+      if (e.key !== 'Tab' || trapStack[trapStack.length - 1] !== entry) return;
+      const panel = panelRef.current;
+      if (!panel) return;
+      const items = [...panel.querySelectorAll(FOCUSABLE)].filter((el) => el.getClientRects().length > 0);
+      if (!items.length) {
+        e.preventDefault();
+        panel.focus();
+        return;
+      }
+      const first = items[0];
+      const last = items[items.length - 1];
+      const active = document.activeElement;
+      const inside = panel.contains(active);
+      if (e.shiftKey && (!inside || active === first || active === panel)) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && (!inside || active === last)) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      const i = trapStack.indexOf(entry);
+      if (i >= 0) trapStack.splice(i, 1);
+      // kembalikan fokus ke pemicu (bila masih ada di halaman, mis. bukan baris yang baru dihapus)
+      if (previous && typeof previous.focus === 'function' && document.contains(previous)) previous.focus({ preventScroll: true });
+    };
+  }, [open, panelRef]);
+}
+
 /** Modal: bottom sheet di mobile, dialog di tengah layar mulai 600px. */
 export function Modal({ open, title, onClose, children, footer, size = 'md' }) {
   const panelRef = useRef(null);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
+  useFocusTrap(open, panelRef);
 
   useEffect(() => {
     if (!open) return undefined;
     const onKey = (e) => e.key === 'Escape' && onCloseRef.current?.();
     document.addEventListener('keydown', onKey);
     document.body.classList.add('overflow-hidden');
-    panelRef.current?.focus();
+    // biarkan kolom ber-autoFocus di dalam pop up tetap terfokus
+    if (!panelRef.current?.contains(document.activeElement)) panelRef.current?.focus();
     return () => {
       document.removeEventListener('keydown', onKey);
       document.body.classList.remove('overflow-hidden');
@@ -68,6 +124,7 @@ export function Modal({ open, title, onClose, children, footer, size = 'md' }) {
 export function ConfirmDialog({ open, title = 'Ya, lanjutkan', message, confirmText = 'Hapus', cancelText = 'Batal', onConfirm, onClose, danger = true, safeFirst = false, icon }) {
   const [busy, setBusy] = useState(false);
   const panelRef = useRef(null);
+  useFocusTrap(open, panelRef);
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
   const busyRef = useRef(busy);

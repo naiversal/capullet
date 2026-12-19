@@ -109,6 +109,8 @@ exports.update = async (req, res) => {
     if (b[key] === undefined) return;
     const value = String(b[key] ?? '').trim();
     if (value.length > max) errors[key] = `Maksimal ${max} karakter`;
+    // tautan yang dirender sebagai <a href> wajib https:// (menolak javascript:, http:, dll.)
+    else if (key === 'maps_url' && value && !/^https:\/\/\S+$/i.test(value)) errors[key] = 'Link harus diawali https://';
     updates[key] = value;
   });
   if (b.hours !== undefined) {

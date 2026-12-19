@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { FiLogOut, FiMenu, FiAlertTriangle } from 'react-icons/fi';
 import SidebarAdmin from './SidebarAdmin';
@@ -9,6 +9,7 @@ import { orderApi } from '../../services';
 import { STORE } from '../../utils/config';
 import { iconBtn } from '../../utils/ui';
 import InstallPrompt from '../common/InstallPrompt';
+import { Loader } from '../common/Feedback';
 
 
 export default function AdminLayout() {
@@ -70,7 +71,10 @@ export default function AdminLayout() {
               </Link>
             </div>
           )}
-          <Outlet />
+          {/* halaman admin dimuat terpisah: sidebar tetap tampil selama halaman dimuat */}
+          <Suspense fallback={<Loader />}>
+            <Outlet />
+          </Suspense>
         </main>
         <p className="pt-5 pb-6 text-center text-[11.5px] text-subtle print:hidden">© {new Date().getFullYear()} Capullet. All rights reserved.</p>
       </div>

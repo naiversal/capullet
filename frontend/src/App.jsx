@@ -1,6 +1,7 @@
+import { lazy, Suspense } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
+import { Loader } from './components/common/Feedback';
 import PublicLayout from './components/common/PublicLayout';
-import AdminLayout from './components/admin/AdminLayout';
 import { ProtectedRoute } from './components/common/Shared';
 import { RouteTitle } from './utils/pageTitle';
 import { AppManifest } from './utils/installApp';
@@ -16,22 +17,24 @@ import Kontak from './pages/customer/Kontak';
 import KebijakanPrivasi from './pages/customer/KebijakanPrivasi';
 import NotFound from './pages/customer/NotFound';
 
-// Halaman admin (aktor: Admin)
-import Login from './pages/admin/Login';
-import Dashboard from './pages/admin/Dashboard';
-import KelolaProduk from './pages/admin/KelolaProduk';
-import FormProduk from './pages/admin/FormProduk';
-import KelolaKategori from './pages/admin/KelolaKategori';
-import KelolaPesanan from './pages/admin/KelolaPesanan';
-import KelolaPenjualan from './pages/admin/KelolaPenjualan';
-import BelanjaBahanBaku from './pages/admin/BelanjaBahanBaku';
-import LaporanPenjualan from './pages/admin/LaporanPenjualan';
-import LaporanBelanja from './pages/admin/LaporanBelanja';
-import UlasanSentimen from './pages/admin/UlasanSentimen';
-import KelolaKonten from './pages/admin/KelolaKonten';
-import Akun from './pages/admin/Akun';
-import LogAktivitas from './pages/admin/LogAktivitas';
-import RiwayatAI from './pages/admin/RiwayatAI';
+// Halaman admin (aktor: Admin) – dimuat terpisah (lazy) saat /admin dibuka, agar pembeli
+// tidak ikut mengunduh kode panel admin.
+const AdminLayout = lazy(() => import('./components/admin/AdminLayout'));
+const Login = lazy(() => import('./pages/admin/Login'));
+const Dashboard = lazy(() => import('./pages/admin/Dashboard'));
+const KelolaProduk = lazy(() => import('./pages/admin/KelolaProduk'));
+const FormProduk = lazy(() => import('./pages/admin/FormProduk'));
+const KelolaKategori = lazy(() => import('./pages/admin/KelolaKategori'));
+const KelolaPesanan = lazy(() => import('./pages/admin/KelolaPesanan'));
+const KelolaPenjualan = lazy(() => import('./pages/admin/KelolaPenjualan'));
+const BelanjaBahanBaku = lazy(() => import('./pages/admin/BelanjaBahanBaku'));
+const LaporanPenjualan = lazy(() => import('./pages/admin/LaporanPenjualan'));
+const LaporanBelanja = lazy(() => import('./pages/admin/LaporanBelanja'));
+const UlasanSentimen = lazy(() => import('./pages/admin/UlasanSentimen'));
+const KelolaKonten = lazy(() => import('./pages/admin/KelolaKonten'));
+const Akun = lazy(() => import('./pages/admin/Akun'));
+const LogAktivitas = lazy(() => import('./pages/admin/LogAktivitas'));
+const RiwayatAI = lazy(() => import('./pages/admin/RiwayatAI'));
 
 /** Routing halaman publik (pelanggan) & panel admin. */
 export default function App() {
@@ -53,12 +56,21 @@ export default function App() {
           <Route path="*" element={<NotFound />} />
         </Route>
 
-        <Route path="admin/login" element={<Login />} />
+        <Route
+          path="admin/login"
+          element={
+            <Suspense fallback={<Loader />}>
+              <Login />
+            </Suspense>
+          }
+        />
         <Route
           path="admin"
           element={
             <ProtectedRoute>
-              <AdminLayout />
+              <Suspense fallback={<Loader />}>
+                <AdminLayout />
+              </Suspense>
             </ProtectedRoute>
           }
         >

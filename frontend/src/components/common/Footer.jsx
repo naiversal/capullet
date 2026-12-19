@@ -52,7 +52,7 @@ export default function Footer() {
           <ul className="grid grid-cols-2 gap-x-4 text-sm sm:grid-cols-1">
             {NAV.map((n) => (
               <li key={n.to}>
-                <Link to={n.to} className="inline-flex min-h-10 items-center text-foot hover:text-white">
+                <Link to={n.to} className="inline-flex min-h-11 items-center text-foot hover:text-white">
                   {n.label}
                 </Link>
               </li>
@@ -73,12 +73,12 @@ export default function Footer() {
         <div className="flex items-center justify-between gap-4 border-t border-white/12 pt-5 text-xs text-subtle sm:col-span-2 lg:col-span-full">
           <p>
             © {new Date().getFullYear()} Capullet. All rights reserved.{' '}
-            <Link to="/kebijakan-privasi" className="ml-1 whitespace-nowrap text-subtle underline-offset-2 transition hover:text-white hover:underline">
+            <Link to="/kebijakan-privasi" className="-my-3.5 ml-1 inline-block py-3.5 whitespace-nowrap text-subtle underline-offset-2 transition hover:text-white hover:underline">
               Kebijakan Privasi
             </Link>
           </p>
           {/* Akses panel admin: sengaja kecil & pudar agar tidak mengganggu pembeli. /admin → login bila belum masuk. */}
-          <Link to="/admin" className="-my-2.5 inline-flex shrink-0 items-center gap-1 py-2.5 text-subtle no-underline transition hover:text-white">
+          <Link to="/admin" className="-my-3.5 inline-flex shrink-0 items-center gap-1 py-3.5 text-subtle no-underline transition hover:text-white">
             <FiLock aria-hidden className="text-[11px]" />
             Masuk admin
           </Link>
