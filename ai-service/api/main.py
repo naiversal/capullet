@@ -18,11 +18,6 @@ from fastapi.middleware.cors import CORSMiddleware
 app = FastAPI(title="Capullet AI Service")
 
 # ---------- Keamanan ----------
-# Layanan ini dipanggil oleh BACKEND (server ke server), bukan langsung oleh browser, sehingga:
-#  1. CORS tidak dibuka untuk semua situs. Isi AI_CORS_ORIGINS (pisahkan koma) hanya bila memang perlu.
-#  2. Setiap request /api/* wajib membawa header X-AI-Key yang sama dengan AI_SERVICE_KEY
-#     (nilai yang sama juga diisi di backend/.env) agar kuota Gemini tidak dipakai orang lain.
-#  3. Jalankan uvicorn dengan --host 127.0.0.1 (bawaan) supaya port 8000 tidak terbuka ke internet.
 AI_SERVICE_KEY = os.getenv("AI_SERVICE_KEY", "")
 if not AI_SERVICE_KEY:
     logging.warning("AI_SERVICE_KEY belum diisi: endpoint /api/* bisa dipanggil siapa saja. Isi sebelum online!")
@@ -45,18 +40,30 @@ async def require_service_key(request: Request, call_next):
             return JSONResponse(status_code=401, content={"detail": "Kunci layanan AI tidak valid"})
     return await call_next(request)
 
-# ---------- Analisis sentimen (model Naive Bayes dari model_sentimen_kuliner.ipynb) ----------
+# ---------- Analisis sentimen (model Logistic Regression 3 kelas) ----------
 BASE_DIR = Path(__file__).resolve().parent.parent  # folder ai-service/
-SENTIMENT_MODEL_NAME = "nb-tfidf-bigram-v1"
+SENTIMENT_MODEL_NAME = "logreg-tfidf-trigram-food-3cls-v1"
+ALLOWED_LABELS = {"positif", "negatif", "campuran"}
+
 sentiment_model = joblib.load(BASE_DIR / "model_sentimen_kuliner.joblib")
 with open(BASE_DIR / "slang_dict.json", "r", encoding="utf-8") as f:
     SLANG_DICT = json.load(f)
 
+KATA_KONTRAS_RE = re.compile(
+    r"\b(tapi|tp|namun|however|but|cuma|cuman|sayang|sayangnya|padahal|meski|meskipun|walaupun|walau)\b",
+    re.IGNORECASE,
+)
+
 
 def clean_text(text: str) -> str:
-    """Preprocessing yang SAMA PERSIS dengan saat pelatihan di notebook."""
     text = str(text).lower()
     text = re.sub(r"http\S+|www\.\S+|@\w+|#\w+", " ", text)
+    text = re.sub(
+        r"\b(tidak|gak|gk|ga|nggak|nga)\s+ada\s+(yang|yg)\s+(zonk|kecewa|gagal)\b",
+        "sangat bagus",
+        text,
+    )
+    text = re.sub(r"\btanpa\s+berasa\s+karet\b", "tidak keras", text)
     text = re.sub(r"(.)\1{2,}", r"\1", text)
     text = re.sub(r"[^a-z0-9\s]", " ", text)
     tokens = text.split()
@@ -65,32 +72,43 @@ def clean_text(text: str) -> str:
 
 
 class SentimentRequest(BaseModel):
-    texts: List[str] = Field(..., min_length=1, max_length=500, example=["Enak bangeet, renyah!", "Kemasannya bocor, kecewa"])
+    texts: List[str] = Field(
+        ...,
+        min_length=1,
+        max_length=500,
+        example=["Enak bangeet, renyah!", "Kemasannya bocor, kecewa", "Rasanya enak tapi porsinya kecil"],
+    )
 
 
 class SentimentItem(BaseModel):
-    label: Optional[str]  # "positif" | "negatif" | None (teks kosong setelah dibersihkan)
+    label: Optional[str]  # "positif" | "negatif" | "campuran" | None
     score: float          # P(positif) - P(negatif), rentang -1..1
     confidence: float     # peluang label terpilih, 0..1
 
 
 class SentimentResponse(BaseModel):
     model: str
+    classes: List[str]
     results: List[SentimentItem]
 
 
 @app.get("/health")
 def health():
-    return {"status": "ok", "sentiment_model": SENTIMENT_MODEL_NAME}
+    classes = [str(c) for c in getattr(sentiment_model, "classes_", [])]
+    return {
+        "status": "ok",
+        "sentiment_model": SENTIMENT_MODEL_NAME,
+        "classes": classes,
+        "is_3_class": set(classes) == ALLOWED_LABELS,
+    }
 
 
 @app.post("/api/sentiment", response_model=SentimentResponse)
 def predict_sentiment(payload: SentimentRequest):
+    classes = [str(c) for c in sentiment_model.classes_]
     cleaned = [clean_text(t) for t in payload.texts]
     to_predict = [c for c in cleaned if c]
     probs = sentiment_model.predict_proba(to_predict) if to_predict else []
-    classes = list(sentiment_model.classes_)
-    i_pos, i_neg = classes.index("positif"), classes.index("negatif")
 
     results, k = [], 0
     for c in cleaned:
@@ -99,13 +117,17 @@ def predict_sentiment(payload: SentimentRequest):
             continue
         p = probs[k]
         k += 1
-        label = "positif" if p[i_pos] >= p[i_neg] else "negatif"
+        prob_map = dict(zip(classes, p))
+        best_idx = int(p.argmax())
+        label = classes[best_idx]
+        p_pos = float(prob_map.get("positif", 0.0))
+        p_neg = float(prob_map.get("negatif", 0.0))
         results.append(SentimentItem(
             label=label,
-            score=round(float(p[i_pos] - p[i_neg]), 4),
-            confidence=round(float(max(p[i_pos], p[i_neg])), 4),
+            score=round(p_pos - p_neg, 4),
+            confidence=round(float(p[best_idx]), 4),
         ))
-    return SentimentResponse(model=SENTIMENT_MODEL_NAME, results=results)
+    return SentimentResponse(model=SENTIMENT_MODEL_NAME, classes=classes, results=results)
 
 
 # ---------- Generator deskripsi produk (Gemini) ----------
@@ -115,26 +137,26 @@ class ProductDescriptionRequest(BaseModel):
     price: int = Field(..., example=15000)
     highlights: List[str] = Field(
         default=[],
-        example=["Pisang kepok pilihan", "Cokelat premium tebal", "Tanpa pengawet"]
+        example=["Pisang kepok pilihan", "Cokelat premium tebal", "Tanpa pengawet"],
     )
     sentiment_summary: Optional[str] = Field(
         default=None,
-        example="Mayoritas pelanggan memuji tekstur renyah dan cokelat yang tidak bikin enek"
+        example="Mayoritas pelanggan memuji tekstur renyah dan cokelat yang tidak bikin enek",
     )
     tone: str = Field(default="ramah_kuliner", example="ramah_kuliner")
+
 
 class ProductDescriptionResponse(BaseModel):
     tagline: str
     description: str
-    highlights_bullet: List[str]
+    highlights_bullet: List[str] = Field(default_factory=list)
     model: str = ""
 
-# Model Gemini bisa diganti lewat .env tanpa mengubah kode
+
 GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
 
 
 def gemini_error(e: Exception) -> HTTPException:
-    """Ubah error Gemini menjadi pesan yang bisa dipahami admin. Detail teknis hanya ditulis di log."""
     code = getattr(e, "code", None)
     status = str(getattr(e, "status", "") or "").upper()
     text = str(e).upper()
@@ -154,37 +176,42 @@ def gemini_error(e: Exception) -> HTTPException:
 async def generate_product_description(payload: ProductDescriptionRequest):
     api_key = os.getenv("GEMINI_API_KEY")
     if not api_key:
-        raise HTTPException(status_code=503, detail="Layanan AI belum dikonfigurasi (GEMINI_API_KEY kosong). Hubungi pengelola server.")
+        raise HTTPException(
+            status_code=503,
+            detail="Layanan AI belum dikonfigurasi (GEMINI_API_KEY kosong). Hubungi pengelola server.",
+        )
 
     client = genai.Client(api_key=api_key)
+    category_clean = re.sub(r"^\s*kategori\s+", "", payload.category, flags=re.IGNORECASE).strip()
+
+    system_instruction = (
+        "Kamu adalah copywriter katalog kuliner Capullet. "
+        "Tulis HANYA satu paragraf penjelasan produk yang singkat (maksimal 3 kalimat, sekitar 45-60 kata). "
+        "Gunakan hanya fakta yang diberikan tanpa mengarang."
+    )
 
     prompt = f"""
-    Buatkan deskripsi produk kuliner untuk katalog toko online Capullet berdasarkan data berikut.
-    ATURAN KETAT: Gunakan HANYA fakta yang tertulis di bawah ini. Jangan mengarang bahan, sertifikasi, atau klaim yang tidak disebutkan.
+Data Produk:
+- Nama: {payload.name.strip()}
+- Kategori: {category_clean}
+- Ringkasan Ulasan: {(payload.sentiment_summary or 'Belum ada').strip()}
+- Gaya Bahasa: {payload.tone.strip()}
 
-    Data Produk:
-    - Nama Produk: {payload.name}
-    - Kategori: {payload.category}
-    - Harga: Rp{payload.price:,}
-    - Keunggulan/Bahan: {', '.join(payload.highlights) if payload.highlights else 'Tidak disebutkan'}
-    - Ringkasan Ulasan Pelanggan: {payload.sentiment_summary or 'Belum ada ringkasan ulasan'}
-    - Gaya Bahasa: {payload.tone}
-
-    Keluarkan hasil dalam format JSON valid dengan struktur persis seperti ini:
-    {{
-      "tagline": "1 kalimat singkat menarik maksimal 10 kata",
-      "description": "2-3 kalimat deskripsi produk yang menggugah selera dan informatif",
-      "highlights_bullet": ["poin keunggulan 1", "poin keunggulan 2", "poin keunggulan 3"]
-    }}
-    """
+Balas HANYA JSON valid:
+{{
+  "tagline": "maksimal 6 kata",
+  "description": "1 paragraf singkat (3-4 kalimat)"
+}}
+"""
 
     try:
         response = client.models.generate_content(
             model=GEMINI_MODEL,
             contents=prompt,
             config=types.GenerateContentConfig(
+                system_instruction=system_instruction,
                 response_mime_type="application/json",
-                temperature=0.6,
+                temperature=0.3,
             ),
         )
     except Exception as e:
@@ -192,9 +219,16 @@ async def generate_product_description(payload: ProductDescriptionRequest):
         raise gemini_error(e)
 
     try:
-        result_data = json.loads(response.text or "")
-        result_data["model"] = GEMINI_MODEL
-        return ProductDescriptionResponse(**result_data)
+        raw = json.loads(response.text or "")
+        desc = re.sub(r"(\n|\r)+", " ", str(raw.get("description", "")).strip())
+        desc = re.sub(r"\s{2,}", " ", desc)
+
+        return ProductDescriptionResponse(
+            tagline=str(raw.get("tagline", "")).strip(),
+            description=desc,
+            highlights_bullet=[],
+            model=GEMINI_MODEL,
+        )
     except Exception as e:
         logging.error("Format jawaban Gemini tidak sesuai: %r | %s", e, (response.text or "")[:300])
         raise HTTPException(status_code=502, detail="Jawaban AI tidak sesuai format. Coba buat ulang.")
