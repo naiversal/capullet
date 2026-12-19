@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { FiSave, FiPhone, FiClock, FiInfo, FiHelpCircle, FiPlus, FiTrash2, FiEdit2, FiImage, FiUpload, FiX, FiEyeOff, FiShield, FiArrowUp, FiArrowDown, FiExternalLink, FiRotateCcw } from 'react-icons/fi';
+import { FiSave, FiPhone, FiClock, FiInfo, FiHelpCircle, FiPlus, FiTrash2, FiEdit2, FiImage, FiUpload, FiX, FiEyeOff, FiShield, FiArrowUp, FiArrowDown, FiExternalLink, FiRotateCcw, FiAlertTriangle } from 'react-icons/fi';
 import { contentApi, faqApi, aboutApi } from '../../services';
 import { invalidateContent, parseContent } from '../../services/contentService';
 import { useFetch } from '../../utils/useFetch';
@@ -13,6 +13,7 @@ import { readImageFile } from '../../utils/image';
 import { assetUrl } from '../../utils/config';
 import { btn, cardPad, chip, cn, inputCls } from '../../utils/ui';
 import { PRIVACY_PLACEHOLDERS } from '../../utils/privacyPolicy';
+import { useDiscardGuard } from '../../utils/useDiscardGuard';
 
 const CONTACT_FIELDS = [
   // [kunci, label, contoh isian, opsional?]
@@ -33,31 +34,59 @@ const TABS = [
 /** Kelola Konten – pengaturan toko (pengaturan_toko), section Tentang Kami (tentang_kami), FAQ (faq) dan Kebijakan Privasi. */
 export default function KelolaKonten() {
   const [tab, setTab] = useState('toko');
+  // tab Info toko & Privasi melapor bila ada perubahan belum disimpan → tanya dulu sebelum pindah tab
+  const [dirty, setDirty] = useState(false);
+  const [pendingTab, setPendingTab] = useState(null);
+  const switchTab = (k) => {
+    if (k === tab) return;
+    if (dirty) setPendingTab(k);
+    else setTab(k);
+  };
   return (
     <>
       <PageHeader crumbs={[{ label: 'Konten' }]} title="Konten toko" subtitle="Info toko yang dilihat pembeli" />
       <div className="mb-3 flex gap-2" role="tablist">
         {TABS.map(([k, label]) => (
-          <button key={k} type="button" role="tab" aria-selected={tab === k} className={chip(tab === k)} onClick={() => setTab(k)}>
+          <button key={k} type="button" role="tab" aria-selected={tab === k} className={chip(tab === k)} onClick={() => switchTab(k)}>
             {label}
           </button>
         ))}
       </div>
-      {tab === 'toko' && <StoreSettings />}
+      {tab === 'toko' && <StoreSettings onDirtyChange={setDirty} />}
       {tab === 'tentang' && <AboutSections />}
       {tab === 'faq' && <FaqManager />}
-      {tab === 'privasi' && <PrivacyEditor />}
+      {tab === 'privasi' && <PrivacyEditor onDirtyChange={setDirty} />}
+      <ConfirmDialog
+        open={Boolean(pendingTab)}
+        icon={FiAlertTriangle}
+        title="Buang perubahan?"
+        message="Perubahan yang belum disimpan akan hilang."
+        cancelText="Lanjut mengedit"
+        confirmText="Buang"
+        safeFirst
+        onClose={() => setPendingTab(null)}
+        onConfirm={() => {
+          setDirty(false);
+          setTab(pendingTab);
+          setPendingTab(null);
+        }}
+      />
     </>
   );
 }
 
 /* ---------------- Info toko ---------------- */
-function StoreSettings() {
+function StoreSettings({ onDirtyChange }) {
   const toast = useToast();
   const { data, loading, error, reload } = useFetch(() => contentApi.get());
   const [form, setForm] = useState(null);
   const [errors, setErrors] = useState({});
   const [saving, setSaving] = useState(false);
+  const guard = useDiscardGuard(form, { ready: form !== null });
+  useEffect(() => {
+    onDirtyChange?.(guard.dirty);
+  }, [guard.dirty, onDirtyChange]);
+  useEffect(() => () => onDirtyChange?.(false), [onDirtyChange]);
 
   useEffect(() => {
     if (data) setForm(parseContent(data));
@@ -92,6 +121,7 @@ function StoreSettings() {
       };
       await contentApi.update(payload);
       invalidateContent();
+      guard.markClean();
       toast.success('Info toko disimpan');
     } catch (err) {
       setErrors(err.errors || {});
@@ -152,7 +182,7 @@ function StoreSettings() {
 /* ---------------- Kebijakan Privasi ---------------- */
 const PRIVACY_LIMITS = { sections: 20, title: 120, content: 4000 };
 
-function PrivacyEditor() {
+function PrivacyEditor({ onDirtyChange }) {
   const toast = useToast();
   const { data, loading, error, reload } = useFetch(() => contentApi.get());
   const [sections, setSections] = useState(null);
@@ -167,6 +197,13 @@ function PrivacyEditor() {
     setSections(parsed.privacy.map((s, i) => ({ ...s, key: `s${i}-${Date.now()}` })));
     setIsCustom(parsed.privacyCustom);
   }, [data]);
+
+  // "key" hanya penanda baris untuk React, tidak dihitung sebagai perubahan
+  const guard = useDiscardGuard(sections && sections.map(({ title, content }) => ({ title, content })), { ready: sections !== null });
+  useEffect(() => {
+    onDirtyChange?.(guard.dirty);
+  }, [guard.dirty, onDirtyChange]);
+  useEffect(() => () => onDirtyChange?.(false), [onDirtyChange]);
 
   if (loading && !sections) return <Loader />;
   if (error) return <ErrorState error={error} onRetry={reload} />;
@@ -195,6 +232,7 @@ function PrivacyEditor() {
       const parsed = parseContent(saved);
       setSections(parsed.privacy.map((s, i) => ({ ...s, key: `s${i}-${Date.now()}` })));
       setIsCustom(parsed.privacyCustom);
+      guard.markClean();
       toast.success(message);
     } catch (err) {
       setFormError(err.errors?.privacy_policy || err.message);
@@ -413,6 +451,9 @@ function SectionForm({ section, onClose, onSaved }) {
   const isEdit = Boolean(section.id);
   const [form, setForm] = useState({ title: section.title || '', content: section.content || '', order: section.order || '', isActive: section.isActive ?? true, image: section.image || null });
   const [errors, setErrors] = useState({});
+  // tanya dulu sebelum menutup bila ada isian yang sudah diubah (Batal, ×, Esc, ketuk di luar)
+  const guard = useDiscardGuard(form);
+  const close = () => guard.confirmLeave(onClose);
   const [saving, setSaving] = useState(false);
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
 
@@ -446,7 +487,7 @@ function SectionForm({ section, onClose, onSaved }) {
   };
 
   return (
-    <Modal open size="lg" title={isEdit ? 'Ubah bagian' : 'Bagian baru'} onClose={onClose} footer={<FormFooter form="section-form" saving={saving} onClose={onClose} />}>
+    <Modal open size="lg" title={isEdit ? 'Ubah bagian' : 'Bagian baru'} onClose={close} footer={<FormFooter form="section-form" saving={saving} onClose={close} />}>
       <form id="section-form" onSubmit={submit} noValidate>
         <div className="grid gap-x-3 sm:grid-cols-[1fr_150px]">
           <Field label="Judul" optional error={errors.title} htmlFor="sec-title">
@@ -465,6 +506,7 @@ function SectionForm({ section, onClose, onSaved }) {
           Tampilkan
         </label>
       </form>
+      {guard.dialog}
     </Modal>
   );
 }
@@ -557,6 +599,9 @@ function FaqForm({ faq, onClose, onSaved }) {
   const isEdit = Boolean(faq.id);
   const [form, setForm] = useState({ question: faq.question || '', answer: faq.answer || '', order: faq.order || '', isActive: faq.isActive ?? true });
   const [errors, setErrors] = useState({});
+  // tanya dulu sebelum menutup bila ada isian yang sudah diubah (Batal, ×, Esc, ketuk di luar)
+  const guard = useDiscardGuard(form);
+  const close = () => guard.confirmLeave(onClose);
   const [saving, setSaving] = useState(false);
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
 
@@ -583,7 +628,7 @@ function FaqForm({ faq, onClose, onSaved }) {
   };
 
   return (
-    <Modal open title={isEdit ? 'Ubah FAQ' : 'FAQ baru'} onClose={onClose} footer={<FormFooter form="faq-form" saving={saving} onClose={onClose} />}>
+    <Modal open title={isEdit ? 'Ubah FAQ' : 'FAQ baru'} onClose={close} footer={<FormFooter form="faq-form" saving={saving} onClose={close} />}>
       <form id="faq-form" onSubmit={submit} noValidate>
         <Field label="Pertanyaan" error={errors.question} htmlFor="faq-q">
           <input className={inputCls} id="faq-q" value={form.question} onChange={(e) => set('question', e.target.value)} />
@@ -599,6 +644,7 @@ function FaqForm({ faq, onClose, onSaved }) {
           Tampilkan
         </label>
       </form>
+      {guard.dialog}
     </Modal>
   );
 }

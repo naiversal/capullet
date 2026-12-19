@@ -14,6 +14,7 @@ import { DateRangeFilter } from '../../components/common/Shared';
 import { formatRupiah, formatDate, formatNumber, toDateKey } from '../../utils/format';
 import { UNITS } from '../../utils/config';
 import { btn, cn, inputCls } from '../../utils/ui';
+import { useDiscardGuard } from '../../utils/useDiscardGuard';
 
 const rowBtn = 'grid size-9 place-items-center rounded-full border-0 bg-transparent text-[17px]';
 const itemsLabel = (p) => p.items.map((it) => (it.qty ? `${it.name} ${formatNumber(it.qty)} ${it.unit}`.trim() : it.name)).join(', ');
@@ -139,6 +140,9 @@ function PurchaseForm({ purchase, onClose, onSaved }) {
     })) || [{ ...EMPTY_ITEM }],
   });
   const [errors, setErrors] = useState({});
+  // tanya dulu sebelum menutup bila ada isian yang sudah diubah (Batal, ×, Esc, ketuk di luar)
+  const guard = useDiscardGuard(form);
+  const close = () => guard.confirmLeave(onClose);
   const [saving, setSaving] = useState(false);
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
   const setItem = (i, patch) => set('items', form.items.map((it, idx) => (idx === i ? { ...it, ...patch } : it)));
@@ -194,13 +198,13 @@ function PurchaseForm({ purchase, onClose, onSaved }) {
       open
       size="lg"
       title={isEdit ? `Ubah belanja #${purchase.id}` : 'Catat belanja'}
-      onClose={onClose}
+      onClose={close}
       footer={
         <>
           <span className="w-full text-xs text-muted sm:mr-auto sm:w-auto">
             Total: <strong className="text-sm text-navy">{formatRupiah(total)}</strong>
           </span>
-          <button type="button" className={btn('soft')} onClick={onClose}>
+          <button type="button" className={btn('soft')} onClick={close}>
             Batal
           </button>
           <button type="submit" form="purchase-form" className={btn('dark')} disabled={saving}>
@@ -291,6 +295,7 @@ function PurchaseForm({ purchase, onClose, onSaved }) {
           ))}
         </datalist>
       </form>
+      {guard.dialog}
     </Modal>
   );
 }

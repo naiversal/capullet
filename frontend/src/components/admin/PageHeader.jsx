@@ -20,11 +20,21 @@ export const Breadcrumb = ({ items, root = { label: 'Admin', to: '/admin' } }) =
 );
 
 /** Header halaman admin: breadcrumb, judul, subjudul, tombol aksi. */
-export const PageHeader = ({ title, subtitle, actions, crumbs, back }) => (
+export const PageHeader = ({ title, subtitle, actions, crumbs, back, onBack }) => (
   <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
     <div className="flex min-w-0 items-start gap-2.5">
       {back && (
-        <Link to={back} className="grid size-10 shrink-0 place-items-center rounded-full border border-line bg-white text-lg text-navy" aria-label="Kembali">
+        <Link
+          to={back}
+          // onBack (opsional): mis. tanya "Buang perubahan?" dulu sebelum kembali
+          onClick={(e) => {
+            if (!onBack) return;
+            e.preventDefault();
+            onBack();
+          }}
+          className="grid size-10 shrink-0 place-items-center rounded-full border border-line bg-white text-lg text-navy"
+          aria-label="Kembali"
+        >
           <FiArrowLeft />
         </Link>
       )}

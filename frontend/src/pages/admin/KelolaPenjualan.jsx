@@ -16,6 +16,7 @@ import { SearchBox } from '../../components/customer/CategoryFilter';
 import { DateRangeFilter, DATE_PRESETS } from '../../components/common/Shared';
 import { formatRupiah, formatDate, formatNumber, toDateKey, dateRangeKeys } from '../../utils/format';
 import { adminTools, btn, cardPad, cn, inputCls, itemBtn, itemCard, listGrid } from '../../utils/ui';
+import { useDiscardGuard } from '../../utils/useDiscardGuard';
 
 const itemsLabel = (s) => s.items.map((it) => `${it.qty}× ${it.productName}`).join(', ');
 
@@ -211,6 +212,9 @@ function SaleForm({ sale, onClose, onSaved }) {
     items: sale.items?.map((it) => ({ productId: String(it.productId), qty: it.qty, price: it.price })) || [{ productId: '', qty: 1, price: '' }],
   });
   const [errors, setErrors] = useState({});
+  // tanya dulu sebelum menutup bila ada isian yang sudah diubah (Batal, ×, Esc, ketuk di luar)
+  const guard = useDiscardGuard(form);
+  const close = () => guard.confirmLeave(onClose);
   const [saving, setSaving] = useState(false);
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
   const setItem = (i, patch) => set('items', form.items.map((it, idx) => (idx === i ? { ...it, ...patch } : it)));
@@ -247,13 +251,13 @@ function SaleForm({ sale, onClose, onSaved }) {
       open
       size="lg"
       title={isEdit ? `Ubah penjualan #${sale.id}` : 'Catat penjualan'}
-      onClose={onClose}
+      onClose={close}
       footer={
         <>
           <span className="w-full text-xs text-muted sm:mr-auto sm:w-auto">
             Total: <strong className="text-sm text-navy">{formatRupiah(total)}</strong>
           </span>
-          <button type="button" className={btn('soft')} onClick={onClose}>
+          <button type="button" className={btn('soft')} onClick={close}>
             Batal
           </button>
           <button type="submit" form="sale-form" className={btn('dark')} disabled={saving}>
@@ -338,6 +342,7 @@ function SaleForm({ sale, onClose, onSaved }) {
           </div>
         </Field>
       </form>
+      {guard.dialog}
     </Modal>
   );
 }

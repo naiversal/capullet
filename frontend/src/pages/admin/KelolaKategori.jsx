@@ -13,6 +13,7 @@ import { assetUrl } from '../../utils/config';
 import ProductImage from '../../components/customer/ProductImage';
 import ImagePreview from '../../components/admin/ImagePreview';
 import { adminTools, btn, inputCls, itemBtn, itemCard, listGrid } from '../../utils/ui';
+import { useDiscardGuard } from '../../utils/useDiscardGuard';
 
 /** Use case: Kelola Kategori */
 export default function KelolaKategori() {
@@ -127,6 +128,9 @@ function CategoryForm({ category, onClose, onSaved }) {
   const isEdit = Boolean(category.id);
   const [form, setForm] = useState({ name: category.name || '', description: category.description || '', isActive: category.isActive ?? true, image: category.image || null });
   const [errors, setErrors] = useState({});
+  // tanya dulu sebelum menutup bila ada isian yang sudah diubah (Batal, ×, Esc, ketuk di luar)
+  const guard = useDiscardGuard(form);
+  const close = () => guard.confirmLeave(onClose);
   const [saving, setSaving] = useState(false);
   const [fileName, setFileName] = useState('');
   const [previewOpen, setPreviewOpen] = useState(false);
@@ -171,11 +175,11 @@ function CategoryForm({ category, onClose, onSaved }) {
     <Modal
       open
       title={isEdit ? 'Ubah kategori' : 'Kategori baru'}
-      onClose={onClose}
+      onClose={close}
       size="sm"
       footer={
         <>
-          <button type="button" className={btn('soft')} onClick={onClose}>
+          <button type="button" className={btn('soft')} onClick={close}>
             Batal
           </button>
           <button type="submit" form="category-form" className={btn('dark')} disabled={saving}>
@@ -247,6 +251,7 @@ function CategoryForm({ category, onClose, onSaved }) {
       {previewOpen && form.image && (
         <ImagePreview src={assetUrl(form.image)} name={fileName || form.name} label="Pratinjau foto kategori" onClose={() => setPreviewOpen(false)} />
       )}
+      {guard.dialog}
     </Modal>
   );
 }

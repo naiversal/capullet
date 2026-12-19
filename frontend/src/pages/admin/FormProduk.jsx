@@ -8,6 +8,7 @@ import { useToast } from '../../components/common/ToastContext';
 import { Loader, ErrorState } from '../../components/common/Feedback';
 import { PageHeader } from '../../components/admin/PageHeader';
 import ImagePreview from '../../components/admin/ImagePreview';
+import { useDiscardGuard } from '../../utils/useDiscardGuard';
 import Select from '../../components/common/Select';
 import { Field } from '../../components/common/Form';
 import { readImageFile } from '../../utils/image';
@@ -63,6 +64,10 @@ export default function FormProduk() {
   const [prevDescription, setPrevDescription] = useState(null);
   const [generating, setGenerating] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false);
+  // mode ubah: isi awal baru dicatat setelah data produk dimuat
+  const [loaded, setLoaded] = useState(!isEdit);
+  const guard = useDiscardGuard(form, { ready: loaded });
+  const leave = () => guard.confirmLeave(() => navigate('/admin/produk'));
 
   useEffect(() => {
     if (product.data) {
@@ -83,6 +88,7 @@ export default function FormProduk() {
       });
       setFileName(p.image ? p.image.split('/').pop().slice(0, 40) : '');
       setPrevDescription(null);
+      setLoaded(true);
     }
   }, [product.data]);
 
@@ -180,6 +186,7 @@ export default function FormProduk() {
     <>
       <PageHeader
         back="/admin/produk"
+        onBack={leave}
         crumbs={[{ label: 'Produk', to: '/admin/produk' }, { label: isEdit ? 'Ubah' : 'Baru' }]}
         title={isEdit ? 'Ubah produk' : 'Produk baru'}
         subtitle={isEdit ? 'Perbarui data produk' : 'Lengkapi data produk baru'}
@@ -321,7 +328,7 @@ export default function FormProduk() {
         </div>
 
         <div className="fixed inset-x-0 bottom-0 z-[120] flex gap-2.5 border-t border-line bg-bg/95 px-4 pt-3 pb-[calc(12px+env(safe-area-inset-bottom))] backdrop-blur-sm lg:left-[260px] lg:justify-end lg:pr-7">
-          <button type="button" className={btn('soft', 'lg', 'flex-1 lg:min-w-40 lg:flex-none')} onClick={() => navigate('/admin/produk')}>
+          <button type="button" className={btn('soft', 'lg', 'flex-1 lg:min-w-40 lg:flex-none')} onClick={leave}>
             <FiCornerUpLeft /> Batal
           </button>
           <button type="submit" className={btn('dark', 'lg', 'flex-[1.6] lg:min-w-40 lg:flex-none')} disabled={saving || generating}>
@@ -330,6 +337,7 @@ export default function FormProduk() {
         </div>
       </form>
 
+      {guard.dialog}
       {previewOpen && form.image && <ImagePreview src={assetUrl(form.image)} name={fileName} label="Pratinjau foto produk" onClose={() => setPreviewOpen(false)} />}
     </>
   );

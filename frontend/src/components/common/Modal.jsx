@@ -60,12 +60,28 @@ export function Modal({ open, title, onClose, children, footer, size = 'md' }) {
   );
 }
 
-/** Dialog konfirmasi bergaya SweetAlert (sesuai desain Figma). */
-export function ConfirmDialog({ open, title = 'Ya, lanjutkan', message, confirmText = 'Hapus', onConfirm, onClose, danger = true, icon }) {
+/**
+ * Dialog konfirmasi bergaya SweetAlert (sesuai desain Figma).
+ * - Esc = Batal; tidak ikut menutup pop up yang ada di bawahnya.
+ * - `safeFirst`: tombol batal yang ditonjolkan (dipakai "Buang perubahan?" agar ketukan tak sengaja tetap aman).
+ */
+export function ConfirmDialog({ open, title = 'Ya, lanjutkan', message, confirmText = 'Hapus', cancelText = 'Batal', onConfirm, onClose, danger = true, safeFirst = false, icon }) {
   const [busy, setBusy] = useState(false);
   const panelRef = useRef(null);
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
+  const busyRef = useRef(busy);
+  busyRef.current = busy;
   useEffect(() => {
-    if (open) panelRef.current?.focus();
+    if (!open) return undefined;
+    panelRef.current?.focus();
+    const onKey = (e) => {
+      if (e.key !== 'Escape') return;
+      e.stopPropagation(); // jangan ikut menutup Modal di bawahnya
+      if (!busyRef.current) closeRef.current?.();
+    };
+    document.addEventListener('keydown', onKey, true);
+    return () => document.removeEventListener('keydown', onKey, true);
   }, [open]);
   if (!open) return null;
   const Icon = icon || (danger ? FiTrash2 : FiHelpCircle);
@@ -91,10 +107,10 @@ export function ConfirmDialog({ open, title = 'Ya, lanjutkan', message, confirmT
           {message && <p className="text-sm text-muted">{message}</p>}
         </div>
         <div className="flex gap-2 px-5 pt-4 pb-5">
-          <button type="button" className={btn('soft', 'md', 'flex-1')} onClick={onClose} disabled={busy}>
-            Batal
+          <button type="button" className={btn(safeFirst ? 'dark' : 'soft', 'md', 'flex-1')} onClick={onClose} disabled={busy}>
+            {cancelText}
           </button>
-          <button type="button" className={btn(danger ? 'danger' : 'dark', 'md', 'flex-1')} onClick={handleConfirm} disabled={busy}>
+          <button type="button" className={btn(safeFirst ? 'dangerSoft' : danger ? 'danger' : 'dark', 'md', 'flex-1')} onClick={handleConfirm} disabled={busy}>
             {busy ? 'Memproses…' : confirmText}
           </button>
         </div>

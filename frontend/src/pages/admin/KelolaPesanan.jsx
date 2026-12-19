@@ -19,6 +19,7 @@ import { formatRupiah, formatDateTime, toDateKey, dateRangeKeys, addDays } from 
 import { customerWaLink } from '../../utils/formatLinkWhatsApp';
 import { ORDER_STATUS, PAYMENT_METHODS, DELIVERY_METHODS } from '../../utils/config';
 import { DOT_COLOR, STATUS_SELECT, adminTools, btn, cardPad, cn, inputCls, itemBtn, itemCard, listGrid } from '../../utils/ui';
+import { useDiscardGuard } from '../../utils/useDiscardGuard';
 
 const itemsLabel = (o) => o.items.map((it) => `${it.qty}× ${it.name}${it.fried ? ' (goreng)' : ''}`).join(', ');
 
@@ -277,6 +278,9 @@ function OrderForm({ order, onClose, onSaved }) {
     items: order.items?.map((it) => ({ productId: it.productId, qty: it.qty, fried: Boolean(it.fried) })) || [{ productId: '', qty: 1, fried: false }],
   });
   const [errors, setErrors] = useState({});
+  // tanya dulu sebelum menutup bila ada isian yang sudah diubah (Batal, ×, Esc, ketuk di luar)
+  const guard = useDiscardGuard(form);
+  const close = () => guard.confirmLeave(onClose);
   const [saving, setSaving] = useState(false);
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
   const setItem = (i, k, v) => set('items', form.items.map((it, idx) => (idx === i ? { ...it, [k]: v } : it)));
@@ -332,13 +336,13 @@ function OrderForm({ order, onClose, onSaved }) {
       open
       size="lg"
       title={isNew ? 'Buat pesanan' : `Ubah ${order.code}`}
-      onClose={onClose}
+      onClose={close}
       footer={
         <>
           <span className="w-full text-xs text-muted sm:mr-auto sm:w-auto">
             Total: <strong className="text-sm text-navy">{formatRupiah(total)}</strong>
           </span>
-          <button type="button" className={btn('soft')} onClick={onClose}>
+          <button type="button" className={btn('soft')} onClick={close}>
             Batal
           </button>
           <button type="submit" form="sale-form" className={btn('dark')} disabled={saving}>
@@ -450,6 +454,7 @@ function OrderForm({ order, onClose, onSaved }) {
           <input className={inputCls} id="sf-note" value={form.note} onChange={(e) => set('note', e.target.value)} />
         </Field>
       </form>
+      {guard.dialog}
     </Modal>
   );
 }
