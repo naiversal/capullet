@@ -5,18 +5,23 @@ import { useLocation } from 'react-router-dom';
  * PWA: Capullet punya dua aplikasi yang bisa di-install dari web yang sama.
  * - "store": toko untuk pelanggan (semua halaman publik)  → manifest.webmanifest
  * - "admin": panel admin (/admin/...)                    → manifest-admin.webmanifest
- * Manifest, ikon iPhone, dan nama aplikasi di <head> ditukar sesuai halaman yang sedang dibuka,
+ * Manifest, favicon, ikon iPhone, dan nama aplikasi di <head> ditukar sesuai halaman yang sedang dibuka,
  * jadi install dari halaman admin menghasilkan aplikasi "Capullet Admin" yang langsung membuka dashboard.
  */
 export const APPS = {
   store: {
     manifest: '/manifest.webmanifest',
+    favicon: '/favicon.ico',
+    faviconPng: '/favicon-32.png',
     appleIcon: '/apple-touch-icon.png',
     title: 'Capullet',
     icon: '/icon-192.png',
   },
   admin: {
     manifest: '/manifest-admin.webmanifest',
+    // favicon biru tua: tab admin mudah dibedakan dari tab toko
+    favicon: '/favicon-admin.ico',
+    faviconPng: '/favicon-admin-32.png',
     appleIcon: '/apple-touch-icon-admin.png',
     title: 'Capullet Admin',
     icon: '/icon-admin-192.png',
@@ -56,6 +61,8 @@ export function AppManifest() {
     };
     const before = document.head.querySelector('link[rel="manifest"]')?.getAttribute('href');
     set('link[rel="manifest"]', 'href', cfg.manifest);
+    set('link[rel="icon"][sizes="48x48"]', 'href', cfg.favicon);
+    set('link[rel="icon"][sizes="32x32"]', 'href', cfg.faviconPng);
     set('link[rel="apple-touch-icon"]', 'href', cfg.appleIcon);
     set('meta[name="apple-mobile-web-app-title"]', 'content', cfg.title);
     // event install milik aplikasi lain tidak boleh dipakai lagi; browser akan memicu event baru untuk manifest ini

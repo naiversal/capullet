@@ -71,6 +71,7 @@ app.use('/api/content', require('./routes/contentRoutes'));
 app.use('/api/activity-logs', require('./routes/activityRoutes'));
 app.use('/api/ai-history', require('./routes/aiHistoryRoutes'));
 app.use('/api', require('./routes/reportRoutes')); // /api/dashboard, /api/reports/*
+app.use('/api', require('./routes/seoRoutes')); // /api/sitemap.xml
 
 // 404 endpoint API
 app.use('/api', (req, res) => res.status(404).json({ success: false, message: `Endpoint ${req.method} ${req.originalUrl} tidak ditemukan` }));

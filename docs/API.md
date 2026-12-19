@@ -177,6 +177,12 @@ Format isi: baris kosong = paragraf, baris diawali `- ` = poin, `**teks**` = teb
 
 **GET 🔒 `/dashboard`** → `todayRevenue, monthRevenue, monthSpending, monthProfit, pendingOrders, processingOrders, totalOrders, totalSales, totalRevenue, totalProducts, activeProducts, totalCategories, totalPurchases, totalReviews, lowStock[], recentOrders[], sentiment { positif, negatif, belum }, last7 [{ date, total }]`.
 
+## SEO
+
+| Method | Endpoint | Keterangan |
+|---|---|---|
+| GET | `/sitemap.xml` | Sitemap XML untuk mesin pencari: halaman utama, kategori & produk aktif (alamat ber-slug, `lastmod` dari `updated_at`). Alamat website dari `SITE_URL`, atau alamat pertama di `CORS_ORIGIN`. Dibuka publik lewat `https://<website>/sitemap.xml` (rewrite di `frontend/vercel.json`). Cache 1 jam. |
+
 ## Log aktivitas admin – tabel `log_aktivitas`
 
 | Method | Endpoint | Query | `data` |

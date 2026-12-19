@@ -1,10 +1,10 @@
 # Capullet
 
-![Status](https://img.shields.io/badge/Status-In%20Development-yellow)
+![Status](https://img.shields.io/badge/Status-Ready%20for%20Deployment-blue)
 
 **Capullet** adalah website toko online untuk UMKM **Capullet Pangan Lumintu** di Samarinda. Pelanggan dapat melihat katalog keripik, risol, dan minuman, lalu memesannya melalui keranjang belanja yang otomatis terkirim ke WhatsApp. Di sisi lain, admin dapat mengelola produk, pesanan, penjualan, belanja bahan, ulasan, serta konten informasi usaha secara terpusat melalui panel admin. Ulasan pelanggan dianalisis sentimennya secara otomatis dengan model *machine learning* (Logistic Regression 3 kelas: positif, negatif, campuran).
 
-> **Catatan:** Proyek ini masih dalam tahap pengembangan aktif (*Work in Progress*). Beberapa fitur masih dalam proses penyempurnaan dan struktur kode dapat berubah sewaktu-waktu.
+> **Catatan:** Kode versi 1.0 sudah lengkap dan teruji (keamanan, keandalan, aksesibilitas, performa, dan SEO). Tahap berikutnya adalah deploy dan pengecekan di lingkungan online – lihat bagian [Keamanan & Deploy](#keamanan--deploy).
 
 ## Fitur Utama
 
@@ -280,10 +280,17 @@ Yang sudah diterapkan:
 * Foto utama Detail Produk dan 2 kartu teratas Katalog dimuat lebih dulu (`priority`); foto lain ditunda (*lazy*). Loader satu halaman diberi tinggi minimum agar tata letak tidak melompat saat data datang.
 * Pesanan yang masuk bersamaan diberi nomor ORD berurutan tanpa bentrok (nomor terakhir dibaca dengan kunci); transaksi yang terkena *deadlock* diulang otomatis hingga 3 kali (`backend/config/db.js`).
 * AI service menjalankan pembuatan deskripsi (Gemini) di thread terpisah, jadi analisis sentimen ulasan tidak ikut tertahan; panggilan Gemini dibatasi 30 detik.
-* `frontend/public/robots.txt`: mesin pencari boleh membaca semua halaman kecuali `/admin`.
+* **SEO:**
+  * `robots.txt` dibuat otomatis saat build (`vite.config.js`): semua halaman boleh dibaca mesin pencari kecuali `/admin`, dan alamat sitemap dicantumkan bila `VITE_SITE_URL` diisi.
+  * `/sitemap.xml` dibuat backend dari data asli (halaman utama, kategori & produk aktif beserta slug-nya), jadi selalu terbaru tanpa build ulang. Di Vercel diteruskan ke Railway oleh `vercel.json`; saat development diteruskan oleh proxy Vite.
+  * Tiap halaman punya judul, deskripsi (halaman produk memakai deskripsi produknya), dan alamat kanonik sendiri (`utils/pageTitle.js`). Admin, keranjang, halaman pesanan, dan alamat yang tidak ada diberi `noindex`.
+  * Data terstruktur JSON-LD (`utils/structuredData.js`): nama situs (`WebSite`, di beranda – agar Google menampilkan "Capullet", bukan nama domain), keterangan toko (`LocalBusiness`: alamat, WhatsApp, Instagram – mengikuti Konten toko), dan produk (`Product`: harga & stok). Alamatnya diambil dari domain tempat website dibuka, jadi tidak perlu pengaturan.
+* Pratinjau link (WhatsApp, Facebook, Instagram): tag Open Graph di `frontend/index.html` dengan gambar `frontend/public/og-image.jpg` (1200×630). Gambarnya baru tampil setelah `VITE_SITE_URL` diisi di Vercel (lihat tabel di bawah).
 * Gambar contoh di `backend/uploads/images/` sudah dikecilkan (maks. 800 px). Foto hero beranda memakai `frontend/src/assets/hero-image.webp` (±44 KB). Foto yang diunggah admin otomatis dikecilkan di browser sebelum dikirim (maks. 800 px, 1200 px untuk Tentang Kami), jadi tidak perlu dikompres manual.
 
-Sebelum website online, pastikan di `backend/.env`:
+Sebelum website online, pastikan variabel berikut sudah diisi.
+
+**Backend** (`backend/.env` di laptop, *Variables* di Railway):
 
 | Variabel | Isi |
 | :--- | :--- |
@@ -292,6 +299,29 @@ Sebelum website online, pastikan di `backend/.env`:
 | `CORS_ORIGIN` | Alamat website, mis. `https://capullet.com` |
 | `TRUST_PROXY` | Jumlah proxy di depan backend, agar rate limit membaca IP asli pengunjung. `1` bila backend diakses langsung lewat hosting (Railway, Render, Nginx). **`2` untuk susunan Vercel → Railway** (`frontend/vercel.json` meneruskan `/api` ke Railway, jadi ada dua proxy). Bila salah, semua pengunjung terbaca dengan IP yang sama dan batas ulasan/pesanan/login berlaku untuk semua orang sekaligus. |
 | `AI_SERVICE_KEY` | Kunci acak, sama dengan yang dipakai AI service |
+| `SITE_URL` | (opsional) Alamat website untuk `sitemap.xml`. Kosong → memakai alamat pertama di `CORS_ORIGIN` |
+| `UPLOAD_DIR` | Folder penyimpanan foto yang tidak hilang saat deploy ulang, mis. `/data/uploads` (pasang **Railway Volume** di `/data`). Saat pertama jalan, gambar bawaan repo otomatis disalin ke sana. Kosongkan di laptop. |
+
+**Frontend** (*Settings → Environment Variables* di Vercel – setelah mengubahnya, lakukan **Redeploy** karena dibaca saat build):
+
+| Variabel | Isi |
+| :--- | :--- |
+| `VITE_API_URL` | `/api` (diteruskan ke Railway oleh `frontend/vercel.json`) |
+| `VITE_SITE_URL` | Alamat website tanpa `/` di akhir, mis. `https://capullet.vercel.app`. Dipakai gambar pratinjau saat link dibagikan di WhatsApp/Facebook dan alamat sitemap di `robots.txt`. Kosong → judul & deskripsi tetap tampil, gambarnya belum. |
+
+**AI service** (variabel lingkungan di tempat ai-service berjalan):
+
+| Variabel | Isi |
+| :--- | :--- |
+| `AI_SERVICE_KEY` | Sama dengan `AI_SERVICE_KEY` di backend. Di produksi AI service **menolak jalan** bila kosong |
+| `GEMINI_API_KEY` | API key Gemini untuk fitur deskripsi AI |
+| `AI_ENV` | `production` (otomatis dianggap produksi bila berjalan di Railway) – mematikan halaman `/docs` dan mewajibkan `AI_SERVICE_KEY` |
+
+> 💡 **Daftarkan ke Google setelah deploy:** buka [Google Search Console](https://search.google.com/search-console), tambahkan alamat website, verifikasi kepemilikan, lalu di menu *Sitemaps* kirim `sitemap.xml`. Cek data terstruktur dengan [Rich Results Test](https://search.google.com/test/rich-results) memakai alamat salah satu produk.
+>
+> 💡 **Cek pratinjau link setelah deploy:** tempel alamat website di [Facebook Sharing Debugger](https://developers.facebook.com/tools/debug/) lalu tekan *Scrape Again* – sekaligus memaksa WhatsApp/Facebook membaca ulang pratinjau yang lama.
+>
+> 💡 **Cek `UPLOAD_DIR` setelah deploy:** unggah satu foto produk dari panel admin, lakukan deploy ulang di Railway, lalu buka produknya lagi – fotonya harus masih ada.
 
 > 💡 **Cek `TRUST_PROXY` setelah deploy:** login ke panel admin dari HP (data seluler) lalu dari laptop (Wi‑Fi), kemudian buka **Log aktivitas**. Kedua login harus menampilkan IP yang **berbeda** dan bukan IP server Vercel/Railway. Bila sama, naikkan/turunkan nilai `TRUST_PROXY`.
 

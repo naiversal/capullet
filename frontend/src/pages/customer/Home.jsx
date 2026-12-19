@@ -17,6 +17,7 @@ import aboutImg from '../../assets/about-home.jpg';
 import { Container, CtaCard, Faq, Section, SectionHead, ctaBtn } from '../../components/customer/PublicUI';
 import { btn, cn, eyebrow, hScroll, linkChev, priceText, tag } from '../../utils/ui';
 import { categoryPath, productPath } from '../../utils/slug';
+import { useStructuredData, websiteSchema } from '../../utils/structuredData';
 
 const BADGES = [
   { icon: FiCheck, label: '100% Halal' },
@@ -25,6 +26,8 @@ const BADGES = [
 ];
 
 export default function HomePage() {
+  // nama situs "Capullet" di hasil pencarian Google (data WebSite hanya di beranda)
+  useStructuredData('situs', websiteSchema());
   const bestSellers = useFetch(() => productApi.list({ sort: 'popular' }));
   // "Terlaris" = produk yang dicentang Terlaris oleh admin (sama dengan label di kartu produk).
   // Bila belum ada yang dicentang, tampilkan 3 produk dengan penjualan terbanyak.

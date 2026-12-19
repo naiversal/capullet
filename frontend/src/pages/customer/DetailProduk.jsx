@@ -3,7 +3,8 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { FiChevronRight, FiShoppingCart, FiArrowLeft, FiPackage } from 'react-icons/fi';
 import { productApi } from '../../services';
 import { useFetch } from '../../utils/useFetch';
-import { usePageTitle } from '../../utils/pageTitle';
+import { useNoIndex, usePageDescription, usePageTitle } from '../../utils/pageTitle';
+import { productSchema, useStructuredData } from '../../utils/structuredData';
 import { useCart } from '../../components/customer/CartContext';
 import { useToast } from '../../components/common/ToastContext';
 import ProductImage from '../../components/customer/ProductImage';
@@ -38,6 +39,11 @@ export default function ProductDetailPage() {
     }
   }, [product.data?.slug, id, fetchKey, navigate]);
   usePageTitle(product.data?.name);
+  // SEO: deskripsi produk di hasil pencarian, data harga/stok untuk Google, produk terhapus tidak diindeks
+  const p0 = product.data;
+  usePageDescription(p0 && (p0.description || `${p0.name} dari Capullet Samarinda – ${p0.categoryName}. Pesan mudah lewat WhatsApp.`));
+  useStructuredData('produk', p0 ? productSchema(p0) : null);
+  useNoIndex(product.error?.status === 404);
   const related = useFetch(
     () => (product.data ? productApi.list({ category: product.data.categorySlug || product.data.categoryId, sort: 'popular' }) : Promise.resolve([])),
     [product.data?.categorySlug, product.data?.categoryId],

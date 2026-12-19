@@ -3,9 +3,15 @@ import { Outlet } from 'react-router-dom';
 import Navbar from './Navbar';
 import Footer from './Footer';
 import InstallPrompt from './InstallPrompt';
+import { useContent } from '../../services/contentService';
+import { storeSchema, useStructuredData } from '../../utils/structuredData';
 
 /** Kerangka halaman publik: Navbar (atas & tab bawah di HP), konten, Footer. */
 export default function PublicLayout() {
+  // keterangan resmi toko untuk Google (nama, alamat, WhatsApp, Instagram) – mengikuti Konten toko
+  const content = useContent();
+  useStructuredData('toko', storeSchema(content));
+
   // Latar <html> hanya diatur di halaman publik (lihat index.css: html.public-root) – panel admin tidak terpengaruh.
   // Saat di paruh atas halaman latarnya terang (menyatu dengan navbar), di paruh bawah navy (menyatu dengan footer).
   useEffect(() => {

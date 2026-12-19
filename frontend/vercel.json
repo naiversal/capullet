@@ -9,6 +9,10 @@
       "destination": "https://capullet-production.up.railway.app/uploads/:path*"
     },
     {
+      "source": "/sitemap.xml",
+      "destination": "https://capullet-production.up.railway.app/api/sitemap.xml"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }

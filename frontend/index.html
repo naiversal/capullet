@@ -2,7 +2,8 @@
 <html lang="id">
   <head>
     <meta charset="UTF-8" />
-    <!-- Favicon: huruf "C" dari logo Capullet (dibuat dari public/logo.png) -->
+    <!-- Favicon: huruf "C" dari logo Capullet (dibuat dari public/logo.png).
+         Halaman /admin memakai versi biru tua (favicon-admin.*), ditukar oleh app-mode.js & utils/installApp.js -->
     <link rel="icon" href="/favicon.ico" sizes="48x48" />
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
@@ -15,7 +16,21 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="description" content="Capullet Pangan Lumintu – keripik usus, kulit, risol frozen & minuman segar dari Samarinda. Pesan mudah lewat WhatsApp." />
     <meta name="theme-color" content="#ffffff" />
-    <title>Capullet – A Taste To Remember</title>
+    <!-- sama dengan SEO_TITLE di src/utils/pageTitle.js -->
+    <title>Capullet – Keripik Usus & Risol Frozen Samarinda</title>
+
+    <!-- Pratinjau saat link dibagikan (WhatsApp, Facebook, Instagram, X). %SITE_URL% diisi dari VITE_SITE_URL saat build. -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Capullet" />
+    <meta property="og:locale" content="id_ID" />
+    <meta property="og:title" content="Capullet – Keripik Usus & Risol Frozen Samarinda" />
+    <meta property="og:description" content="Keripik usus & kulit, risol frozen, dan minuman segar dari Samarinda. Pesan mudah lewat WhatsApp." />
+    <meta property="og:image" content="%SITE_URL%/og-image.jpg" />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Logo Capullet dan semangkuk keripik usus" />
+    <meta name="twitter:card" content="summary_large_image" />
   </head>
   <body>
     <div id="root"></div>
