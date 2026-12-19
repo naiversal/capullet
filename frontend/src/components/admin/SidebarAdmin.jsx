@@ -103,7 +103,7 @@ export default function SidebarAdmin({ open, onClose, pending = 0, user, onLogou
             >
               <Icon aria-hidden className="shrink-0 text-[17px]" />
               <span>{label}</span>
-              {badge === 'pending' && pending > 0 && <span className="ml-auto rounded-full bg-amber px-[7px] py-px text-[11.5px] font-bold text-white">{pending}</span>}
+              {badge === 'pending' && pending > 0 && <span className="ml-auto rounded-full bg-amber px-[7px] py-px text-[11.5px] font-bold text-navy">{pending}</span>}
             </NavLink>
           ))}
         </nav>

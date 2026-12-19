@@ -17,6 +17,7 @@ import { DateRangeFilter, DATE_PRESETS } from '../../components/common/Shared';
 import { formatRupiah, formatDate, formatNumber, toDateKey, dateRangeKeys } from '../../utils/format';
 import { adminTools, btn, cardPad, cn, inputCls, itemBtn, itemCard, listGrid } from '../../utils/ui';
 import { useDiscardGuard } from '../../utils/useDiscardGuard';
+import { focusFirstInvalid } from '../../utils/focusFirstInvalid';
 
 const itemsLabel = (s) => s.items.map((it) => `${it.qty}× ${it.productName}`).join(', ');
 
@@ -230,6 +231,7 @@ function SaleForm({ sale, onClose, onSaved }) {
     else if (items.some((it) => !(Number(it.qty) > 0))) errs.items = 'Jumlah minimal 1';
     else if (items.some((it) => !(Number(it.price) >= 0) || it.price === '')) errs.items = 'Isi harga satuan';
     setErrors(errs);
+    focusFirstInvalid();
     if (Object.keys(errs).length) return;
     setSaving(true);
     try {
@@ -240,6 +242,7 @@ function SaleForm({ sale, onClose, onSaved }) {
       onSaved();
     } catch (err) {
       setErrors(err.errors || {});
+      focusFirstInvalid();
       toast.error(err.message);
     } finally {
       setSaving(false);

@@ -14,6 +14,7 @@ import { assetUrl } from '../../utils/config';
 import { btn, cardPad, chip, cn, inputCls } from '../../utils/ui';
 import { PRIVACY_PLACEHOLDERS } from '../../utils/privacyPolicy';
 import { useDiscardGuard } from '../../utils/useDiscardGuard';
+import { focusFirstInvalid } from '../../utils/focusFirstInvalid';
 
 const CONTACT_FIELDS = [
   // [kunci, label, contoh isian, opsional?]
@@ -108,6 +109,7 @@ function StoreSettings({ onDirtyChange }) {
     if (!isValidPhone(form.whatsapp)) errs.whatsapp = 'Cek lagi nomor WhatsApp, mis. 0812…';
     if (!form.address?.trim()) errs.address = 'Isi alamat toko';
     setErrors(errs);
+    focusFirstInvalid();
     if (Object.keys(errs).length) {
       toast.error('Ada isian yang belum benar');
       return;
@@ -125,6 +127,7 @@ function StoreSettings({ onDirtyChange }) {
       toast.success('Info toko disimpan');
     } catch (err) {
       setErrors(err.errors || {});
+      focusFirstInvalid();
       toast.error(err.message);
     } finally {
       setSaving(false);
@@ -469,7 +472,11 @@ function SectionForm({ section, onClose, onSaved }) {
 
   const submit = async (e) => {
     e.preventDefault();
-    if (form.content.trim().length < 5) return setErrors({ content: 'Isi minimal 5 huruf' });
+    if (form.content.trim().length < 5) {
+      setErrors({ content: 'Isi minimal 5 huruf' });
+      focusFirstInvalid();
+      return;
+    }
     setSaving(true);
     try {
       const payload = { ...form, order: Number(form.order) || 0 };
@@ -479,6 +486,7 @@ function SectionForm({ section, onClose, onSaved }) {
       onSaved();
     } catch (err) {
       setErrors(err.errors || {});
+      focusFirstInvalid();
       toast.error(err.message);
     } finally {
       setSaving(false);
@@ -611,6 +619,7 @@ function FaqForm({ faq, onClose, onSaved }) {
     if (form.question.trim().length < 5) errs.question = 'Pertanyaan minimal 5 huruf';
     if (form.answer.trim().length < 5) errs.answer = 'Jawaban minimal 5 huruf';
     setErrors(errs);
+    focusFirstInvalid();
     if (Object.keys(errs).length) return;
     setSaving(true);
     try {
@@ -621,6 +630,7 @@ function FaqForm({ faq, onClose, onSaved }) {
       onSaved();
     } catch (err) {
       setErrors(err.errors || {});
+      focusFirstInvalid();
       toast.error(err.message);
     } finally {
       setSaving(false);

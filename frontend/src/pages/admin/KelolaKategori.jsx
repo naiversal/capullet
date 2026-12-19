@@ -14,6 +14,7 @@ import ProductImage from '../../components/customer/ProductImage';
 import ImagePreview from '../../components/admin/ImagePreview';
 import { adminTools, btn, inputCls, itemBtn, itemCard, listGrid } from '../../utils/ui';
 import { useDiscardGuard } from '../../utils/useDiscardGuard';
+import { focusFirstInvalid } from '../../utils/focusFirstInvalid';
 
 /** Use case: Kelola Kategori */
 export default function KelolaKategori() {
@@ -155,7 +156,11 @@ function CategoryForm({ category, onClose, onSaved }) {
 
   const submit = async (e) => {
     e.preventDefault();
-    if (!form.name.trim()) return setErrors({ name: 'Isi nama kategori' });
+    if (!form.name.trim()) {
+      setErrors({ name: 'Isi nama kategori' });
+      focusFirstInvalid();
+      return;
+    }
     setSaving(true);
     try {
       if (isEdit) await categoryApi.update(category.id, form);
@@ -164,6 +169,7 @@ function CategoryForm({ category, onClose, onSaved }) {
       onSaved();
     } catch (err) {
       setErrors(err.errors || {});
+      focusFirstInvalid();
       toast.error(err.message);
     } finally {
       setSaving(false);

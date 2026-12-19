@@ -6,6 +6,7 @@ import { useToast } from '../../components/common/ToastContext';
 import { Field } from '../../components/common/Form';
 import { STORE } from '../../utils/config';
 import { btn, inputBare, inputIconWrap, squareBtn } from '../../utils/ui';
+import { focusFirstInvalid } from '../../utils/focusFirstInvalid';
 
 const makeCaptcha = () => {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -55,6 +56,7 @@ export default function LoginPage() {
     if (!form.captcha.trim()) errs.captcha = 'Ketik kode keamanan';
     else if (form.captcha.trim().toUpperCase() !== captcha) errs.captcha = 'Kode belum cocok. Coba lagi atau ganti kode.';
     setErrors(errs);
+    focusFirstInvalid();
     setError('');
     if (Object.keys(errs).length) {
       if (errs.captcha && form.captcha) refreshCaptcha();

@@ -1,11 +1,36 @@
-import { useState } from 'react';
+import { useId, useLayoutEffect, useRef, useState } from 'react';
 import { FiMinus, FiPlus, FiStar, FiTrash2 } from 'react-icons/fi';
 import { cn } from '../../utils/ui';
 
-/** Baris isian form. `optional` menambahkan keterangan "(opsional)" di samping label. */
+const CONTROL = '[role="radiogroup"], input:not([type="hidden"]), select, textarea, button, [tabindex]:not([tabindex="-1"])';
+
+/**
+ * Baris isian form. `optional` menambahkan keterangan "(opsional)" di samping label.
+ * Kolomnya (elemen ber-id `htmlFor`, atau isian pertama di dalamnya) otomatis diberi
+ * aria-invalid & aria-describedby ke pesan error/petunjuk, agar dibacakan pembaca layar.
+ */
 export function Field({ label, error, hint, children, htmlFor, optional = false, className = '' }) {
+  const boxRef = useRef(null);
+  const autoId = useId();
+  const msgId = `${htmlFor || autoId}-pesan`;
+  const hasMsg = Boolean(error || hint);
+
+  useLayoutEffect(() => {
+    const box = boxRef.current;
+    const control = (htmlFor && box?.querySelector(`#${CSS.escape(htmlFor)}`)) || box?.querySelector(CONTROL);
+    if (!control) return undefined;
+    if (error) control.setAttribute('aria-invalid', 'true');
+    else control.removeAttribute('aria-invalid');
+    const others = (control.getAttribute('aria-describedby') || '').split(' ').filter((id) => id && id !== msgId);
+    const ids = hasMsg ? [...others, msgId] : others;
+    if (ids.length) control.setAttribute('aria-describedby', ids.join(' '));
+    else control.removeAttribute('aria-describedby');
+    return undefined;
+  }, [error, hasMsg, htmlFor, msgId]);
+
   return (
     <div
+      ref={boxRef}
       className={cn(
         'mb-4 flex flex-col gap-1.5',
         error && '[&_input]:border-danger [&_select]:border-danger [&_textarea]:border-danger [&>div]:border-danger',
@@ -20,11 +45,15 @@ export function Field({ label, error, hint, children, htmlFor, optional = false,
       )}
       {children}
       {error ? (
-        <p className="text-xs font-medium text-danger" role="alert">
+        <p id={msgId} className="text-xs font-medium text-danger" role="alert">
           {error}
         </p>
       ) : (
-        hint && <p className="text-xs text-subtle">{hint}</p>
+        hint && (
+          <p id={msgId} className="text-xs text-subtle">
+            {hint}
+          </p>
+        )
       )}
     </div>
   );
@@ -91,16 +120,18 @@ export function StarInput({ value, onChange }) {
   const [hover, setHover] = useState(0);
   const shown = hover || value;
   return (
-    <div className="flex items-center gap-0.5" onMouseLeave={() => setHover(0)}>
+    // radiogroup: dibacakan sebagai pilihan "n bintang, terpilih"; bisa ditandai aria-invalid oleh <Field>
+    <div className="flex items-center gap-0.5" role="radiogroup" aria-label="Rating" onMouseLeave={() => setHover(0)}>
       {[1, 2, 3, 4, 5].map((n) => (
         <button
           key={n}
           type="button"
+          role="radio"
+          aria-checked={n === value}
           className={cn('grid size-11 place-items-center border-0 bg-transparent p-0 text-[28px]', n <= shown ? 'text-star [&_svg]:fill-star' : 'text-line-2')}
           onMouseEnter={() => setHover(n)}
           onClick={() => onChange(n)}
           aria-label={`${n} bintang`}
-          aria-pressed={value === n}
         >
           <FiStar />
         </button>

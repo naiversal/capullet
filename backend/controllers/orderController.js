@@ -135,7 +135,9 @@ async function syncSale(conn, orderId, adminId) {
  * jadi nomornya tetap berurutan walau ada pesanan yang dihapus (id_order AUTO_INCREMENT bisa loncat).
  */
 async function nextOrderSeq(conn) {
-  const rows = await query("SELECT order_number FROM orders WHERE order_number LIKE 'ORD-%'", [], conn);
+  // FOR UPDATE: baca nomor terbaru yang sudah tersimpan (bukan "potret" awal transaksi) dan kunci
+  // sebentar, agar pesanan yang masuk bersamaan mengantre, bukan memakai nomor yang sama.
+  const rows = await query("SELECT order_number FROM orders WHERE order_number LIKE 'ORD-%' FOR UPDATE", [], conn);
   return rows.reduce((max, r) => Math.max(max, Number(String(r.order_number).split('-').pop()) || 0), 0) + 1;
 }
 

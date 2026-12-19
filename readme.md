@@ -268,12 +268,14 @@ Yang sudah diterapkan:
 ### Aksesibilitas
 
 * Warna teks memenuhi kontras WCAG AA (≥ 4,5:1) – diperiksa dengan axe-core di semua halaman publik & admin. Teks abu kecil di latar navy memakai `text-subtle-dark`, bukan `text-subtle`.
+* Bila form gagal dikirim, halaman menggulir & memfokuskan kolom pertama yang salah; kolomnya ditandai `aria-invalid` dan terhubung ke pesan error (otomatis lewat komponen `Field` + `utils/focusFirstInvalid.js`).
 * Pop up dan menu samping admin (HP) mengunci fokus keyboard, bisa ditutup dengan Esc, dan mengembalikan fokus ke tombol pembuka; link di menu yang tertutup tidak bisa difokus; deretan yang digeser (Terlaris, Kata pembeli, Mungkin kamu suka) bisa digulir dengan keyboard; urutan judul halaman (h1 → h2 → h3) rapi untuk pembaca layar.
 
 ### Performa
 
 * Halaman panel admin dimuat terpisah (*lazy loading*), jadi pembeli tidak ikut mengunduh kode admin.
 * Foto utama Detail Produk dan 2 kartu teratas Katalog dimuat lebih dulu (`priority`); foto lain ditunda (*lazy*). Loader satu halaman diberi tinggi minimum agar tata letak tidak melompat saat data datang.
+* Pesanan yang masuk bersamaan diberi nomor ORD berurutan tanpa bentrok (nomor terakhir dibaca dengan kunci); transaksi yang terkena *deadlock* diulang otomatis hingga 3 kali (`backend/config/db.js`).
 * AI service menjalankan pembuatan deskripsi (Gemini) di thread terpisah, jadi analisis sentimen ulasan tidak ikut tertahan; panggilan Gemini dibatasi 30 detik.
 * `frontend/public/robots.txt`: mesin pencari boleh membaca semua halaman kecuali `/admin`.
 * Gambar contoh di `backend/uploads/images/` sudah dikecilkan (maks. 800 px). Foto hero beranda memakai `frontend/src/assets/hero-image.webp` (±44 KB). Foto yang diunggah admin otomatis dikecilkan di browser sebelum dikirim (maks. 800 px, 1200 px untuk Tentang Kami), jadi tidak perlu dikompres manual.

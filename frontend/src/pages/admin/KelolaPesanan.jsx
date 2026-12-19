@@ -20,6 +20,7 @@ import { customerWaLink } from '../../utils/formatLinkWhatsApp';
 import { ORDER_STATUS, PAYMENT_METHODS, DELIVERY_METHODS } from '../../utils/config';
 import { DOT_COLOR, STATUS_SELECT, adminTools, btn, cardPad, cn, inputCls, itemBtn, itemCard, listGrid } from '../../utils/ui';
 import { useDiscardGuard } from '../../utils/useDiscardGuard';
+import { focusFirstInvalid } from '../../utils/focusFirstInvalid';
 
 const itemsLabel = (o) => o.items.map((it) => `${it.qty}× ${it.name}${it.fried ? ' (goreng)' : ''}`).join(', ');
 
@@ -304,6 +305,7 @@ function OrderForm({ order, onClose, onSaved }) {
     if (!items.length) errs.items = 'Tambah minimal 1 produk';
     if (form.deliveryMethod === 'kurir' && !form.address.trim()) errs.address = 'Isi alamat pengiriman';
     setErrors(errs);
+    focusFirstInvalid();
     if (Object.keys(errs).length) return;
     setSaving(true);
     try {
@@ -325,6 +327,7 @@ function OrderForm({ order, onClose, onSaved }) {
       onSaved();
     } catch (err) {
       setErrors(err.errors || {});
+      focusFirstInvalid();
       toast.error(err.message);
     } finally {
       setSaving(false);

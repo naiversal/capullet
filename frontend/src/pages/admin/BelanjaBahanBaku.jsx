@@ -15,6 +15,7 @@ import { formatRupiah, formatDate, formatNumber, toDateKey } from '../../utils/f
 import { UNITS } from '../../utils/config';
 import { btn, cn, inputCls } from '../../utils/ui';
 import { useDiscardGuard } from '../../utils/useDiscardGuard';
+import { focusFirstInvalid } from '../../utils/focusFirstInvalid';
 
 const rowBtn = 'grid size-9 place-items-center rounded-full border-0 bg-transparent text-[17px]';
 const itemsLabel = (p) => p.items.map((it) => (it.qty ? `${it.name} ${formatNumber(it.qty)} ${it.unit}`.trim() : it.name)).join(', ');
@@ -165,6 +166,7 @@ function PurchaseForm({ purchase, onClose, onSaved }) {
     else if (items.some((it) => it.subtotal === '' || !(Number(it.subtotal) >= 0))) errs.items = 'Isi harga';
     else if (items.some((it) => it.qty !== '' && !(Number(it.qty) > 0))) errs.items = 'Jumlah harus lebih dari 0, atau kosongkan';
     setErrors(errs);
+    focusFirstInvalid();
     if (Object.keys(errs).length) return;
     setSaving(true);
     try {
@@ -185,6 +187,7 @@ function PurchaseForm({ purchase, onClose, onSaved }) {
       onSaved();
     } catch (err) {
       setErrors(err.errors || {});
+      focusFirstInvalid();
       toast.error(err.message);
     } finally {
       setSaving(false);

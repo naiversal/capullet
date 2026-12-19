@@ -8,6 +8,7 @@ import { Field } from '../../components/common/Form';
 import { CardTitle } from '../../components/common/Feedback';
 import AdminAppCard from '../../components/admin/AdminAppCard';
 import { btn, cardPad, cn, inputBare, inputIconWrap, linkChev } from '../../utils/ui';
+import { focusFirstInvalid } from '../../utils/focusFirstInvalid';
 
 const EMPTY = { currentPassword: '', newPassword: '', confirmPassword: '' };
 
@@ -76,6 +77,7 @@ export default function Akun() {
     else if (form.newPassword === form.currentPassword) errs.newPassword = 'Harus berbeda dari kata sandi lama';
     if (form.confirmPassword !== form.newPassword) errs.confirmPassword = 'Konfirmasi tidak sama dengan kata sandi baru';
     setErrors(errs);
+    focusFirstInvalid();
     if (Object.keys(errs).length) return;
     setSaving(true);
     try {
@@ -84,6 +86,7 @@ export default function Akun() {
       toast.success('Kata sandi diperbarui. Perangkat lain yang masih login otomatis dikeluarkan.');
     } catch (err) {
       setErrors(err.errors || {});
+      focusFirstInvalid();
       toast.error(err.message);
     } finally {
       setSaving(false);

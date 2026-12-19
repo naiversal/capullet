@@ -14,6 +14,7 @@ import { Field } from '../../components/common/Form';
 import { readImageFile } from '../../utils/image';
 import { assetUrl } from '../../utils/config';
 import { btn, cardPad, cn, inputCls, optionCard, radioDot } from '../../utils/ui';
+import { focusFirstInvalid } from '../../utils/focusFirstInvalid';
 
 function YesNo({ name, value, onChange }) {
   return (
@@ -154,6 +155,7 @@ export default function FormProduk() {
     if (form.stock === '' || Number(form.stock) < 0) errs.stock = 'Isi stok (0 atau lebih)';
     if (form.canFry && !(Number(form.fryPrice) >= 0 && form.fryPrice !== '')) errs.fryPrice = 'Isi biaya goreng';
     setErrors(errs);
+    focusFirstInvalid();
     if (Object.keys(errs).length) {
       toast.error('Ada isian yang belum benar');
       return;
@@ -173,6 +175,7 @@ export default function FormProduk() {
       navigate('/admin/produk');
     } catch (err) {
       setErrors(err.errors || {});
+      focusFirstInvalid();
       toast.error(err.message);
     } finally {
       setSaving(false);

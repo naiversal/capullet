@@ -36,19 +36,31 @@ async function query(sql, params = [], conn = pool) {
   return rows;
 }
 
-/** Jalankan beberapa query dalam satu transaksi. fn menerima koneksi khusus transaksi. */
+// Bentrok kunci antar-transaksi (mis. beberapa pesanan masuk bersamaan). MySQL sudah membatalkan
+// seluruh transaksinya, jadi aman diulang dari awal.
+const RETRYABLE = new Set(['ER_LOCK_DEADLOCK', 'ER_LOCK_WAIT_TIMEOUT']);
+const MAX_ATTEMPTS = 3;
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/**
+ * Jalankan beberapa query dalam satu transaksi. fn menerima koneksi khusus transaksi.
+ * fn hanya boleh berisi operasi database (bisa dijalankan ulang bila terjadi deadlock).
+ */
 async function withTransaction(fn) {
-  const conn = await pool.getConnection();
-  try {
-    await conn.beginTransaction();
-    const result = await fn(conn);
-    await conn.commit();
-    return result;
-  } catch (err) {
-    await conn.rollback();
-    throw err;
-  } finally {
-    conn.release();
+  for (let attempt = 1; ; attempt += 1) {
+    const conn = await pool.getConnection();
+    try {
+      await conn.beginTransaction();
+      const result = await fn(conn);
+      await conn.commit();
+      return result;
+    } catch (err) {
+      await conn.rollback().catch(() => {});
+      if (!RETRYABLE.has(err.code) || attempt >= MAX_ATTEMPTS) throw err;
+    } finally {
+      conn.release();
+    }
+    await sleep(20 + Math.random() * 60 * attempt); // jeda acak agar tidak bentrok lagi
   }
 }
 

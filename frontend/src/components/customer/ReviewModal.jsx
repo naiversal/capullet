@@ -5,6 +5,7 @@ import { reviewApi } from '../../services';
 import { useToast } from '../common/ToastContext';
 import Honeypot from '../common/Honeypot';
 import { btn, inputCls } from '../../utils/ui';
+import { focusFirstInvalid } from '../../utils/focusFirstInvalid';
 
 const EMPTY = { name: '', rating: 0, comment: '' };
 
@@ -27,6 +28,7 @@ export default function ReviewModal({ open, onClose, onCreated }) {
     if (!form.rating) errs.rating = 'Ketuk bintang untuk memberi nilai';
     if (form.comment.trim().length < 5) errs.comment = 'Ulasan minimal 5 huruf';
     setErrors(errs);
+    focusFirstInvalid();
     if (Object.keys(errs).length) return;
     setSaving(true);
     try {
@@ -37,6 +39,7 @@ export default function ReviewModal({ open, onClose, onCreated }) {
       onClose();
     } catch (err) {
       setErrors(err.errors || {});
+      focusFirstInvalid();
       toast.error(err.message);
     } finally {
       setSaving(false);

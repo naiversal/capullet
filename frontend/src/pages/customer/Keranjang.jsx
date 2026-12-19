@@ -17,6 +17,7 @@ import { Page, PageHead } from '../../components/customer/PublicUI';
 import { useFloatingBarSpace } from '../../utils/floatingBar';
 import { isStandalone } from '../../utils/installApp';
 import { btn, card, cn, inputBare, inputCls, inputIconWrap, linkChev, optionCard, priceText, radioDot } from '../../utils/ui';
+import { focusFirstInvalid } from '../../utils/focusFirstInvalid';
 
 const FORM_KEY = 'capullet_checkout_form';
 const DELIVERY = [
@@ -108,6 +109,7 @@ export default function CartPage() {
     if (!isValidPhone(form.phone)) errs.phone = 'Cek lagi nomor WhatsApp-mu, mis. 0812…';
     if (form.deliveryMethod === 'kurir' && form.address.trim().length < 10) errs.address = 'Tulis alamat lebih lengkap';
     setErrors(errs);
+    focusFirstInvalid();
     return !Object.keys(errs).length;
   };
 
@@ -147,6 +149,7 @@ export default function CartPage() {
     } catch (err) {
       waWindow?.close();
       setErrors(err.errors || {});
+      focusFirstInvalid();
       toast.error(err.message);
     } finally {
       setSubmitting(false);
