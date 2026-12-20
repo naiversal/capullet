@@ -11,6 +11,15 @@ const multer = require('multer');
 const { HttpError, UPLOAD_ROOT, IMAGE_DIR } = require('../config/helpers');
 const { detectImageType, stripMetadata } = require('../config/imageSanitizer');
 
+// sharp (opsional): perkecil foto & ubah ke WebP. Bila tidak terpasang, foto disimpan apa adanya (EXIF tetap dihapus).
+let sharp = null;
+try {
+  sharp = require('sharp');
+} catch {
+  console.warn('[upload] sharp tidak terpasang: foto tidak diperkecil');
+}
+const MAX_SIDE = Number(process.env.UPLOAD_MAX_SIDE) || 1200;
+
 const ALLOWED = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
 const EXT = { 'image/jpeg': '.jpg', 'image/png': '.png', 'image/webp': '.webp', 'image/gif': '.gif' };
 
@@ -56,6 +65,20 @@ async function verifyAndClean(req, next) {
       await fs.promises.unlink(filePath).catch(() => {});
       req.file = undefined;
       return next(new HttpError(422, 'File bukan gambar yang valid atau isinya tidak sesuai formatnya', { image: 'Isi file bukan gambar JPG, PNG, WEBP, atau GIF' }));
+    }
+    // Foto (bukan GIF animasi): putar sesuai EXIF, perkecil sisi terpanjang ke MAX_SIDE, simpan WebP.
+    // Metadata (lokasi GPS, dll.) otomatis tidak ikut. Bila gagal, lanjut dengan cara lama (hapus EXIF saja).
+    if (sharp && actual !== 'image/gif') {
+      try {
+        const out = await sharp(buf).rotate().resize({ width: MAX_SIDE, height: MAX_SIDE, fit: 'inside', withoutEnlargement: true }).webp({ quality: 80 }).toBuffer();
+        const webpPath = filePath.replace(/\.[^.\/]+$/, '') + '.webp';
+        await fs.promises.writeFile(webpPath, out);
+        if (webpPath !== filePath) await fs.promises.unlink(filePath).catch(() => {});
+        Object.assign(req.file, { path: webpPath, filename: path.basename(webpPath), mimetype: 'image/webp', size: out.length });
+        return next();
+      } catch (err) {
+        console.warn('[upload] gagal memperkecil foto, disimpan apa adanya:', err.message);
+      }
     }
     const cleaned = stripMetadata(buf, actual);
     if (cleaned !== buf) await fs.promises.writeFile(filePath, cleaned);

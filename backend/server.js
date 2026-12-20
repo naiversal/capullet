@@ -62,7 +62,7 @@ app.use(express.json({ limit: '1mb' }));
 app.use(express.urlencoded({ extended: true }));
 const { UPLOAD_ROOT, seedUploads } = require('./config/helpers');
 const seeded = seedUploads();
-if (seeded) console.log(`📁 ${seeded} gambar bawaan disalin ke ${UPLOAD_ROOT}`);
+if (seeded) console.log(`📁 ${seeded} gambar bawaan disalin / diperbarui di ${UPLOAD_ROOT}`);
 app.use('/uploads', express.static(UPLOAD_ROOT, { maxAge: '7d' }));
 
 // ---------- routes ----------

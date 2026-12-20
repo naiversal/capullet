@@ -125,7 +125,8 @@ const IMAGE_DIR = 'images';
 
 /**
  * Bila UPLOAD_DIR dipakai, salin gambar bawaan repo yang belum ada ke sana
- * (volume baru masih kosong). File yang sudah ada tidak ditimpa.
+ * (volume baru masih kosong). File bawaan yang ukurannya berbeda (mis. sudah dikompres di repo)
+ * ikut diperbarui. Foto upload admin aman: namanya selalu unik (produk-<waktu>-…), tidak pernah sama dengan file bawaan.
  */
 const seedUploads = () => {
   if (UPLOAD_ROOT === BUNDLED_UPLOADS) return 0;
@@ -137,8 +138,11 @@ const seedUploads = () => {
     for (const entry of fs.readdirSync(src, { withFileTypes: true })) {
       const child = path.join(rel, entry.name);
       if (entry.isDirectory()) walk(child);
-      else if (entry.isFile() && !fs.existsSync(path.join(UPLOAD_ROOT, child))) {
-        fs.copyFileSync(path.join(BUNDLED_UPLOADS, child), path.join(UPLOAD_ROOT, child));
+      else if (entry.isFile()) {
+        const target = path.join(UPLOAD_ROOT, child);
+        const same = fs.existsSync(target) && fs.statSync(target).size === fs.statSync(path.join(BUNDLED_UPLOADS, child)).size;
+        if (same) continue;
+        fs.copyFileSync(path.join(BUNDLED_UPLOADS, child), target);
         copied += 1;
       }
     }

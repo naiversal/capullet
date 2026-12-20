@@ -1,30 +1,23 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
-import { FiUser, FiLock, FiEye, FiEyeOff, FiArrowLeft, FiShield, FiRefreshCw } from 'react-icons/fi';
+import { FiUser, FiLock, FiEye, FiEyeOff, FiArrowLeft } from 'react-icons/fi';
 import { SESSION_EXPIRED_KEY, useAuth } from '../../components/common/AuthContext';
 import { useToast } from '../../components/common/ToastContext';
 import { Field } from '../../components/common/Form';
 import { STORE } from '../../utils/config';
-import { btn, inputBare, inputIconWrap, squareBtn } from '../../utils/ui';
+import { btn, inputBare, inputIconWrap } from '../../utils/ui';
 import { focusFirstInvalid } from '../../utils/focusFirstInvalid';
 
-const makeCaptcha = () => {
-  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-  return Array.from({ length: 5 }, () => chars[Math.floor(Math.random() * chars.length)]).join('');
-};
-
 /**
- * Use case: Login (Admin) – nama pengguna, kata sandi, dan kode keamanan.
- * Catatan: kode keamanan di sini dicek di sisi browser; di backend nanti sebaiknya
- * dibuat & divalidasi server (atau diganti reCAPTCHA) + rate limit login.
+ * Use case: Login (Admin) – nama pengguna dan kata sandi.
+ * Perlindungan tebak sandi ada di backend (rate limit login per pengunjung & per koneksi).
  */
 export default function LoginPage() {
   const { login, isAuthenticated } = useAuth();
   const toast = useToast();
   const navigate = useNavigate();
   const location = useLocation();
-  const [form, setForm] = useState({ username: '', password: '', captcha: '' });
-  const [captcha, setCaptcha] = useState(makeCaptcha);
+  const [form, setForm] = useState({ username: '', password: '' });
   const [showPw, setShowPw] = useState(false);
   const [error, setError] = useState('');
   const [errors, setErrors] = useState({});
@@ -33,11 +26,6 @@ export default function LoginPage() {
   const [expired] = useState(() => sessionStorage.getItem(SESSION_EXPIRED_KEY) === '1');
   useEffect(() => {
     sessionStorage.removeItem(SESSION_EXPIRED_KEY);
-  }, []);
-
-  const refreshCaptcha = useCallback(() => {
-    setCaptcha(makeCaptcha());
-    setForm((f) => ({ ...f, captcha: '' }));
   }, []);
 
   // Halaman login tidak bisa digeser/memantul (lihat index.css: html.login-root)
@@ -59,15 +47,10 @@ export default function LoginPage() {
     const errs = {};
     if (!form.username.trim()) errs.username = 'Isi nama pengguna';
     if (!form.password) errs.password = 'Isi kata sandi';
-    if (!form.captcha.trim()) errs.captcha = 'Ketik kode keamanan';
-    else if (form.captcha.trim().toUpperCase() !== captcha) errs.captcha = 'Kode belum cocok. Coba lagi atau ganti kode.';
     setErrors(errs);
     focusFirstInvalid();
     setError('');
-    if (Object.keys(errs).length) {
-      if (errs.captcha && form.captcha) refreshCaptcha();
-      return;
-    }
+    if (Object.keys(errs).length) return;
 
     setLoading(true);
     try {
@@ -76,7 +59,6 @@ export default function LoginPage() {
       navigate(location.state?.from || '/admin', { replace: true });
     } catch (err) {
       setError(err.message);
-      refreshCaptcha();
     } finally {
       setLoading(false);
     }
@@ -146,32 +128,6 @@ export default function LoginPage() {
                 >
                   {showPw ? <FiEyeOff /> : <FiEye />}
                 </button>
-              </div>
-            </Field>
-            <Field label="Kode keamanan" error={errors.captcha} htmlFor="login-captcha">
-              <div className="mb-2 flex gap-2">
-                <div
-                  className="grid h-11 flex-1 place-items-center rounded-xl bg-sky-soft bg-[repeating-linear-gradient(-35deg,transparent_0_9px,rgb(28_143_204/0.08)_9px_11px)] text-xl font-extrabold tracking-[8px] text-navy italic select-none"
-                  aria-label={`Kode keamanan: ${captcha.split('').join(' ')}`}
-                  data-captcha
-                >
-                  {captcha}
-                </div>
-                <button type="button" className={squareBtn('border-0 bg-sky-soft')} onClick={refreshCaptcha} aria-label="Ganti kode">
-                  <FiRefreshCw />
-                </button>
-              </div>
-              <div className={inputIconWrap}>
-                <FiShield aria-hidden />
-                <input
-                  className={inputBare + ' uppercase'}
-                  id="login-captcha"
-                  value={form.captcha}
-                  onChange={(e) => set('captcha', e.target.value.toUpperCase())}
-                  placeholder="Ketik kode di atas"
-                  autoComplete="off"
-                  maxLength={5}
-                />
               </div>
             </Field>
 

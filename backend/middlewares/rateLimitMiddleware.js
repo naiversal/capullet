@@ -53,4 +53,31 @@ const apiLimiter = limiter({
   message: 'Terlalu banyak permintaan.',
 });
 
-module.exports = { loginLimiter, reviewLimiter, orderLimiter, apiLimiter };
+/**
+ * Batas kedua per KONEKSI (req.ip dari proxy Railway, tidak bisa dipalsukan lewat header).
+ * Header IP pengunjung (CLIENT_IP_HEADER) bisa diisi sembarang oleh orang yang memanggil
+ * backend langsung tanpa lewat Vercel; batas ini tetap menahan mereka.
+ * Pengunjung lewat Vercel berbagi beberapa IP server Vercel, jadi angkanya dibuat longgar.
+ */
+const perConnection = (opts) => limiter({ ...opts, keyGenerator: (req) => `conn:${req.ip}` });
+
+const loginConnLimiter = perConnection({
+  windowMinutes: num(process.env.LOGIN_LIMIT_WINDOW_MIN, 15),
+  max: num(process.env.LOGIN_CONN_LIMIT_MAX, 30),
+  skipSuccessfulRequests: true,
+  message: 'Terlalu banyak percobaan login yang gagal.',
+});
+
+const reviewConnLimiter = perConnection({
+  windowMinutes: num(process.env.REVIEW_LIMIT_WINDOW_MIN, 60),
+  max: num(process.env.REVIEW_CONN_LIMIT_MAX, 30),
+  message: 'Terlalu banyak ulasan dalam waktu singkat.',
+});
+
+const orderConnLimiter = perConnection({
+  windowMinutes: num(process.env.ORDER_LIMIT_WINDOW_MIN, 15),
+  max: num(process.env.ORDER_CONN_LIMIT_MAX, 100),
+  message: 'Terlalu banyak pesanan dalam waktu singkat.',
+});
+
+module.exports = { loginLimiter, loginConnLimiter, reviewLimiter, reviewConnLimiter, orderLimiter, orderConnLimiter, apiLimiter };

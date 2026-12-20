@@ -65,7 +65,7 @@ export const iconBtn = (extra = '') =>
     extra,
   );
 
-/** Tombol ikon kotak 44px (filter, refresh captcha). */
+/** Tombol ikon kotak 44px (mis. filter). */
 export const squareBtn = (extra = '') =>
   merge('relative grid size-11 shrink-0 place-items-center rounded-xl border border-line-2 bg-white text-base text-navy transition hover:border-navy', extra);
 

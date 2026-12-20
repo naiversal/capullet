@@ -2,10 +2,10 @@ const router = require('express').Router();
 const { asyncHandler } = require('../config/helpers');
 const { requireAuth } = require('../middlewares/authMiddleware');
 const order = require('../controllers/orderController');
-const { orderLimiter } = require('../middlewares/rateLimitMiddleware');
+const { orderLimiter, orderConnLimiter } = require('../middlewares/rateLimitMiddleware');
 
 // Pelanggan membuat pesanan (checkout → WhatsApp)
-router.post('/', orderLimiter, asyncHandler(order.create));
+router.post('/', orderConnLimiter, orderLimiter, asyncHandler(order.create));
 
 // Pesanan website – admin (status "selesai" otomatis dicatat sebagai penjualan)
 router.get('/', requireAuth, asyncHandler(order.list));

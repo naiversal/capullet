@@ -227,7 +227,7 @@ export default function CartPage() {
             <Field label="Nama" error={errors.customerName} htmlFor="co-name">
               <div className={inputIconWrap}>
                 <FiUser aria-hidden />
-                <input className={inputBare} id="co-name" value={form.customerName} onChange={(e) => set('customerName', e.target.value)} placeholder="Nama lengkap" autoComplete="name" />
+                <input className={inputBare} id="co-name" value={form.customerName} onChange={(e) => set('customerName', e.target.value)} placeholder="Nama lengkap" autoComplete="name" maxLength={100} />
               </div>
             </Field>
             <Field label="Nomor WhatsApp" error={errors.phone} htmlFor="co-phone">

@@ -2,11 +2,11 @@ const router = require('express').Router();
 const { asyncHandler } = require('../config/helpers');
 const { requireAuth } = require('../middlewares/authMiddleware');
 const review = require('../controllers/reviewController');
-const { reviewLimiter } = require('../middlewares/rateLimitMiddleware');
+const { reviewLimiter, reviewConnLimiter } = require('../middlewares/rateLimitMiddleware');
 
 // publik
 router.get('/latest', asyncHandler(review.latest)); // "Kata Mereka" di beranda
-router.post('/', reviewLimiter, asyncHandler(review.create)); // ulasan untuk toko
+router.post('/', reviewConnLimiter, reviewLimiter, asyncHandler(review.create)); // ulasan untuk toko
 
 // ulasan & sentimen – admin
 router.get('/', requireAuth, asyncHandler(review.list));
