@@ -40,10 +40,26 @@ if (IS_PROD) {
 }
 
 // Di balik proxy/hosting (Nginx, Railway, Render, dll.) isi TRUST_PROXY=1 agar rate limit membaca IP asli.
-if (process.env.TRUST_PROXY) app.set('trust proxy', Number(process.env.TRUST_PROXY) || process.env.TRUST_PROXY);
+const rawTrustProxy = process.env.TRUST_PROXY && process.env.TRUST_PROXY.trim();
+if (rawTrustProxy) {
+  const normalizedTrustProxy = rawTrustProxy.toLowerCase();
+  if (normalizedTrustProxy === 'true') app.set('trust proxy', true);
+  else if (normalizedTrustProxy === 'false') app.set('trust proxy', false);
+  else if (/^\d+$/.test(rawTrustProxy)) app.set('trust proxy', Number(rawTrustProxy));
+  else app.set('trust proxy', rawTrustProxy);
+}
 
 // ---------- middleware global ----------
 app.disable('x-powered-by');
+app.use('/api', (req, res, next) => {
+  console.log({
+    trustProxy: req.app.get('trust proxy'),
+    ip: req.ip,
+    ips: req.ips,
+    xff: req.headers['x-forwarded-for'],
+  });
+  next();
+});
 // Header keamanan; gambar /uploads boleh dimuat dari domain frontend yang berbeda
 app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
 // Produksi: hanya origin di CORS_ORIGIN. Pengembangan: bila kosong, semua origin diizinkan.
