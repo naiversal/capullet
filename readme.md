@@ -1,10 +1,10 @@
 # Capullet
 
-![Status](https://img.shields.io/badge/Status-Ready%20for%20Deployment-blue)
+![Status](https://img.shields.io/badge/Status-Online-brightgreen)
 
 **Capullet** adalah website toko online untuk UMKM **Capullet Pangan Lumintu** di Samarinda. Pelanggan dapat melihat katalog keripik, risol, dan minuman, lalu memesannya melalui keranjang belanja yang otomatis terkirim ke WhatsApp. Di sisi lain, admin dapat mengelola produk, pesanan, penjualan, belanja bahan, ulasan, serta konten informasi usaha secara terpusat melalui panel admin. Ulasan pelanggan dianalisis sentimennya secara otomatis dengan model *machine learning* (Logistic Regression 3 kelas: positif, negatif, campuran).
 
-> **Catatan:** Kode versi 1.0 sudah lengkap dan teruji (keamanan, keandalan, aksesibilitas, performa, dan SEO). Tahap berikutnya adalah deploy dan pengecekan di lingkungan online – lihat bagian [Keamanan & Deploy](#keamanan--deploy).
+> **Website online:** https://capullet.vercel.app (frontend di **Vercel**; backend, MySQL, dan AI service di **Railway**). Susunan dan pengaturannya ada di bagian [Keamanan & Deploy](#keamanan--deploy).
 
 ## Fitur Utama
 
@@ -12,7 +12,7 @@
 * **Katalog Produk:** Menampilkan daftar produk makanan ringan (keripik, risol) dan minuman lengkap dengan detail harga serta deskripsi.
 * **Keranjang & Pemesanan WhatsApp:** Memudahkan pelanggan memilih beberapa produk sekaligus dan mengirimkan rekap pesanan langsung ke WhatsApp penjual.
 * **Produk Terlaris:** Beranda menampilkan produk yang ditandai *Terlaris* oleh admin.
-* **Ulasan Pembeli:** Beranda menampilkan 5 ulasan terbaik (positif, bintang 5, minimal 40 karakter) dengan tombol menuju semua ulasan Capullet di Google Maps. Pelanggan juga bisa menulis ulasan lewat website.
+* **Ulasan Pembeli:** Beranda menampilkan 5 ulasan terbaik (positif, bintang 5, minimal 40 karakter) dengan tombol menuju semua ulasan Capullet di Google Maps. Pelanggan juga bisa menulis ulasan lewat website; ulasan itu tampil setelah ditinjau admin.
 * **Informasi Usaha:** Halaman Tentang, Kontak (peta, jam buka, WhatsApp/Instagram), dan FAQ.
 * **Kebijakan Privasi:** Halaman `/kebijakan-privasi` yang menjelaskan data apa yang dikumpulkan, tujuannya, dan cara meminta penghapusan data. Form checkout dan form ulasan menampilkan pemberitahuan singkat beserta tautannya. Isinya dapat diedit admin di **Konten toko → Privasi**.
 
@@ -202,7 +202,18 @@ Ulasan baru dari website langsung dianalisis saat dikirim. Untuk ulasan lama ata
 3. Kolom *model* pada ulasan berisi `logreg-tfidf-trigram-food-3cls-v1` bila dinilai model AI service, atau `leksikon-id-v1` bila AI service tidak bisa dihubungi.
 4. Label **Campuran** berarti ulasan memuat pujian sekaligus keluhan. Label ini hanya dipakai bila model cukup yakin (≥ 0,6); bila ragu, label mengikuti rating bintang.
 
-> Database lama yang dibuat sebelum ada label campuran otomatis disesuaikan saat `database/capullet.sql` dijalankan ulang. Tanpa itu, ulasan bernada campuran gagal disimpan (*"Data tidak valid"*).
+> Database lama yang dibuat sebelum ada label campuran otomatis disesuaikan saat `database/capullet.sql` dijalankan ulang. Tanpa itu, ulasan bernada campuran gagal disimpan (*"Data tidak valid atau terlalu panjang"*).
+>
+> Bila masih gagal setelah import ulang, aturan lama kemungkinan bernama otomatis (mis. `testimoni_chk_2`) sehingga tidak terdeteksi. Cek dan perbaiki manual:
+> ```sql
+> SELECT tc.CONSTRAINT_NAME, cc.CHECK_CLAUSE FROM information_schema.TABLE_CONSTRAINTS tc
+>   JOIN information_schema.CHECK_CONSTRAINTS cc ON cc.CONSTRAINT_SCHEMA = tc.CONSTRAINT_SCHEMA AND cc.CONSTRAINT_NAME = tc.CONSTRAINT_NAME
+>   WHERE tc.TABLE_SCHEMA = DATABASE() AND tc.TABLE_NAME = 'testimoni';
+> -- hapus setiap aturan sentimen yang belum memuat 'campuran', lalu pasang yang baru:
+> ALTER TABLE testimoni DROP CHECK `testimoni_chk_2`;
+> ALTER TABLE testimoni ADD CONSTRAINT chk_testimoni_sentimen CHECK (sentimen IS NULL OR sentimen IN ('positif','negatif','campuran'));
+> ```
+> Penyebab pasti setiap penolakan database tercatat di log backend sebagai baris `[db-422]`.
 
 ### Mencoba fitur deskripsi AI
 
@@ -227,11 +238,12 @@ Ulasan baru dari website langsung dianalisis saat dikirim. Untuk ulasan lama ata
 | `❌ Gagal terhubung ke MySQL` | MySQL belum menyala, `capullet.sql` belum di-import, atau `DB_USER`/`DB_PASSWORD` di `backend/.env` salah. |
 | Peringatan `JWT_SECRET kosong/lemah – memakai secret acak sementara` | `JWT_SECRET` di `backend/.env` kosong, kurang dari 32 karakter, atau masih nilai contoh. Aplikasi tetap jalan, tapi kamu harus login ulang setiap backend di-restart. Isi sesuai langkah 3. |
 | Backend menolak jalan: `Konfigurasi produksi belum aman` | `NODE_ENV=production` tetapi `JWT_SECRET` lemah atau `CORS_ORIGIN` kosong. Lihat bagian *Keamanan & Deploy*. |
-| Login ditolak: *"Terlalu banyak percobaan login yang gagal"* | Rate limit: 5 kali salah kata sandi → diblokir 15 menit per IP. Tunggu, atau saat development restart backend / naikkan `LOGIN_LIMIT_MAX` di `backend/.env`. Hal yang sama berlaku untuk ulasan (`REVIEW_LIMIT_MAX`) dan pesanan (`ORDER_LIMIT_MAX`). |
+| Login ditolak: *"Terlalu banyak percobaan login yang gagal"* | Rate limit: 5 kali salah kata sandi → diblokir 15 menit per IP. Tunggu, atau saat development restart backend / naikkan `LOGIN_LIMIT_MAX` di `backend/.env`. Hal yang sama berlaku untuk ulasan (`REVIEW_LIMIT_MAX`) dan pesanan (`ORDER_LIMIT_MAX`). Selain batas per pengunjung ada batas kedua per koneksi (`LOGIN_CONN_LIMIT_MAX`, `REVIEW_CONN_LIMIT_MAX`, `ORDER_CONN_LIMIT_MAX`). |
 | Sentimen ulasan bermodel `leksikon-id-v1`, atau deskripsi AI gagal dengan error 401 | `AI_SERVICE_KEY` di `backend/.env` tidak sama dengan yang dipakai saat menjalankan AI service. Samakan, lalu restart keduanya. |
 | `Cannot find module 'helmet'` / `'express-rate-limit'` | Paket baru belum terpasang. Jalankan `npm install` di folder `backend`. |
 | Setelah update, admin tiba-tiba diminta login ulang | Normal. Token versi lama tidak punya ID pencabutan, jadi ditolak sekali; cukup login lagi. |
 | Error `Table 'capullet.log_aktivitas' doesn't exist` / `Unknown column 'password_changed_at'` | Database belum diperbarui. Import ulang `database/capullet.sql` (aman, data tidak terhapus). |
+| Log backend: `[upload] sharp tidak terpasang` | Paket `sharp` belum terpasang, jadi foto upload tidak diubah ke WebP. Jalankan `npm install` di folder `backend`. Upload tetap berfungsi tanpa paket ini. |
 | Upload gambar ditolak: *"File bukan gambar yang valid"* | Isi file tidak sesuai formatnya (mis. file lain yang diganti namanya menjadi `.jpg`). Simpan ulang gambar sebagai JPG/PNG/WEBP asli. |
 | `git pull` gagal: *"Your local changes ... would be overwritten"* | Commit dulu perubahanmu (`git add .` → `git commit -m "..."`), lalu `git pull` lagi. |
 
@@ -244,7 +256,7 @@ Ulasan baru dari website langsung dianalisis saat dikirim. Untuk ulasan lama ata
 | Produk, kategori, FAQ, konten toko | Data usaha Capullet | Data awal di `database/capullet.sql` |
 | Penjualan, belanja, 4 ulasan dengan `sumber = 'dummy'` | **Data contoh (dummy)** | Hanya untuk menguji laporan & tampilan; dapat disembunyikan/dihapus admin |
 | 30 ulasan dengan `sumber = 'google'` | **Ulasan Google Maps Capullet**, diambil sekali dengan Outscraper (17 Des 2026) | Nama akun Google pengulas, rating, isi, dan waktu ulasan. 5 ulasan yang hanya berisi bintang tidak dimasukkan |
-| Ulasan dengan `sumber = 'asli'` | Form ulasan di website | Masuk & dianalisis otomatis |
+| Ulasan dengan `sumber = 'asli'` | Form ulasan di website | Dianalisis otomatis, masuk **tersembunyi** sampai ditinjau admin |
 | Dataset pelatihan model sentimen | PRDECT-ID & Bittersweet by Najla | Lihat `ai-service/README.md` |
 
 ## Keamanan & Deploy
@@ -252,13 +264,14 @@ Ulasan baru dari website langsung dianalisis saat dikirim. Untuk ulasan lama ata
 Yang sudah diterapkan:
 * Semua query database memakai parameter (aman dari SQL injection); harga pesanan dihitung ulang di server.
 * Kata sandi admin di-hash bcrypt; endpoint admin wajib token JWT.
-* *Rate limit* per IP: login (5 kali gagal / 15 menit), ulasan (3 / jam), pesanan (10 / 15 menit), dan batas umum API.
+* *Rate limit* per IP pengunjung: login (5 kali gagal / 15 menit), ulasan (3 / jam), pesanan (10 / 15 menit), dan batas umum API (300 / menit). IP pengunjung dibaca dari header yang diatur `CLIENT_IP_HEADER` (`config/clientIp.js`).
+* Batas kedua per **koneksi** ke backend: login (30 kali gagal / 15 menit), ulasan (30 / jam), pesanan (100 / 15 menit). Batas ini tidak bisa diakali dengan memalsukan header IP, jadi tetap menahan orang yang memanggil backend Railway langsung tanpa lewat Vercel. Login tidak memakai captcha; perlindungan tebak sandi ada di kedua batas ini.
 * *Honeypot* anti-bot (kolom tersembunyi `website`) di form ulasan dan checkout.
 * Logout mencabut token saat itu juga; mengganti kata sandi mengeluarkan semua perangkat lain yang masih login.
 * Log aktivitas admin (tabel `log_aktivitas`, disimpan 180 hari – atur dengan `ACTIVITY_LOG_DAYS`).
 * Header keamanan (`helmet`) dan validasi input dengan skema **Joi** (`backend/validators/`).
 * Riwayat pemakaian AI (tabel `riwayat_ai`, disimpan 365 hari – atur dengan `AI_HISTORY_DAYS`).
-* Upload gambar: isi file diperiksa (bukan hanya ekstensinya), dibatasi ukurannya, dan metadata EXIF (lokasi GPS, merek HP, dll.) dihapus otomatis. Orientasi foto JPG tetap dipertahankan.
+* Upload gambar: isi file diperiksa (bukan hanya ekstensinya), dibatasi ukurannya, lalu diperkecil (sisi terpanjang maks. `UPLOAD_MAX_SIDE`, bawaan 1200 px) dan disimpan sebagai **WebP** dengan paket `sharp`; metadata EXIF (lokasi GPS, merek HP, dll.) ikut terbuang dan orientasi foto HP tetap benar. Bila `sharp` tidak tersedia, foto disimpan apa adanya dengan EXIF dihapus.
 * AI service hanya menerima request yang membawa `AI_SERVICE_KEY` dan berjalan di `127.0.0.1`. Di produksi (`AI_ENV=production`, atau otomatis saat berjalan di Railway) AI service **menolak jalan** bila `AI_SERVICE_KEY` kosong, dan halaman `/docs` dimatikan.
 * Ulasan dari website masuk **tersembunyi** dan baru tampil di beranda setelah ditinjau admin (menu Ulasan menampilkan pengingat "N ulasan belum ditampilkan"). Beranda tidak pernah menampilkan ulasan dummy.
 * `frontend/vercel.json` menambahkan header keamanan (`Content-Security-Policy`, `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`) untuk halaman website. CSP hanya mengizinkan skrip dari domain sendiri dan iframe Google Maps; jangan menambah skrip *inline* di `index.html` (taruh di `public/` seperti `app-mode.js`). Bila nanti memakai layanan luar baru (mis. analitik), tambahkan domainnya ke CSP.
@@ -286,7 +299,8 @@ Yang sudah diterapkan:
   * Tiap halaman punya judul, deskripsi (halaman produk memakai deskripsi produknya), dan alamat kanonik sendiri (`utils/pageTitle.js`). Admin, keranjang, halaman pesanan, dan alamat yang tidak ada diberi `noindex`.
   * Data terstruktur JSON-LD (`utils/structuredData.js`): nama situs (`WebSite`, di beranda – agar Google menampilkan "Capullet", bukan nama domain), keterangan toko (`LocalBusiness`: alamat, WhatsApp, Instagram – mengikuti Konten toko), dan produk (`Product`: harga & stok). Alamatnya diambil dari domain tempat website dibuka, jadi tidak perlu pengaturan.
 * Pratinjau link (WhatsApp, Facebook, Instagram): tag Open Graph di `frontend/index.html` dengan gambar `frontend/public/og-image.jpg` (1200×630). Gambarnya baru tampil setelah `VITE_SITE_URL` diisi di Vercel (lihat tabel di bawah).
-* Gambar contoh di `backend/uploads/images/` sudah dikecilkan (maks. 800 px). Foto hero beranda memakai `frontend/src/assets/hero-image.webp` (±44 KB). Foto yang diunggah admin otomatis dikecilkan di browser sebelum dikirim (maks. 800 px, 1200 px untuk Tentang Kami), jadi tidak perlu dikompres manual.
+* Gambar contoh di `backend/uploads/images/` sudah dikecilkan (maks. 800 px). Foto hero beranda memakai `frontend/src/assets/hero-image.webp` (±44 KB). Foto yang diunggah admin otomatis dikecilkan di browser sebelum dikirim (maks. 800 px, 1200 px untuk Tentang Kami), lalu di server diubah ke WebP, jadi tidak perlu dikompres manual.
+* Font DM Sans & Bitter memakai format **WOFF2** (±59 KB + 27 KB).
 
 Sebelum website online, pastikan variabel berikut sudah diisi.
 
@@ -297,10 +311,12 @@ Sebelum website online, pastikan variabel berikut sudah diisi.
 | `NODE_ENV` | `production` — backend **menolak jalan** bila `JWT_SECRET` lemah atau `CORS_ORIGIN` kosong |
 | `JWT_SECRET` | Teks acak minimal 32 karakter (jangan sama dengan milik development) |
 | `CORS_ORIGIN` | Alamat website, mis. `https://capullet.com` |
-| `TRUST_PROXY` | Jumlah proxy di depan backend, agar rate limit membaca IP asli pengunjung. `1` bila backend diakses langsung lewat hosting (Railway, Render, Nginx). **`2` untuk susunan Vercel → Railway** (`frontend/vercel.json` meneruskan `/api` ke Railway, jadi ada dua proxy). Bila salah, semua pengunjung terbaca dengan IP yang sama dan batas ulasan/pesanan/login berlaku untuk semua orang sekaligus. |
+| `TRUST_PROXY` | Jumlah proxy di depan backend. Isi **`2`** untuk susunan Vercel → Railway, `1` bila backend diakses langsung lewat hosting. Nilai ini dipakai untuk batas per koneksi. |
+| `CLIENT_IP_HEADER` | **`x-vercel-forwarded-for`** untuk susunan Vercel → Railway. Saat lewat proxy Vercel, header `X-Forwarded-For` hanya berisi IP server Vercel dan Railway, sedangkan IP asli pengunjung ada di header ini. Tanpa ini semua pengunjung terbaca sebagai beberapa IP server Vercel, dan batas ulasan/pesanan/login berlaku untuk semua orang sekaligus. Kosongkan di laptop. |
 | `AI_SERVICE_KEY` | Kunci acak, sama dengan yang dipakai AI service |
+| `AI_SERVICE_URL` | Alamat AI service di Railway, mis. `https://<nama-ai-service>.up.railway.app` (tanpa `/` di akhir) |
 | `SITE_URL` | (opsional) Alamat website untuk `sitemap.xml`. Kosong → memakai alamat pertama di `CORS_ORIGIN` |
-| `UPLOAD_DIR` | Folder penyimpanan foto yang tidak hilang saat deploy ulang, mis. `/data/uploads` (pasang **Railway Volume** di `/data`). Saat pertama jalan, gambar bawaan repo otomatis disalin ke sana. Kosongkan di laptop. |
+| `UPLOAD_DIR` | Folder penyimpanan foto yang tidak hilang saat deploy ulang, mis. `/data/uploads` (pasang **Railway Volume** di `/data`). Setiap backend start, gambar bawaan repo yang belum ada **atau ukurannya berbeda** (mis. baru dikompres) disalin ke sana; foto upload admin tidak tersentuh karena namanya selalu unik. Kosongkan di laptop. |
 
 **Frontend** (*Settings → Environment Variables* di Vercel – setelah mengubahnya, lakukan **Redeploy** karena dibaca saat build):
 
@@ -323,7 +339,7 @@ Sebelum website online, pastikan variabel berikut sudah diisi.
 >
 > 💡 **Cek `UPLOAD_DIR` setelah deploy:** unggah satu foto produk dari panel admin, lakukan deploy ulang di Railway, lalu buka produknya lagi – fotonya harus masih ada.
 
-> 💡 **Cek `TRUST_PROXY` setelah deploy:** login ke panel admin dari HP (data seluler) lalu dari laptop (Wi‑Fi), kemudian buka **Log aktivitas**. Kedua login harus menampilkan IP yang **berbeda** dan bukan IP server Vercel/Railway. Bila sama, naikkan/turunkan nilai `TRUST_PROXY`.
+> 💡 **Cek `CLIENT_IP_HEADER` setelah deploy:** login ke panel admin dari HP (data seluler) lalu dari laptop (Wi‑Fi), kemudian buka **Log aktivitas**. Kedua login harus menampilkan IP yang **berbeda** dan sama dengan IP masing-masing perangkat (cek di [api.ipify.org](https://api.ipify.org)), bukan IP server Vercel (`13.x` / `54.x`) atau Railway (`152.233.x`).
 
 ### Aplikasi (PWA)
 

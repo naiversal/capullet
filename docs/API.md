@@ -31,7 +31,7 @@ Backend: `backend/` (Node.js + Express + MySQL). Database: cukup `database/capul
 | 429 | Terlalu banyak permintaan (rate limit) – lihat tabel di bawah. Pada `/products/generate-description`, 429 juga berarti **kuota AI gratis (Gemini) habis** |
 | 502 / 503 / 504 | Khusus endpoint AI: jawaban AI tidak valid / layanan AI tidak bisa dihubungi, sibuk, atau belum dikonfigurasi / terlalu lama merespons |
 
-**Rate limit per IP** (dapat diubah lewat `backend/.env`). Respons menyertakan header `RateLimit` / `RateLimit-Policy`.
+**Rate limit per IP pengunjung** (dapat diubah lewat `backend/.env`). IP pengunjung dibaca dari header yang diatur `CLIENT_IP_HEADER` (Vercel → Railway: `x-vercel-forwarded-for`), atau `req.ip` bila kosong. Respons menyertakan header `RateLimit` / `RateLimit-Policy`.
 
 | Endpoint | Batas bawaan | Variabel `.env` |
 |---|---|---|
@@ -39,6 +39,8 @@ Backend: `backend/` (Node.js + Express + MySQL). Database: cukup `database/capul
 | `POST /reviews` | 3 ulasan / 60 menit | `REVIEW_LIMIT_MAX`, `REVIEW_LIMIT_WINDOW_MIN` |
 | `POST /orders` | 10 pesanan / 15 menit | `ORDER_LIMIT_MAX`, `ORDER_LIMIT_WINDOW_MIN` |
 | Semua `/api/*` | 300 request / menit | `API_LIMIT_PER_MIN` |
+
+Batas kedua **per koneksi** (`req.ip` dari proxy, tidak terpengaruh header IP yang dipalsukan): login 30 gagal / 15 menit (`LOGIN_CONN_LIMIT_MAX`), ulasan 30 / 60 menit (`REVIEW_CONN_LIMIT_MAX`), pesanan 100 / 15 menit (`ORDER_CONN_LIMIT_MAX`).
 
 ---
 

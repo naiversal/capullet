@@ -33,7 +33,7 @@ export default function ReviewModal({ open, onClose, onCreated }) {
     setSaving(true);
     try {
       await reviewApi.create({ name: form.name, rating: form.rating, comment: form.comment, website });
-      toast.success('Ulasan terkirim. Terima kasih!');
+      toast.success('Ulasan terkirim dan akan tampil setelah ditinjau admin. Terima kasih!');
       setForm(EMPTY);
       onCreated?.();
       onClose();
@@ -82,7 +82,7 @@ export default function ReviewModal({ open, onClose, onCreated }) {
         </Field>
         <Honeypot value={website} onChange={setWebsite} />
         <p className="-mt-1 text-xs leading-relaxed text-muted">
-          Nama dan ulasanmu akan tampil di website Capullet.{' '}
+          Nama dan ulasanmu akan tampil di website Capullet setelah ditinjau admin.{' '}
           <a href="/kebijakan-privasi" target="_blank" rel="noopener noreferrer" className="font-semibold text-link underline-offset-2 hover:underline">
             Kebijakan Privasi
           </a>
