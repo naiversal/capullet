@@ -57,6 +57,12 @@ app.use('/api', (req, res, next) => {
     ip: req.ip,
     ips: req.ips,
     xff: req.headers['x-forwarded-for'],
+    // header IP lain yang mungkin diteruskan Vercel / Railway (debug sementara)
+    realIp: req.headers['x-real-ip'],
+    vercelFor: req.headers['x-vercel-forwarded-for'],
+    vercelProxiedFor: req.headers['x-vercel-proxied-for'],
+    forwarded: req.headers.forwarded,
+    envoy: req.headers['x-envoy-external-address'],
   });
   next();
 });
