@@ -51,21 +51,6 @@ if (rawTrustProxy) {
 
 // ---------- middleware global ----------
 app.disable('x-powered-by');
-app.use('/api', (req, res, next) => {
-  console.log({
-    trustProxy: req.app.get('trust proxy'),
-    ip: req.ip,
-    ips: req.ips,
-    xff: req.headers['x-forwarded-for'],
-    // header IP lain yang mungkin diteruskan Vercel / Railway (debug sementara)
-    realIp: req.headers['x-real-ip'],
-    vercelFor: req.headers['x-vercel-forwarded-for'],
-    vercelProxiedFor: req.headers['x-vercel-proxied-for'],
-    forwarded: req.headers.forwarded,
-    envoy: req.headers['x-envoy-external-address'],
-  });
-  next();
-});
 // Header keamanan; gambar /uploads boleh dimuat dari domain frontend yang berbeda
 app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
 // Produksi: hanya origin di CORS_ORIGIN. Pengembangan: bila kosong, semua origin diizinkan.

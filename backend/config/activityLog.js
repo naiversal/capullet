@@ -6,10 +6,11 @@
  * Pencatatan tidak boleh menggagalkan request: bila insert log gagal, cukup ditulis ke console.
  */
 const { query } = require('./db');
+const { clientIp: realClientIp } = require('./clientIp');
 
 const RETENTION_DAYS = Number(process.env.ACTIVITY_LOG_DAYS) || 180;
 const clip = (value, max) => (value === undefined || value === null ? null : String(value).slice(0, max));
-const clientIp = (req) => clip(req?.ip || req?.socket?.remoteAddress, 45);
+const clientIp = (req) => (req ? clip(realClientIp(req), 45) : null);
 
 let lastPrune = 0;
 /** Hapus log yang lebih tua dari RETENTION_DAYS (paling sering sekali per jam). */

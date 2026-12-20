@@ -9,6 +9,7 @@
  * (Nginx, Railway, Render, dll.), isi TRUST_PROXY=1 agar IP asli pengunjung yang dihitung.
  */
 const rateLimit = require('express-rate-limit');
+const { clientIp } = require('../config/clientIp');
 
 const num = (value, fallback) => (Number(value) > 0 ? Number(value) : fallback);
 
@@ -18,6 +19,7 @@ const limiter = ({ windowMinutes, max, message, ...rest }) =>
     limit: max,
     standardHeaders: 'draft-7',
     legacyHeaders: false,
+    keyGenerator: (req) => clientIp(req), // IP asli pengunjung (lihat config/clientIp.js)
     handler: (req, res, next, options) =>
       res.status(options.statusCode).json({
         success: false,
