@@ -128,8 +128,8 @@ CREATE TABLE IF NOT EXISTS pengaturan_toko (
     instagram VARCHAR(100),
     address VARCHAR(500),
     maps_url VARCHAR(500),
-    status VARCHAR(20) NOT NULL DEFAULT 'buka',     -- ASUMSI: status toko (buka/tutup); sesuaikan dengan tim web
-    hours VARCHAR(1000),                            -- JSON jam operasional (teks)
+    status VARCHAR(20) NOT NULL DEFAULT 'buka',     -- 'buka' | 'tutup' (= sakelar "Tutup sementara" di Konten toko)
+    hours VARCHAR(1000),                            -- JSON 7 hari: [{day:1-7 (Senin-Minggu), open:'HH:MM', close:'HH:MM', closed}]
     phone_display VARCHAR(30),                                                              -- (tambahan, tidak di ERD)
     email VARCHAR(100),                                                                     -- (tambahan, tidak di ERD)
     maps_name VARCHAR(200),                                                                 -- (tambahan, tidak di ERD)
@@ -142,7 +142,7 @@ CREATE TABLE IF NOT EXISTS pengaturan_toko (
 SET @seed_pengaturan_toko := (NOT EXISTS (SELECT 1 FROM pengaturan_toko));
 INSERT INTO pengaturan_toko (id_pengaturan, whatsapp, instagram, address, maps_url, status, hours, phone_display, email, maps_name, footer_description)
 SELECT * FROM (
-    SELECT 1 AS id_pengaturan, '6282251004290' AS whatsapp, 'capull3t.smd' AS instagram, 'Jl. Subulussalam I no. 9, Sidomulyo, Kec. Samarinda Ilir, Kota Samarinda, Kalimantan Timur 75116' AS address, 'https://www.google.com/maps/search/?api=1&query=Keripik+Usus+dan+Kulit+Samarinda+Capulet' AS maps_url, 'buka' AS status, '[{"day":"Senin – Sabtu","time":"08.00 – 17.00","open":true},{"day":"Minggu","time":"Tutup","open":false}]' AS hours, '+62 822-5100-4290' AS phone_display, 'info@capullet.com' AS email, 'Keripik Usus dan Kulit Samarinda Capulet' AS maps_name, 'Capullet Pangan Lumintu memproduksi olahan keripik dan frozen food berkualitas.' AS footer_description
+    SELECT 1 AS id_pengaturan, '6282251004290' AS whatsapp, 'capull3t.smd' AS instagram, 'Jl. Subulussalam I no. 9, Sidomulyo, Kec. Samarinda Ilir, Kota Samarinda, Kalimantan Timur 75116' AS address, 'https://www.google.com/maps/search/?api=1&query=Keripik+Usus+dan+Kulit+Samarinda+Capulet' AS maps_url, 'buka' AS status, '[{"day":1,"open":"08:00","close":"17:00","closed":false},{"day":2,"open":"08:00","close":"17:00","closed":false},{"day":3,"open":"08:00","close":"17:00","closed":false},{"day":4,"open":"08:00","close":"17:00","closed":false},{"day":5,"open":"08:00","close":"17:00","closed":false},{"day":6,"open":"08:00","close":"17:00","closed":false},{"day":7,"open":"08:00","close":"17:00","closed":true}]' AS hours, '+62 822-5100-4290' AS phone_display, 'info@capullet.com' AS email, 'Keripik Usus dan Kulit Samarinda Capulet' AS maps_name, 'Capullet Pangan Lumintu memproduksi olahan keripik dan frozen food berkualitas.' AS footer_description
 ) AS seed WHERE @seed_pengaturan_toko;
 
 -- ========================================

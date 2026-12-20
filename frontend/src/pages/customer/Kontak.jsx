@@ -2,19 +2,11 @@ import { useEffect, useRef, useState } from 'react';
 import { FiMessageCircle, FiInstagram, FiMail, FiNavigation, FiMapPin, FiClock } from 'react-icons/fi';
 import { STORE } from '../../utils/config';
 import { useContent } from '../../services/contentService';
-import { waLink } from '../../utils/formatLinkWhatsApp';
+import { formatPhoneDisplay, waLink } from '../../utils/formatLinkWhatsApp';
 import { Page, PageHead, Section, SectionHead } from '../../components/customer/PublicUI';
 import { Badge, CardTitle } from '../../components/common/Feedback';
 import { btn, card, cn } from '../../utils/ui';
-
-/** Status buka/tutup berdasarkan jam operasional (WITA, UTC+8). */
-function isOpenNow() {
-  const now = new Date();
-  const wita = new Date(now.getTime() + (now.getTimezoneOffset() + 480) * 60000);
-  const day = wita.getDay();
-  const minutes = wita.getHours() * 60 + wita.getMinutes();
-  return day >= 1 && day <= 6 && minutes >= 8 * 60 && minutes < 17 * 60;
-}
+import { STATUS_BADGE, groupSchedule, openStatus } from '../../utils/openingHours';
 
 const TONES = {
   wa: 'bg-[#e6f9ee] text-[#13803b]',
@@ -66,13 +58,17 @@ function MapEmbed({ address }) {
 }
 
 export default function Kontak() {
-  const open = isOpenNow();
   const content = useContent();
+  // dihitung dari jadwal & sakelar "Tutup sementara" di Konten toko (waktu WITA)
+  const now = openStatus(content.hours, content.status);
+  const badge = STATUS_BADGE[now.state];
+  // nomor yang tampil selalu dibentuk dari nomor WhatsApp penerima pesanan (tidak mungkin berbeda);
+  // Instagram / Email yang dikosongkan admin tidak ditampilkan
   const contacts = [
-    { title: 'WhatsApp', value: content.phone_display, action: 'Chat', href: waLink(`Halo ${STORE.name}, saya mau tanya.`, content.whatsapp), icon: FiMessageCircle, tone: 'wa' },
-    { title: 'Instagram', value: `@${content.instagram}`, action: 'Ikuti', href: `https://instagram.com/${content.instagram}`, icon: FiInstagram, tone: 'ig' },
-    { title: 'Email', value: content.email, action: 'Kirim', href: `mailto:${content.email}`, icon: FiMail, tone: 'mail' },
-  ];
+    { title: 'WhatsApp', value: formatPhoneDisplay(content.whatsapp), action: 'Chat', href: waLink(`Halo ${STORE.name}, saya mau tanya.`, content.whatsapp), icon: FiMessageCircle, tone: 'wa' },
+    content.instagram && { title: 'Instagram', value: `@${content.instagram}`, action: 'Ikuti', href: `https://instagram.com/${content.instagram}`, icon: FiInstagram, tone: 'ig' },
+    content.email && { title: 'Email', value: content.email, action: 'Kirim', href: `mailto:${content.email}`, icon: FiMail, tone: 'mail' },
+  ].filter(Boolean);
 
   return (
     <Page>
@@ -104,11 +100,17 @@ export default function Kontak() {
 
           <Section className="pt-6 lg:col-start-2 lg:row-start-2 lg:pt-6">
             <div className={cn(card, 'rounded-3xl p-4 lg:h-full lg:p-5')}>
-              <CardTitle icon={FiClock} title="Jam buka" action={<Badge tone={open ? 'success' : 'danger'} dot={false}>{open ? 'Buka' : 'Tutup'}</Badge>} />
-              {content.hours.map((h) => (
-                <div key={h.day} className="flex justify-between border-t border-line-3 py-3 text-[15px]">
-                  <span className="text-muted">{h.day}</span>
-                  <strong className={cn('font-semibold tabular-nums', !h.open && 'text-danger')}>{h.time}</strong>
+              <CardTitle icon={FiClock} title="Jam buka" action={<Badge tone={badge.tone} dot={false}>{badge.label}</Badge>} />
+              {now.state === 'temporary' && (
+                <p className="mb-3 rounded-xl bg-danger-soft px-3 py-2.5 text-sm text-danger" role="status">
+                  Toko sedang tutup sementara. Jadwal di bawah berlaku kembali setelah toko buka.
+                </p>
+              )}
+              {now.state === 'open' && <p className="mb-1 text-sm text-muted">Buka hari ini sampai {now.closesAt} WITA</p>}
+              {groupSchedule(content.hours).map((g) => (
+                <div key={g.label} className="flex justify-between border-t border-line-3 py-3 text-[15px]">
+                  <span className="text-muted">{g.label}</span>
+                  <strong className={cn('font-semibold tabular-nums', g.closed && 'text-danger')}>{g.time}</strong>
                 </div>
               ))}
             </div>

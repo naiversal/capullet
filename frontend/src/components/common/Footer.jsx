@@ -5,6 +5,7 @@ import { STORE } from '../../utils/config';
 import { waLink } from '../../utils/formatLinkWhatsApp';
 import { NAV } from './Navbar';
 import { useInstallAction } from './InstallPrompt';
+import { groupSchedule } from '../../utils/openingHours';
 
 /** Footer gelap – info toko, menu & jam operasional (dari Kelola Konten). */
 export default function Footer() {
@@ -29,12 +30,16 @@ export default function Footer() {
             <a href={waLink(`Halo ${STORE.name}, saya mau tanya.`, content.whatsapp)} target="_blank" rel="noreferrer" aria-label="WhatsApp" className={social}>
               <FiMessageCircle />
             </a>
-            <a href={`https://instagram.com/${content.instagram}`} target="_blank" rel="noreferrer" aria-label="Instagram" className={social}>
-              <FiInstagram />
-            </a>
-            <a href={`mailto:${content.email}`} aria-label="Email" className={social}>
-              <FiMail />
-            </a>
+            {content.instagram && (
+              <a href={`https://instagram.com/${content.instagram}`} target="_blank" rel="noreferrer" aria-label="Instagram" className={social}>
+                <FiInstagram />
+              </a>
+            )}
+            {content.email && (
+              <a href={`mailto:${content.email}`} aria-label="Email" className={social}>
+                <FiMail />
+              </a>
+            )}
           </div>
           {install.available && (
             <button
@@ -61,11 +66,12 @@ export default function Footer() {
         </div>
         <div>
           <h2 className="mb-3 font-display text-base font-bold text-white">Jam buka</h2>
+          {content.status === 'tutup' && <p className="mb-2 text-sm font-semibold text-white">Sedang tutup sementara</p>}
           <dl className="flex flex-col gap-2 text-sm">
-            {content.hours.map((h) => (
-              <div key={h.day} className="flex justify-between gap-4 sm:flex-col sm:gap-0.5 lg:flex-row">
-                <dt>{h.day}</dt>
-                <dd className={h.open ? 'font-semibold text-white' : 'text-subtle-dark'}>{h.time}</dd>
+            {groupSchedule(content.hours).map((g) => (
+              <div key={g.label} className="flex justify-between gap-4 sm:flex-col sm:gap-0.5 lg:flex-row">
+                <dt>{g.label}</dt>
+                <dd className={g.closed ? 'text-subtle-dark' : 'font-semibold text-white'}>{g.time}</dd>
               </div>
             ))}
           </dl>

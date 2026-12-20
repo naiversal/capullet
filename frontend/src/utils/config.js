@@ -1,4 +1,5 @@
 // Konfigurasi global aplikasi. Nilai diambil dari file .env (lihat .env.example).
+import { DEFAULT_SCHEDULE } from './openingHours';
 const env = import.meta.env || {};
 
 // Default '/api' → diteruskan Vite ke backend Express (http://localhost:5000). Lihat vite.config.js.
@@ -21,7 +22,6 @@ export const STORE = {
 /** Nilai awal konten situs – dipakai bila backend belum mengirim / key belum diisi. */
 export const DEFAULT_CONTENT = {
   whatsapp: '6282251004290',
-  phone_display: '+62 822-5100-4290',
   instagram: 'capull3t.smd',
   email: 'info@capullet.com',
   address: 'Jl. Subulussalam I no. 9, Sidomulyo, Kec. Samarinda Ilir, Kota Samarinda, Kalimantan Timur 75116',
@@ -40,10 +40,8 @@ export const DEFAULT_CONTENT = {
     { id: 'd2', title: 'Visi', content: 'Menjadi berkat melalui pemberdayaan, inovasi, dan kepemimpinan.', image: null },
     { id: 'd3', title: 'Misi', content: 'Memberdayakan perempuan agar mampu berkarya dan mandiri.', image: null },
   ],
-  hours: [
-    { day: 'Senin – Sabtu', time: '08.00 – 17.00', open: true },
-    { day: 'Minggu', time: 'Tutup', open: false },
-  ],
+  hours: DEFAULT_SCHEDULE, // Senin–Sabtu 08.00–17.00, Minggu libur (lihat utils/openingHours.js)
+  status: 'buka', // 'tutup' = sakelar "Tutup sementara" di Konten toko
   faq: [
     { q: 'Apakah semua produk Capullet halal?', a: 'Ya, seluruh produk Capullet 100% halal, dibuat homemade dengan bahan premium.' },
     {

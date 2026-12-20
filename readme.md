@@ -340,6 +340,14 @@ Web bisa di-install sebagai **dua aplikasi** terpisah dari alamat yang sama:
 
 > ⚠️ **Ganti kata sandi admin bawaan** dari `capullet.sql` sebelum online: login ke panel admin → klik kartu profil di sidebar (atau ikon profil di dashboard) → **Akun** → **Ganti kata sandi**. Selama kata sandi masih bawaan/mudah ditebak, panel admin menampilkan peringatan.
 
+## Pengembangan Selanjutnya
+
+* **Mode gelap.** Saat ini website hanya punya tema terang. Agar tampilan tidak rusak saat HP memakai mode gelap, `frontend/index.html` (meta `color-scheme`) dan `frontend/src/index.css` (`color-scheme: only light`) meminta browser **tidak menggelapkan halaman secara paksa**. Cara ini berlaku di browser berbasis Chromium seperti Chrome dan Mi Browser. **Samsung Internet** tetap menggelapkan paksa secara bawaan; pengguna bisa mematikannya lewat *Settings → Labs → Use website dark theme*.
+  Rencana berikutnya:
+  * Menambahkan set warna kedua untuk tema gelap di `@theme` (`frontend/src/index.css`), lalu mengganti warna yang masih ditulis langsung di komponen dengan token warna.
+  * Menyediakan tombol pilihan tema (Terang / Gelap / Ikuti perangkat) yang diingat di browser, lalu mengubah `color-scheme` menjadi `light dark`.
+  * Menyesuaikan gambar, logo, dan ikon PWA agar tetap terlihat jelas di latar gelap, serta memeriksa ulang kontras warna (WCAG AA) untuk kedua tema.
+
 ---
 
 Dikembangkan oleh **Tim Capstone A26-CS014**

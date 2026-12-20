@@ -131,7 +131,7 @@ async function analyzeMany(items, { admin = null } = {}) {
     await recordAi({
       layanan: 'sentimen',
       admin,
-      model: 'naive-bayes',
+      model: LEXICON_MODEL, // label hasil cadangan berasal dari kamus kata, bukan dari model AI
       input,
       output: { ...countLabels(fallback), cadangan: LEXICON_MODEL },
       success: false,

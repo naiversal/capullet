@@ -11,6 +11,7 @@
  */
 import { Fragment } from 'react';
 import { STORE } from './config';
+import { formatPhoneDisplay } from './formatLinkWhatsApp';
 
 export const PRIVACY_PLACEHOLDERS = ['{nama_toko}', '{whatsapp}', '{email}', '{alamat}', '{instagram}'];
 
@@ -68,7 +69,7 @@ export const DEFAULT_PRIVACY = [
 export function fillPlaceholders(text, content = {}) {
   const values = {
     '{nama_toko}': STORE.name,
-    '{whatsapp}': content.phone_display || content.whatsapp || '',
+    '{whatsapp}': formatPhoneDisplay(content.whatsapp),
     '{email}': content.email || '',
     '{alamat}': content.address || '',
     '{instagram}': content.instagram ? `@${content.instagram}` : '',

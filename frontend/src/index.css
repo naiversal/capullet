@@ -110,6 +110,9 @@
 
 @layer base {
   html {
+    /* sama dengan <meta name="color-scheme" content="only light"> di index.html:
+       website ini hanya punya tema terang, jadi mode gelap paksa browser ditolak */
+    color-scheme: only light;
     -webkit-text-size-adjust: 100%;
     scroll-behavior: smooth;
   }

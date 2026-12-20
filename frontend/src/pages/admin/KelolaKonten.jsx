@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { FiSave, FiPhone, FiClock, FiInfo, FiHelpCircle, FiPlus, FiTrash2, FiEdit2, FiImage, FiUpload, FiX, FiEyeOff, FiShield, FiArrowUp, FiArrowDown, FiExternalLink, FiRotateCcw, FiAlertTriangle } from 'react-icons/fi';
+import { FiSave, FiPhone, FiClock, FiInfo, FiHelpCircle, FiPlus, FiTrash2, FiEdit2, FiImage, FiUpload, FiX, FiEyeOff, FiShield, FiArrowUp, FiArrowDown, FiExternalLink, FiRotateCcw, FiAlertTriangle, FiCopy } from 'react-icons/fi';
 import { contentApi, faqApi, aboutApi } from '../../services';
 import { invalidateContent, parseContent } from '../../services/contentService';
 import { useFetch } from '../../utils/useFetch';
@@ -10,6 +10,8 @@ import { Modal, ConfirmDialog } from '../../components/common/Modal';
 import { Field } from '../../components/common/Form';
 import { TabList, tabId } from '../../components/common/Tabs';
 import { isValidPhone, normalizePhone, truncate } from '../../utils/format';
+import { formatPhoneDisplay } from '../../utils/formatLinkWhatsApp';
+import { DAY_NAMES, validateSchedule } from '../../utils/openingHours';
 import { readImageFile } from '../../utils/image';
 import { assetUrl } from '../../utils/config';
 import { btn, cardPad, cn, inputCls } from '../../utils/ui';
@@ -18,13 +20,12 @@ import { useDiscardGuard } from '../../utils/useDiscardGuard';
 import { focusFirstInvalid } from '../../utils/focusFirstInvalid';
 
 const CONTACT_FIELDS = [
-  // [kunci, label, contoh isian, opsional?]
+  // [kunci, label, contoh isian, opsional?, petunjuk]
   ['whatsapp', 'WhatsApp penerima pesanan', '6282251004290', false],
-  ['phone_display', 'Nomor yang dilihat pembeli', '+62 822-5100-4290', true],
   ['instagram', 'Instagram (tanpa @)', 'capull3t.smd', true],
   ['email', 'Email', 'info@capullet.com', true],
-  ['maps_name', 'Nama di Maps', '', true],
-  ['maps_url', 'Link Maps', 'https://maps.google.com/...', true],
+  ['maps_name', 'Nama di Maps', '', true, 'Nama tempat di kartu lokasi halaman Kontak, sama seperti di Google Maps'],
+  ['maps_url', 'Link Maps', 'https://maps.app.goo.gl/...', true, 'Untuk tombol "Buka di Maps": Google Maps → cari toko → Bagikan → Salin link'],
 ];
 const TABS = [
   ['toko', 'Info toko'],
@@ -108,13 +109,19 @@ function StoreSettings({ onDirtyChange }) {
     setForm((f) => ({ ...f, [k]: v }));
     if (errors[k]) setErrors((e) => ({ ...e, [k]: undefined }));
   };
-  const setHour = (i, field, value) => set('hours', form.hours.map((row, idx) => (idx === i ? { ...row, [field]: value } : row)));
+  const setHour = (day, field, value) => set('hours', form.hours.map((row) => (row.day === day ? { ...row, [field]: value } : row)));
+  // isi jam Senin ke semua hari buka lainnya (tidak perlu mengetik 6 kali)
+  const copyMonday = () => {
+    const mon = form.hours[0];
+    set('hours', form.hours.map((row) => (row.closed ? row : { ...row, open: mon.open, close: mon.close })));
+  };
 
   const submit = async (e) => {
     e.preventDefault();
     const errs = {};
     if (!isValidPhone(form.whatsapp)) errs.whatsapp = 'Cek lagi nomor WhatsApp, mis. 0812…';
     if (!form.address?.trim()) errs.address = 'Isi alamat toko';
+    for (const [day, msg] of Object.entries(validateSchedule(form.hours))) errs[`hours-${day}`] = msg;
     setErrors(errs);
     focusFirstInvalid();
     if (Object.keys(errs).length) {
@@ -126,7 +133,8 @@ function StoreSettings({ onDirtyChange }) {
       const payload = {
         ...Object.fromEntries([...CONTACT_FIELDS.map(([k]) => k), 'address', 'footer_description'].map((k) => [k, form[k] || ''])),
         whatsapp: normalizePhone(form.whatsapp),
-        hours: JSON.stringify(form.hours.filter((h) => h.day.trim())),
+        hours: JSON.stringify(form.hours.map(({ day, open, close, closed }) => ({ day, open, close, closed }))),
+        status: form.status === 'tutup' ? 'tutup' : 'buka',
       };
       await contentApi.update(payload);
       invalidateContent();
@@ -146,13 +154,25 @@ function StoreSettings({ onDirtyChange }) {
       <section className={cardPad}>
         <CardTitle icon={FiPhone} title="Kontak & lokasi" />
         <div className="grid gap-x-3 sm:grid-cols-2">
-          {CONTACT_FIELDS.map(([key, label, ph, optional]) => (
-            <Field key={key} label={label} optional={optional} error={errors[key]} htmlFor={`ct-${key}`}>
+          {CONTACT_FIELDS.map(([key, label, ph, optional, hint]) => (
+            <Field
+              key={key}
+              label={label}
+              optional={optional}
+              error={errors[key]}
+              hint={
+                key === 'whatsapp'
+                  ? // nomor tampilan dibuat otomatis dari nomor ini → tunjukkan hasilnya langsung
+                    `Dipakai semua tombol WhatsApp di website. Tampil ke pembeli sebagai ${formatPhoneDisplay(form.whatsapp) || '…'}`
+                  : hint
+              }
+              htmlFor={`ct-${key}`}
+            >
               <input className={inputCls} id={`ct-${key}`} value={form[key] || ''} onChange={(e) => set(key, e.target.value)} placeholder={ph} />
             </Field>
           ))}
         </div>
-        <Field label="Alamat" error={errors.address} htmlFor="ct-address">
+        <Field label="Alamat" error={errors.address} hint="Peta di halaman Kontak dibuat otomatis dari alamat ini" htmlFor="ct-address">
           <textarea className={inputCls} id="ct-address" rows={2} value={form.address || ''} onChange={(e) => set('address', e.target.value)} />
         </Field>
         <Field label="Deskripsi singkat toko" optional htmlFor="ct-footer">
@@ -165,22 +185,72 @@ function StoreSettings({ onDirtyChange }) {
           icon={FiClock}
           title="Jam buka"
           action={
-            <button type="button" className={btn('soft', 'sm')} onClick={() => set('hours', [...form.hours, { day: '', time: '', open: true }])}>
-              <FiPlus /> Tambah hari
+            <button type="button" className={btn('soft', 'sm')} onClick={copyMonday}>
+              <FiCopy /> Samakan dengan Senin
             </button>
           }
         />
-        <div className="flex flex-col gap-2">
-          {form.hours.map((h, i) => (
-            <div key={i} className="grid grid-cols-[1fr_1fr_auto_auto] items-center gap-2">
-              <input className={inputCls} value={h.day} onChange={(e) => setHour(i, 'day', e.target.value)} placeholder="Mis. Senin–Jumat" aria-label="Hari" />
-              <input className={inputCls} value={h.time} onChange={(e) => setHour(i, 'time', e.target.value)} placeholder="08.00 – 17.00" aria-label="Jam" />
-              <label className="flex items-center gap-1.5 text-[11px]">
-                <input type="checkbox" className="size-4 accent-navy" checked={h.open} onChange={(e) => setHour(i, 'open', e.target.checked)} /> Buka
-              </label>
-              <RemoveBtn onClick={() => set('hours', form.hours.filter((_, idx) => idx !== i))} />
-            </div>
-          ))}
+        {/* libur mendadak (Lebaran, stok habis, dll.) tanpa mengubah jadwal mingguan */}
+        <label className={cn('mb-3 flex cursor-pointer items-start gap-2.5 rounded-xl px-3 py-2.5', form.status === 'tutup' ? 'bg-danger-soft' : 'bg-bg')}>
+          <input
+            type="checkbox"
+            className="mt-0.5 size-[18px] shrink-0 accent-navy"
+            checked={form.status === 'tutup'}
+            onChange={(e) => set('status', e.target.checked ? 'tutup' : 'buka')}
+          />
+          <span>
+            <span className="block text-sm font-semibold">Tutup sementara</span>
+            <span className="block text-xs text-muted">
+              Untuk libur mendadak. Halaman Kontak & footer menampilkan &quot;Tutup sementara&quot;; jadwal di bawah tidak berubah dan berlaku lagi saat
+              dimatikan.
+            </span>
+          </span>
+        </label>
+        <p className="mb-1 text-xs text-muted">Status Buka/Tutup di halaman Kontak dihitung otomatis dari jadwal ini (waktu WITA).</p>
+        <div className="flex flex-col">
+          {form.hours.map((h) => {
+            const name = DAY_NAMES[h.day - 1];
+            const err = errors[`hours-${h.day}`];
+            const errId = `jam-${h.day}-pesan`;
+            return (
+              // HP: [hari | Libur] lalu jam selebar kartu di bawahnya; layar lebar: hari | jam | Libur dalam satu baris
+              <div key={h.day} className="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1.5 border-t border-line-3 py-2.5 sm:grid-cols-[4.5rem_1fr_auto]">
+                <span className="text-sm font-semibold">{name}</span>
+                <div className={cn('col-span-2 row-start-2 flex items-center gap-2 sm:col-span-1 sm:col-start-2 sm:row-start-1', h.closed && 'opacity-50')}>
+                  <input
+                    type="time"
+                    className={cn(inputCls, 'min-w-0 flex-1')}
+                    value={h.open}
+                    disabled={h.closed}
+                    onChange={(e) => setHour(h.day, 'open', e.target.value)}
+                    aria-label={`Jam buka ${name}`}
+                    aria-invalid={err ? true : undefined}
+                    aria-describedby={err ? errId : undefined}
+                  />
+                  <span aria-hidden>–</span>
+                  <input
+                    type="time"
+                    className={cn(inputCls, 'min-w-0 flex-1')}
+                    value={h.close}
+                    disabled={h.closed}
+                    onChange={(e) => setHour(h.day, 'close', e.target.value)}
+                    aria-label={`Jam tutup ${name}`}
+                    aria-invalid={err ? true : undefined}
+                    aria-describedby={err ? errId : undefined}
+                  />
+                </div>
+                <label className="col-start-2 row-start-1 flex items-center gap-1.5 text-sm sm:col-start-3">
+                  <input type="checkbox" className="size-4 accent-navy" checked={h.closed} onChange={(e) => setHour(h.day, 'closed', e.target.checked)} /> Libur
+                  <span className="sr-only"> hari {name}</span>
+                </label>
+                {err && (
+                  <p id={errId} className="col-span-full text-xs font-medium text-danger" role="alert">
+                    {err}
+                  </p>
+                )}
+              </div>
+            );
+          })}
         </div>
       </section>
 
@@ -667,12 +737,6 @@ function FaqForm({ faq, onClose, onSaved }) {
 }
 
 /* ---------------- komponen kecil ---------------- */
-const RemoveBtn = ({ onClick }) => (
-  <button type="button" className="grid size-9 shrink-0 place-items-center rounded-full border-0 bg-transparent text-subtle hover:bg-danger-soft hover:text-danger" onClick={onClick} aria-label="Hapus jam ini">
-    <FiTrash2 />
-  </button>
-);
-
 const IconBtn = ({ onClick, label, danger, children }) => (
   <button
     type="button"

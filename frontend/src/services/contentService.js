@@ -3,6 +3,7 @@ import { api } from './apiClient';
 import { withImage } from './formData';
 import { DEFAULT_CONTENT } from '../utils/config';
 import { DEFAULT_PRIVACY } from '../utils/privacyPolicy';
+import { normalizeHours } from '../utils/openingHours';
 
 export const contentApi = {
   /** Publik: pengaturan toko + faq[] + about[] (section Tentang Kami) */
@@ -27,17 +28,12 @@ export const aboutApi = {
   remove: (id) => api.del(`/content/about/${id}`),
 };
 
-/** Normalisasi konten dari server: hours = JSON string, faq & about = array dari tabel,
+/** Normalisasi konten dari server: hours = JSON string (→ 7 hari, lihat utils/openingHours.js), faq & about = array dari tabel,
  *  privacy_policy = array bagian Kebijakan Privasi (null/kosong → teks bawaan). */
 export function parseContent(raw = {}) {
   const merged = { ...DEFAULT_CONTENT, ...raw };
-  let hours = DEFAULT_CONTENT.hours;
-  try {
-    const x = Array.isArray(merged.hours) ? merged.hours : JSON.parse(merged.hours);
-    if (Array.isArray(x)) hours = x;
-  } catch {
-    /* pakai default */
-  }
+  // 7 hari Senin–Minggu; format lama (teks bebas) ikut dikonversi
+  const hours = normalizeHours(merged.hours);
   const faq = Array.isArray(raw.faq) ? raw.faq.map((f) => ({ q: f.question ?? f.q, a: f.answer ?? f.a })) : DEFAULT_CONTENT.faq;
   const about = Array.isArray(raw.about) && raw.about.length ? raw.about : DEFAULT_CONTENT.about;
   const privacyCustom = Array.isArray(raw.privacy_policy) && raw.privacy_policy.length > 0;

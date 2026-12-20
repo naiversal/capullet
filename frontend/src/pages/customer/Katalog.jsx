@@ -136,13 +136,15 @@ export default function ProductsPage() {
       </div>
 
       <Section>
-        <CtaCard title="Siap pesan?" text="Pesan lewat WhatsApp atau Instagram.">
+        <CtaCard title="Siap pesan?" text={content.instagram ? 'Pesan lewat WhatsApp atau Instagram.' : 'Pesan lewat WhatsApp.'}>
           <a href={waLink(`Halo ${STORE.name}, saya mau pesan.`, content.whatsapp)} target="_blank" rel="noreferrer" className={ctaBtn('primary')}>
             <FiMessageCircle /> WhatsApp
           </a>
-          <a href={`https://instagram.com/${content.instagram}`} target="_blank" rel="noreferrer" className={ctaBtn('glass')}>
-            <FiInstagram /> Instagram
-          </a>
+          {content.instagram && (
+            <a href={`https://instagram.com/${content.instagram}`} target="_blank" rel="noreferrer" className={ctaBtn('glass')}>
+              <FiInstagram /> Instagram
+            </a>
+          )}
         </CtaCard>
       </Section>
 

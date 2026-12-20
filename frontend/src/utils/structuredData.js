@@ -5,6 +5,7 @@
  */
 import { useEffect } from 'react';
 import { STORE, assetUrl } from './config';
+import { openingHoursSchema } from './openingHours';
 
 /** Pasang/perbarui satu blok JSON-LD selama komponen tampil. data null → tidak dipasang. */
 export function useStructuredData(id, data) {
@@ -61,6 +62,8 @@ export function storeSchema(content = {}) {
       ? { '@type': 'PostalAddress', streetAddress: content.address, addressLocality: 'Samarinda', addressRegion: 'Kalimantan Timur', addressCountry: 'ID' }
       : undefined,
     sameAs: [content.instagram && `https://instagram.com/${content.instagram}`, STORE.googleReviewsUrl].filter(Boolean),
+    // jam buka untuk Google (tidak dikirim saat toko tutup sementara)
+    openingHoursSpecification: Array.isArray(content.hours) && content.status !== 'tutup' ? openingHoursSchema(content.hours) : undefined,
   };
 }
 

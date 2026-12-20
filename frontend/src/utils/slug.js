@@ -27,6 +27,15 @@ export function previewSlug(text, taken = [], table = 'produk') {
   return slug;
 }
 
+/**
+ * Petunjuk slug di form admin, dengan arti yang mudah dipahami:
+ * "Slug (bagian alamat halaman di website): /produk/keripik-usus · dibuat otomatis dari nama".
+ */
+export function slugHint(slug, prefix, saved = false) {
+  if (!slug) return undefined;
+  return `Slug (bagian alamat halaman di website): ${prefix}${slug} · ${saved ? 'tetap walau nama diganti' : 'dibuat otomatis dari nama'}`;
+}
+
 /** Alamat publik produk & katalog per kategori (pakai slug; ID sebagai cadangan). */
 export const productPath = (p) => `/produk/${p?.slug || p?.id || p?.productId}`;
 export const categoryPath = (c) => `/produk?kategori=${encodeURIComponent(c?.slug || c?.id)}`;

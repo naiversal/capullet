@@ -83,7 +83,7 @@ function DetailBody({ item }) {
         rows={[
           ['Waktu', formatDateTime(item.createdAt)],
           ['Layanan', s.label],
-          ['Model', item.model],
+          ['Model AI', <ModelName key="m" model={item.model} />],
           ['Dipicu oleh', item.adminName || 'Pelanggan (ulasan baru)'],
           ['Lama proses', formatDuration(item.durationMs)],
           ['Status', <Badge key="s" tone={STATUS[item.status]?.tone} dot={false}>{STATUS[item.status]?.label}</Badge>],
@@ -123,6 +123,27 @@ function DetailBody({ item }) {
         </>
       )}
     </>
+  );
+}
+
+/** Nama model AI + keterangan singkat, karena nama teknisnya (mis. logreg-tfidf-…) sulit dipahami. */
+function ModelName({ model }) {
+  if (!model) return '–';
+  const m = String(model).toLowerCase();
+  const desc = m.startsWith('gemini')
+    ? 'Gemini dari Google – menulis deskripsi produk'
+    : m.startsWith('logreg')
+      ? 'Model analisis sentimen buatan tim (Logistic Regression, 3 kelas)'
+      : m.startsWith('nb-') || m.startsWith('naive')
+        ? 'Model analisis sentimen versi lama (Naive Bayes)'
+        : m.startsWith('leksikon')
+          ? 'Cadangan kamus kata – dipakai saat layanan AI tidak dapat dihubungi'
+          : null;
+  return (
+    <span>
+      <span className="break-all">{model}</span>
+      {desc && <span className="block text-xs text-subtle">{desc}</span>}
+    </span>
   );
 }
 

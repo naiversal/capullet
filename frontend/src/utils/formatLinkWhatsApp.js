@@ -35,3 +35,26 @@ export const orderWaLink = (order, number) => waLink(buildOrderMessage(order), n
 /** Link chat admin -> pelanggan (dipakai di panel admin). */
 export const customerWaLink = (order) =>
   waLink(`Halo ${order.customerName}, terkait pesanan ${STORE.name} nomor ${order.code}...`, order.phone);
+
+/**
+ * Nomor WhatsApp → tampilan rapi untuk pembeli: "6282251004290" → "+62 822-5100-4290".
+ * Selalu dibentuk dari nomor penerima pesanan, jadi nomor yang dilihat pembeli tidak mungkin
+ * berbeda dengan nomor tujuan chat. Terima juga awalan 0 / 8 / +62.
+ */
+export function formatPhoneDisplay(number) {
+  let digits = String(number || '').replace(/\D/g, '');
+  if (!digits) return '';
+  if (digits.startsWith('0')) digits = `62${digits.slice(1)}`;
+  else if (digits.startsWith('8')) digits = `62${digits}`;
+  if (!digits.startsWith('62')) return `+${digits}`; // nomor luar negeri: tampilkan apa adanya
+  const local = digits.slice(2);
+  // kode operator (3 digit) lalu kelompok 4 digit; sisa ≤ 5 digit di kelompok terakhir
+  const parts = [local.slice(0, 3)];
+  let rest = local.slice(3);
+  while (rest.length > 5) {
+    parts.push(rest.slice(0, 4));
+    rest = rest.slice(4);
+  }
+  if (rest) parts.push(rest);
+  return `+62 ${parts.join('-')}`;
+}

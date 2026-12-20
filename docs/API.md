@@ -143,7 +143,7 @@ Sentimen **3 kelas** (`positif` / `negatif` / `campuran`, `null` = belum dianali
 
 | Method | Endpoint | Keterangan |
 |---|---|---|
-| GET | `/content` | `{ whatsapp, phone_display, instagram, email, address, maps_name, maps_url, footer_description, status, hours, faq: [{ id, question, answer, order }], about: [{ id, title, content, image, order }] }` (FAQ & section aktif saja). `hours` = JSON string `[{ day, time, open }]` |
+| GET | `/content` | `{ whatsapp, phone_display (tidak dipakai lagi – nomor tampilan dibentuk otomatis dari whatsapp), instagram, email, address, maps_name, maps_url, footer_description, status, hours, faq: [{ id, question, answer, order }], about: [{ id, title, content, image, order }] }` (FAQ & section aktif saja). `hours` = JSON string 7 hari `[{ day: 1–7 (Senin–Minggu), open: "HH:MM", close: "HH:MM", closed }]` (format lama `[{ day, time, open }]` masih dibaca frontend); `status` = `buka` \| `tutup` (sakelar *Tutup sementara*) |
 | PUT 🔒 | `/content` | ubah pengaturan toko (sebagian/semua key di atas, tanpa `faq`/`about`) |
 | GET / POST 🔒 | `/content/faq` | `{ question, answer, order, isActive }` |
 | PUT / DELETE 🔒 | `/content/faq/:id` | |

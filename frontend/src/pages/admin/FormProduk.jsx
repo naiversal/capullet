@@ -15,7 +15,7 @@ import { readImageFile } from '../../utils/image';
 import { assetUrl } from '../../utils/config';
 import { btn, cardPad, cn, inputCls, optionCard, radioDot } from '../../utils/ui';
 import { focusFirstInvalid } from '../../utils/focusFirstInvalid';
-import { previewSlug, productPath } from '../../utils/slug';
+import { previewSlug, productPath, slugHint } from '../../utils/slug';
 
 function YesNo({ name, value, onChange }) {
   return (
@@ -268,9 +268,8 @@ export default function FormProduk() {
             htmlFor="pf-name"
             hint={
               // slug dipakai di alamat produk (/produk/<slug>); dibuat sekali saat ditambah, tidak ikut berubah saat nama diganti
-              (isEdit
-                ? product.data?.slug && `Slug: ${product.data.slug} (tetap, walau nama diganti)`
-                : previewSlug(form.name, (existing.data || []).map((x) => x.slug)) && `Slug: ${previewSlug(form.name, (existing.data || []).map((x) => x.slug))}`) || undefined
+              // "slug" belum tentu dikenal admin → tampilkan sebagai bagian alamat halaman produk
+              slugHint(isEdit ? product.data?.slug : previewSlug(form.name, (existing.data || []).map((x) => x.slug)), '/produk/', isEdit)
             }
           >
             <input className={inputCls} id="pf-name" value={form.name} onChange={(e) => set('name', e.target.value)} placeholder="Mis. Keripik usus pedas" maxLength={200} />

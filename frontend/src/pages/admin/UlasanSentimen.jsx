@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import Select from '../../components/common/Select';
-import { FiTrash2, FiMessageSquare, FiStar, FiSmile, FiMeh, FiFrown, FiPieChart, FiEye, FiEyeOff, FiCpu, FiInbox } from 'react-icons/fi';
+import { FiTrash2, FiMessageSquare, FiStar, FiSmile, FiMeh, FiFrown, FiPieChart, FiEye, FiEyeOff, FiCpu, FiInbox, FiInfo } from 'react-icons/fi';
 import { reviewApi } from '../../services';
 import { useFetch, useDebounce } from '../../utils/useFetch';
 import Pagination from '../../components/common/Pagination';
@@ -151,6 +151,26 @@ export default function UlasanSentimen() {
                 { key: 'belum', label: 'Belum dianalisis', value: summary.belum },
               ]}
             />
+            {/* penjelasan istilah – dibuka bila perlu, agar kartu tetap ringkas */}
+            <details className="mt-3 rounded-xl bg-bg px-3 py-2.5 text-[13px] text-muted">
+              <summary className="flex cursor-pointer items-center gap-1.5 font-semibold text-navy">
+                <FiInfo aria-hidden /> Apa arti sentimen & skor?
+              </summary>
+              <ul className="mt-2 grid list-disc gap-1 pl-5">
+                <li>
+                  <strong>Sentimen</strong> adalah kesan isi ulasan yang dibaca AI: <strong>positif</strong> (puas), <strong>negatif</strong> (kecewa),
+                  atau <strong>campuran</strong> (ada pujian sekaligus keluhan).
+                </li>
+                <li>
+                  <strong>Skor</strong> dari −1 sampai +1: makin mendekati +1 makin positif, makin mendekati −1 makin negatif, sekitar 0 berarti netral
+                  atau campuran.
+                </li>
+                <li>Bila AI kurang yakin (di bawah 60%), label mengikuti rating bintang yang diberikan pembeli.</li>
+                <li>
+                  <strong>Contoh</strong> = ulasan data awal untuk demo, bukan dari pembeli sungguhan.
+                </li>
+              </ul>
+            </details>
           </div>
         </>
       )}
@@ -187,7 +207,7 @@ export default function UlasanSentimen() {
             <option value="">Semua sumber</option>
             <option value="asli">Website</option>
             <option value="google">Google</option>
-            <option value="dummy">Dummy</option>
+            <option value="dummy">Contoh</option>
           </Select>
         </div>
       </div>

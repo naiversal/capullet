@@ -117,8 +117,17 @@ exports.update = async (req, res) => {
     try {
       const parsed = typeof b.hours === 'string' ? JSON.parse(b.hours) : b.hours;
       if (!Array.isArray(parsed)) throw new Error('bukan array');
-      updates.hours = JSON.stringify(parsed);
-      if (updates.hours.length > HOURS_MAX) errors.hours = 'Jadwal terlalu panjang. Kurangi jumlah baris.';
+      // Format jadwal per hari: 7 baris { day: 1–7 (Senin–Minggu), open: 'HH:MM', close: 'HH:MM', closed }
+      const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
+      const days = parsed.map((d) => ({ day: Number(d?.day), open: String(d?.open ?? ''), close: String(d?.close ?? ''), closed: Boolean(d?.closed) }));
+      const dayNumbers = new Set(days.map((d) => d.day));
+      if (days.length !== 7 || dayNumbers.size !== 7 || [...dayNumbers].some((n) => !Number.isInteger(n) || n < 1 || n > 7)) {
+        errors.hours = 'Jadwal harus berisi 7 hari (Senin–Minggu)';
+      } else if (days.some((d) => !d.closed && (!TIME.test(d.open) || !TIME.test(d.close) || d.open === d.close))) {
+        errors.hours = 'Hari buka wajib punya jam buka & tutup yang valid (HH:MM) dan tidak sama';
+      }
+      updates.hours = JSON.stringify(days.sort((a, b) => a.day - b.day));
+      if (updates.hours.length > HOURS_MAX) errors.hours = 'Jadwal terlalu panjang.';
     } catch {
       errors.hours = 'Format data tidak valid';
     }

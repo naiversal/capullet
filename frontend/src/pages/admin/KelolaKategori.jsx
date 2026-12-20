@@ -15,7 +15,7 @@ import ImagePreview from '../../components/admin/ImagePreview';
 import { adminTools, btn, inputCls, itemBtn, itemCard, listGrid } from '../../utils/ui';
 import { useDiscardGuard } from '../../utils/useDiscardGuard';
 import { focusFirstInvalid } from '../../utils/focusFirstInvalid';
-import { previewSlug } from '../../utils/slug';
+import { previewSlug, slugHint } from '../../utils/slug';
 
 /** Use case: Kelola Kategori */
 export default function KelolaKategori() {
@@ -138,9 +138,7 @@ function CategoryForm({ category, takenSlugs = [], onClose, onSaved }) {
   const [fileName, setFileName] = useState('');
   const [previewOpen, setPreviewOpen] = useState(false);
   // slug dipakai di alamat katalog (/produk?kategori=<slug>); dibuat sekali saat ditambah, tidak ikut berubah saat nama diganti
-  const slugHint = isEdit
-    ? category.slug && `Slug: ${category.slug} (tetap, walau nama diganti)`
-    : previewSlug(form.name, takenSlugs, 'kategori') && `Slug: ${previewSlug(form.name, takenSlugs, 'kategori')}`;
+  const slugText = slugHint(isEdit ? category.slug : previewSlug(form.name, takenSlugs, 'kategori'), '/produk?kategori=', isEdit);
 
   const onImage = async (e) => {
     try {
@@ -244,7 +242,7 @@ function CategoryForm({ category, takenSlugs = [], onClose, onSaved }) {
             <input type="file" accept="image/*" hidden onChange={onImage} />
           </label>
         </Field>
-        <Field label="Nama kategori" error={errors.name} htmlFor="cat-name" hint={slugHint || undefined}>
+        <Field label="Nama kategori" error={errors.name} htmlFor="cat-name" hint={slugText}>
           <input className={inputCls} id="cat-name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Mis. Keripik" maxLength={100} autoFocus />
         </Field>
         <Field label="Deskripsi" optional htmlFor="cat-desc">
