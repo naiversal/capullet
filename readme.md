@@ -213,7 +213,6 @@ Ulasan baru dari website langsung dianalisis saat dikirim. Untuk ulasan lama ata
 > ALTER TABLE testimoni DROP CHECK `testimoni_chk_2`;
 > ALTER TABLE testimoni ADD CONSTRAINT chk_testimoni_sentimen CHECK (sentimen IS NULL OR sentimen IN ('positif','negatif','campuran'));
 > ```
-> Penyebab pasti setiap penolakan database tercatat di log backend sebagai baris `[db-422]`.
 
 ### Mencoba fitur deskripsi AI
 
@@ -339,6 +338,8 @@ Sebelum website online, pastikan variabel berikut sudah diisi.
 >
 > 💡 **Cek `UPLOAD_DIR` setelah deploy:** unggah satu foto produk dari panel admin, lakukan deploy ulang di Railway, lalu buka produknya lagi – fotonya harus masih ada.
 
+> 💡 **Menyiapkan database di hosting:** `capullet.sql` diawali `USE capullet`. Bila database di hosting bernama lain (di Railway biasanya `railway`), sesuaikan nama di baris `CREATE DATABASE`/`USE` dulu agar tabel tidak dibuat di database yang salah. Setelah file dijalankan (pertama kali maupun dijalankan ulang), buka panel admin → **Ulasan** → **Analisis ulasan**: ulasan Google Maps masuk tanpa label sentimen, dan bagian "Kata pembeli" di Beranda hanya menampilkan ulasan yang sudah berlabel positif.
+
 > 💡 **Cek `CLIENT_IP_HEADER` setelah deploy:** login ke panel admin dari HP (data seluler) lalu dari laptop (Wi‑Fi), kemudian buka **Log aktivitas**. Kedua login harus menampilkan IP yang **berbeda** dan sama dengan IP masing-masing perangkat (cek di [api.ipify.org](https://api.ipify.org)), bukan IP server Vercel (`13.x` / `54.x`) atau Railway (`152.233.x`).
 
 ### Aplikasi (PWA)
@@ -366,4 +367,4 @@ Web bisa di-install sebagai **dua aplikasi** terpisah dari alamat yang sama:
 
 ---
 
-Dikembangkan oleh **Tim Capstone A26-CS014**
+Dikembangkan oleh **Tim Capstone A26-CS014** sebagai *capstone project*, salah satu syarat kelulusan program **Asah led by Dicoding**, untuk UMKM Capullet Pangan Lumintu, Samarinda.
