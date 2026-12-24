@@ -15,6 +15,7 @@ const pool = mysql.createPool({
   dateStrings: true, // DATE/DATETIME dikembalikan sebagai string apa adanya
   timezone: 'Z',
   charset: 'utf8mb4',
+  allowPublicKeyRetrieval: true,
   // DB_SSL=true untuk database online yang mewajibkan TLS (mis. TiDB Cloud). Lokal (Laragon) biarkan kosong.
   ssl: process.env.DB_SSL === 'true' ? { minVersion: 'TLSv1.2', rejectUnauthorized: true } : undefined,
 });
