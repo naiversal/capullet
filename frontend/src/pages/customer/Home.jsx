@@ -9,11 +9,11 @@ import AddToCart from '../../components/customer/AddToCart';
 import ReviewModal from '../../components/customer/ReviewModal';
 import { Loader, ErrorState } from '../../components/common/Feedback';
 import { formatRupiah } from '../../utils/format';
-import { STORE, assetUrl } from '../../utils/config';
+import { STORE, assetUrl, imageSrcSet } from '../../utils/config';
 import { useContent } from '../../services/contentService';
 import { waLink } from '../../utils/formatLinkWhatsApp';
 import heroImg from '../../assets/hero-image.webp'; // 1600px WebP (sebelumnya JPG 1,9 MB)
-import aboutImg from '../../assets/about-home.jpg';
+import aboutImg from '../../assets/about-home.webp';
 import { Container, CtaCard, Faq, Section, SectionHead, ctaBtn } from '../../components/customer/PublicUI';
 import { btn, cn, eyebrow, hScroll, linkChev, priceText, tag } from '../../utils/ui';
 import { categoryPath, productPath } from '../../utils/slug';
@@ -109,7 +109,7 @@ export default function HomePage() {
           {(categories.data || []).map((c) => (
             <Link key={c.id} to={categoryPath(c)} className="group relative aspect-[3/4] overflow-hidden rounded-2xl bg-sky-soft sm:aspect-[4/3]">
               {c.image ? (
-                <img src={assetUrl(c.image)} alt="" className="absolute inset-0 size-full object-cover transition duration-300 group-hover:scale-105" />
+                <img src={assetUrl(c.image)} srcSet={imageSrcSet(c.image)} sizes="(min-width: 1024px) 380px, 33vw" alt="" className="absolute inset-0 size-full object-cover transition duration-300 group-hover:scale-105" />
               ) : (
                 <span className="absolute inset-0 grid place-items-center font-display text-5xl font-bold text-sky">{c.name.charAt(0)}</span>
               )}
@@ -147,7 +147,7 @@ export default function HomePage() {
           <SectionHead title="Menu baru!" />
           <div className="relative overflow-hidden rounded-3xl bg-linear-to-br from-sky to-sky-2 sm:flex sm:items-stretch">
             <Link to={productPath(newProduct)} className="block aspect-[16/10] overflow-hidden sm:aspect-auto sm:w-[44%] sm:shrink-0 lg:w-[38%]">
-              <ProductImage product={newProduct} />
+              <ProductImage product={newProduct} sizes="(min-width: 1024px) 460px, (min-width: 640px) 44vw, 100vw" />
             </Link>
             <div className="flex flex-1 flex-col gap-2 p-5 lg:justify-center lg:p-10">
               <span className={cn(tag, 'self-start')}>Baru</span>

@@ -79,7 +79,7 @@ export default function LoginPage() {
             <FiArrowLeft />
           </Link>
           <span className="relative mx-auto mt-1 grid size-16 place-items-center rounded-2xl bg-white shadow-sm">
-            <img src="/logo.png" alt={STORE.name} className="h-9 w-12 object-contain" />
+            <img src="/logo-header.webp" alt={STORE.name} className="h-9 w-12 object-contain" />
           </span>
           <h1 className="relative mt-4 font-display text-[28px] leading-tight font-bold">Selamat datang</h1>
           <p className="relative mt-1 text-sm text-navy/75">Masuk untuk melanjutkan</p>

@@ -51,7 +51,8 @@ export default function Navbar() {
         {/* Desktop: 3 kolom (logo | menu | keranjang) dengan sisi kiri & kanan sama lebar agar menu tepat di tengah */}
         <div className="mx-auto flex h-14 w-full max-w-[1200px] items-center justify-between gap-4 px-4 lg:grid lg:h-[72px] lg:grid-cols-[1fr_auto_1fr] lg:px-8">
           <Link to="/" className="block h-8 w-[84px] shrink-0 lg:h-10 lg:w-[104px]" aria-label={`${STORE.name} – beranda`}>
-            <img src="/logo.png" alt={`${STORE.name} – ${STORE.tagline}`} className="size-full object-contain object-left" />
+            {/* logo-header.webp = logo.png diperkecil (420 px, ±10 KB) khusus untuk tampilan kecil */}
+            <img src="/logo-header.webp" alt={`${STORE.name} – ${STORE.tagline}`} className="size-full object-contain object-left" />
           </Link>
           {/* Header HP hanya logo; pencarian ada di Katalog dan keranjang di tab bawah. */}
           <nav className="hidden gap-1 lg:flex" aria-label="Menu utama">

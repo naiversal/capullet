@@ -54,7 +54,7 @@ Pastikan perangkat lunak berikut sudah terpasang:
 
 | Perangkat lunak | Keterangan | Cek versi |
 | :--- | :--- | :--- |
-| **Node.js** 18 atau lebih baru (disarankan versi LTS) | Untuk frontend & backend | `node -v` |
+| **Node.js** 20.9 atau lebih baru (disarankan versi LTS terbaru) | Untuk frontend & backend | `node -v` |
 | **Python** 3.10 atau lebih baru | Untuk ai-service. Saat instalasi di Windows, centang **"Add python.exe to PATH"** | `python --version` |
 | **MySQL** | Bisa lewat XAMPP / Laragon | – |
 | **Git** | Untuk clone & pull repositori | `git --version` |
@@ -298,6 +298,8 @@ Yang sudah diterapkan:
   * Data terstruktur JSON-LD (`utils/structuredData.js`): nama situs (`WebSite`, di beranda – agar Google menampilkan "Capullet", bukan nama domain), keterangan toko (`LocalBusiness`: alamat, WhatsApp, Instagram – mengikuti Konten toko), dan produk (`Product`: harga & stok). Alamatnya diambil dari domain tempat website dibuka, jadi tidak perlu pengaturan.
 * Pratinjau link (WhatsApp, Facebook, Instagram): tag Open Graph di `frontend/index.html` dengan gambar `frontend/public/og-image.jpg` (1200×630). Gambarnya baru tampil setelah `VITE_SITE_URL` diisi di Vercel (lihat tabel di bawah).
 * Gambar contoh di `backend/uploads/images/` sudah dikecilkan (maks. 800 px). Foto hero beranda memakai `frontend/src/assets/hero-image.webp` (±44 KB). Foto yang diunggah admin otomatis dikecilkan di browser sebelum dikirim (maks. 800 px, 1200 px untuk Tentang Kami), lalu di server diubah ke WebP, jadi tidak perlu dikompres manual.
+* **Versi kecil foto:** kartu produk, kategori, keranjang, dan halaman Tentang memuat versi kecil foto upload (`/uploads/images/<file>?w=320|640|960`, WebP) lewat `srcset`, jadi browser memilih ukuran yang pas dengan layar. Versi kecil dibuat backend saat pertama diminta (`backend/config/imageResize.js`), disimpan di folder `_resized/` di dalam `UPLOAD_DIR`, dibuat ulang otomatis bila fotonya diganti, dan ikut terhapus bila fotonya dihapus. Foto asli tetap dipakai saat foto dibuka penuh.
+* Beranda mulai mengunduh foto hero sebelum JavaScript aplikasi selesai dimuat (`frontend/public/app-mode.js`; alamat file hasil build diisi otomatis oleh `vite.config.js`). Logo di navbar, sidebar, dan login memakai `logo-header.webp` (±10 KB) dan logo footer `logo-white.webp`; foto halaman Tentang dan Beranda memakai WebP 800 px.
 * Font DM Sans & Bitter memakai format **WOFF2** (±59 KB + 27 KB).
 
 > 💡 **Alamat backend di `frontend/vercel.json`:** aturan *rewrites* untuk `/api`, `/uploads`, dan `/sitemap.xml` masih mengarah ke backend milik tim (`capullet-production.up.railway.app`). Ganti ketiganya dengan alamat backend Railway milik UMKM sebelum deploy frontend.
@@ -358,6 +360,25 @@ Web bisa di-install sebagai **dua aplikasi** terpisah dari alamat yang sama:
 * Service worker (`frontend/public/sw.js`, hanya di build produksi) memakai strategi *network-first*: selalu versi terbaru, cache hanya untuk offline. `/api` dan `/uploads` tidak pernah di-cache.
 
 > ⚠️ **Ganti kata sandi admin bawaan** dari `capullet.sql` sebelum online: login ke panel admin → klik kartu profil di sidebar (atau ikon profil di dashboard) → **Akun** → **Ganti kata sandi**. Selama kata sandi masih bawaan/mudah ditebak, panel admin menampilkan peringatan.
+
+## Perawatan setelah Online
+
+* **Cadangan database.** Data penjualan, belanja, dan pesanan hanya ada di database, jadi buat cadangan rutin (mis. seminggu sekali dan sebelum mengubah apa pun di server). Bila hosting menyediakan backup otomatis (di Railway: layanan MySQL → tab **Backups**), aktifkan. Cadangan manual dengan `mysqldump` memakai data koneksi publik database:
+  ```powershell
+  mysqldump -h <host> -P <port> -u <user> -p --single-transaction --routines --no-tablespaces <nama_database> > capullet-2026-12-31.sql
+  ```
+  File cadangan berisi nama dan nomor WhatsApp pelanggan: simpan di tempat pribadi, jangan di repo atau folder yang dibagikan. Foto yang diunggah admin tersimpan di folder `UPLOAD_DIR` (Railway Volume), jadi ikut cadangkan bila hosting menyediakan backup volume.
+* **Lupa kata sandi admin.** Tidak ada menu "lupa kata sandi"; atur ulang lewat database. Buat hash kata sandi baru dari folder `backend`:
+  ```powershell
+  node -e "console.log(require('bcryptjs').hashSync('KataSandiBaru123!', 10))"
+  ```
+  lalu jalankan di database (ganti `<hash>` dengan hasil di atas):
+  ```sql
+  UPDATE admin SET password = '<hash>', password_changed_at = UTC_TIMESTAMP() WHERE username = 'admin';
+  ```
+  `password_changed_at` membuat semua perangkat yang masih login otomatis keluar.
+* **Memantau error.** Kesalahan server tercatat di log backend dengan awalan `[error]`, dan data yang ditolak database dengan awalan `[db-422]`. Pengunjung hanya melihat pesan umum.
+* **Pembaruan paket.** Jalankan `npm audit` di `backend` dan `frontend` secara berkala (mis. sebulan sekali) dan perbarui paket yang bermasalah. Backend butuh **Node.js 20.9 atau lebih baru** (syarat paket `sharp`).
 
 ## Pengembangan Selanjutnya
 

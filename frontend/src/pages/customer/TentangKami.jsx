@@ -1,11 +1,11 @@
 import { FiTarget, FiUsers, FiStar } from 'react-icons/fi';
 import { Page, Section, SectionHead } from '../../components/customer/PublicUI';
 import { card, cn, eyebrow, tag } from '../../utils/ui';
-import { assetUrl } from '../../utils/config';
+import { assetUrl, imageSrcSet } from '../../utils/config';
 import { useContent } from '../../services/contentService';
 import { whyIcon } from '../../utils/whyCapullet';
-import productImg from '../../assets/about-product.jpg';
-import processImg from '../../assets/proses-produksi.jpg';
+import productImg from '../../assets/about-product.webp';
+import processImg from '../../assets/proses-produksi.webp';
 
 const prose = 'text-[15px] leading-relaxed text-muted lg:text-[17px] lg:leading-[1.7]';
 const paragraphs = (text = '') => text.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
@@ -32,11 +32,11 @@ export default function TentangKami() {
           {first && <p className={prose}>{first}</p>}
           <div className="my-6 grid grid-cols-2 gap-3">
             {[
-              [story?.image ? assetUrl(story.image) : productImg, 'Produk', 'Produk Capullet'],
+              [story?.image ? assetUrl(story.image) : productImg, 'Produk', 'Produk Capullet', imageSrcSet(story?.image)],
               [processImg, 'Proses Produksi', 'Proses produksi keripik'],
-            ].map(([src, label, alt]) => (
+            ].map(([src, label, alt, srcSet]) => (
               <figure key={label} className="relative m-0 aspect-[4/5] overflow-hidden rounded-2xl sm:aspect-[4/3]">
-                <img src={src} alt={alt} className="size-full object-cover" />
+                <img src={src} srcSet={srcSet} sizes={srcSet ? '(min-width: 1024px) 320px, 50vw' : undefined} alt={alt} className="size-full object-cover" />
                 <span className={cn(tag, 'absolute top-3 left-3')}>{label}</span>
               </figure>
             ))}
@@ -85,7 +85,7 @@ export default function TentangKami() {
 function VisionCard({ dark, icon: Icon, title, text, image, wide }) {
   return (
     <div className={cn('flex flex-col gap-1.5 rounded-2xl border p-5 lg:p-6', dark ? 'border-navy bg-navy text-white' : 'border-line bg-white', wide && 'sm:col-span-2')}>
-      {image && <img src={assetUrl(image)} alt="" className="mb-2 h-32 w-full rounded-xl object-cover" />}
+      {image && <img src={assetUrl(image)} srcSet={imageSrcSet(image)} sizes="(min-width: 1024px) 400px, 100vw" alt="" loading="lazy" className="mb-2 h-32 w-full rounded-xl object-cover" />}
       <span className={cn('mb-2 grid size-11 place-items-center rounded-full text-xl', dark ? 'bg-sky text-navy' : 'bg-sky-soft text-link')}>
         <Icon />
       </span>

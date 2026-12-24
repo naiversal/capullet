@@ -176,7 +176,7 @@ export default function CartPage() {
             {items.map((it, i) => (
               <div key={it.key} className={cn('flex gap-3.5 p-4', i > 0 && 'border-t border-line-3', it.unavailable && 'opacity-75')}>
                 <Link to={productPath(it)} className="size-[84px] shrink-0 overflow-hidden rounded-2xl bg-sky-soft lg:size-24">
-                  <ProductImage product={it} />
+                  <ProductImage product={it} sizes="96px" />
                 </Link>
                 <div className="flex min-w-0 flex-1 flex-col justify-between gap-2">
                   <div className="flex items-start justify-between gap-2">

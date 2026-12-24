@@ -46,6 +46,15 @@ export default defineConfig(({ mode }) => {
         admin = admin.replace(from, to);
       }
       fs.writeFileSync(path.join(dir, 'admin.html'), admin);
+
+      // app-mode.js: isi alamat foto hero hasil build (nama file berisi hash) untuk preload di Beranda
+      const hero = fs.readdirSync(path.join(dir, 'assets')).find((f) => /^hero-image-.*\.webp$/.test(f));
+      const modePath = path.join(dir, 'app-mode.js');
+      if (hero && fs.existsSync(modePath)) {
+        fs.writeFileSync(modePath, fs.readFileSync(modePath, 'utf8').replace("'%HERO_IMAGE%'", `'/assets/${hero}'`));
+      } else {
+        this.warn('app-mode.js: foto hero tidak ditemukan, preload Beranda dilewati');
+      }
     },
   };
   return {
