@@ -49,11 +49,23 @@ if (typeof window !== 'undefined') {
   });
 }
 
-/** Pasang manifest yang sesuai halaman. Dipanggil sekali di App (di dalam Router). */
+// Aplikasi milik HTML yang sedang dimuat (/admin → admin.html, selain itu index.html; lihat vite.config.js).
+const LOADED_APP = typeof window !== 'undefined' ? appForPath(window.location.pathname) : 'store';
+
+/**
+ * Pasang manifest yang sesuai halaman. Dipanggil sekali di App (di dalam Router).
+ * Pindah antara toko dan admin (link, tombol kembali, dll.) selalu memuat ulang halaman: Safari iPhone
+ * memakai manifest dari HTML yang dimuat, bukan hasil tukaran JavaScript, sehingga tanpa muat ulang
+ * "Tambah ke Layar Utama" di /admin yang dibuka dari toko akan memasang aplikasi toko.
+ */
 export function AppManifest() {
   const { pathname } = useLocation();
   const app = appForPath(pathname);
   useLayoutEffect(() => {
+    if (app !== LOADED_APP) {
+      window.location.reload(); // alamat sudah berganti; server mengirim HTML yang sesuai (admin.html / index.html)
+      return;
+    }
     const cfg = APPS[app];
     const set = (selector, attr, value) => {
       const el = document.head.querySelector(selector);
