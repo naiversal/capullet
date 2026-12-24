@@ -67,7 +67,7 @@ async function verifyAndClean(req, next) {
       return next(new HttpError(422, 'File bukan gambar yang valid atau isinya tidak sesuai formatnya', { image: 'Isi file bukan gambar JPG, PNG, WEBP, atau GIF' }));
     }
     // Foto (bukan GIF animasi): putar sesuai EXIF, perkecil sisi terpanjang ke MAX_SIDE, simpan WebP.
-    // Metadata (lokasi GPS, dll.) otomatis tidak ikut. Bila gagal, lanjut dengan cara lama (hapus EXIF saja).
+    // Metadata (lokasi GPS, dll.) otomatis tidak ikut. Tanpa sharp: EXIF saja yang dihapus (lihat bawah).
     if (sharp && actual !== 'image/gif') {
       try {
         const out = await sharp(buf).rotate().resize({ width: MAX_SIDE, height: MAX_SIDE, fit: 'inside', withoutEnlargement: true }).webp({ quality: 80 }).toBuffer();
@@ -77,7 +77,22 @@ async function verifyAndClean(req, next) {
         Object.assign(req.file, { path: webpPath, filename: path.basename(webpPath), mimetype: 'image/webp', size: out.length });
         return next();
       } catch (err) {
-        console.warn('[upload] gagal memperkecil foto, disimpan apa adanya:', err.message);
+        // Kepala file mirip gambar tapi isinya tidak bisa dibaca (rusak atau sisipan berbahaya) → tolak, jangan disimpan.
+        console.warn('[upload] gambar ditolak karena tidak bisa dibaca:', err.message);
+        await fs.promises.unlink(filePath).catch(() => {});
+        req.file = undefined;
+        return next(new HttpError(422, 'Gambar rusak atau tidak bisa dibaca. Coba simpan ulang fotonya lalu unggah lagi.', { image: 'Gambar rusak atau tidak bisa dibaca' }));
+      }
+    }
+    // GIF (bisa animasi) tidak diubah ke WebP, tapi tetap dipastikan benar-benar bisa dibaca
+    if (sharp && actual === 'image/gif') {
+      try {
+        await sharp(buf, { animated: true }).metadata();
+      } catch (err) {
+        console.warn('[upload] GIF ditolak karena tidak bisa dibaca:', err.message);
+        await fs.promises.unlink(filePath).catch(() => {});
+        req.file = undefined;
+        return next(new HttpError(422, 'Gambar rusak atau tidak bisa dibaca. Coba simpan ulang fotonya lalu unggah lagi.', { image: 'Gambar rusak atau tidak bisa dibaca' }));
       }
     }
     const cleaned = stripMetadata(buf, actual);

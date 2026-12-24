@@ -64,6 +64,8 @@ app.use(express.urlencoded({ extended: true }));
 const { UPLOAD_ROOT, seedUploads } = require('./config/helpers');
 const seeded = seedUploads();
 if (seeded) console.log(`📁 ${seeded} gambar bawaan disalin / diperbarui di ${UPLOAD_ROOT}`);
+// ?w=320|640|960 → versi kecil WebP untuk kartu & daftar (config/imageResize.js); tanpa ?w → file asli
+app.get('/uploads/images/:file', require('./config/imageResize').serveResized);
 app.use('/uploads', express.static(UPLOAD_ROOT, { maxAge: '7d' }));
 
 // ---------- routes ----------
@@ -91,6 +93,8 @@ app.use((err, req, res, next) => {
   if (err.type === 'entity.too.large') return res.status(413).json({ success: false, message: 'Data yang dikirim terlalu besar' });
   // Jaring pengaman: data yang lolos validasi tapi ditolak MySQL (terlalu panjang / format salah) → 422, bukan 500
   if (['ER_DATA_TOO_LONG', 'ER_TRUNCATED_WRONG_VALUE', 'ER_WARN_DATA_OUT_OF_RANGE', 'ER_TRUNCATED_WRONG_VALUE_FOR_FIELD', 'ER_CHECK_CONSTRAINT_VIOLATED'].includes(err.code)) {
+    // dicatat agar penyebab pastinya bisa dilihat di log hosting (pengunjung hanya melihat pesan umum)
+    console.warn(`[db-422] ${req.method} ${req.originalUrl}: ${err.code} – ${err.sqlMessage || err.message}`);
     return res.status(422).json({ success: false, message: 'Data tidak valid atau terlalu panjang' });
   }
   const status = err.status || 500;

@@ -68,7 +68,7 @@ export default function KelolaKategori() {
               <div className="flex items-start gap-2.5">
                 {/* foto kategori setara thumbnail di Kelola Produk; tanpa foto → inisial nama */}
                 <div className="size-14 shrink-0 overflow-hidden rounded-[10px] bg-sky-soft">
-                  <ProductImage product={c} />
+                  <ProductImage product={c} sizes="56px" />
                 </div>
                 <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">

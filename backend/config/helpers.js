@@ -175,6 +175,7 @@ const removeUpload = (dbPath) => {
   const target = path.join(UPLOAD_ROOT, toDbPath(dbPath));
   if (!target.startsWith(UPLOAD_ROOT + path.sep)) return;
   fs.promises.unlink(target).catch(() => {});
+  require('./imageResize').removeResized(target); // versi kecil (_resized/) ikut dihapus
 };
 /**
  * Tentukan nilai kolom gambar setelah request:

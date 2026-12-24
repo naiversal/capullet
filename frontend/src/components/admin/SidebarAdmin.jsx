@@ -74,7 +74,7 @@ export default function SidebarAdmin({ open, onClose, pending = 0, user, onLogou
       >
         <div className="flex items-center justify-between">
           <Link to="/admin" onClick={() => onClose()} aria-label={`${STORE.name} – ke dashboard`}>
-            <img src="/logo.png" alt={STORE.name} className="h-8 w-20 object-contain" />
+            <img src="/logo-header.webp" alt={STORE.name} className="h-8 w-20 object-contain" />
           </Link>
           <button type="button" ref={closeRef} className={iconBtn('rounded-[10px] bg-bg lg:hidden')} onClick={() => onClose()} aria-label="Tutup menu">
             <FiX />

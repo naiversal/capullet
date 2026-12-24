@@ -57,6 +57,19 @@ export const DEFAULT_CONTENT = {
 export const ASSET_BASE = env.VITE_ASSET_URL || '';
 export const assetUrl = (path) => (!path || /^(https?:|data:|blob:)/.test(path) ? path : `${ASSET_BASE}${path}`);
 
+/**
+ * srcset versi kecil foto upload (dibuat backend: config/imageResize.js, lebar 320/640/960 px WebP).
+ * Browser memilih ukuran sesuai lebar tampil (`sizes`) & layar, jadi kartu tidak memuat foto ukuran penuh.
+ * Selain foto di /uploads/images (gambar bawaan frontend, blob pratinjau) → undefined.
+ */
+const RESIZE_WIDTHS = [320, 640, 960];
+export const imageSrcSet = (path) => {
+  if (!path || !/^\/uploads\/images\/[^?]+\.(jpe?g|png|webp)(\?|$)/i.test(path)) return undefined;
+  const url = assetUrl(path);
+  const sep = url.includes('?') ? '&' : '?';
+  return RESIZE_WIDTHS.map((w) => `${url}${sep}w=${w} ${w}w`).join(', ');
+};
+
 /** Status pesanan website (4 status; pesanan lama "diproses/dikirim" dibaca backend sebagai dikonfirmasi). */
 export const ORDER_STATUS = {
   pending: { label: 'Menunggu', tone: 'warning' },

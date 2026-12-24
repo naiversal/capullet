@@ -52,7 +52,7 @@ export default function AdminLayout() {
             <FiMenu />
           </button>
           <Link to="/admin" className="lg:invisible" aria-label={`${STORE.name} – ke dashboard`}>
-            <img src="/logo.png" alt={STORE.name} className="h-[30px] w-[76px] object-contain" />
+            <img src="/logo-header.webp" alt={STORE.name} className="h-[30px] w-[76px] object-contain" />
           </Link>
           {/* penyeimbang selebar tombol menu agar logo tetap di tengah */}
           <span aria-hidden className="size-10 shrink-0 lg:hidden" />
