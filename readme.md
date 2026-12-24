@@ -1,10 +1,10 @@
 # Capullet
 
-![Status](https://img.shields.io/badge/Status-Online-brightgreen)
+![Status](https://img.shields.io/badge/Status-Ready%20for%20Deployment-blue)
 
 **Capullet** adalah website toko online untuk UMKM **Capullet Pangan Lumintu** di Samarinda. Pelanggan dapat melihat katalog keripik, risol, dan minuman, lalu memesannya melalui keranjang belanja yang otomatis terkirim ke WhatsApp. Di sisi lain, admin dapat mengelola produk, pesanan, penjualan, belanja bahan, ulasan, serta konten informasi usaha secara terpusat melalui panel admin. Ulasan pelanggan dianalisis sentimennya secara otomatis dengan model *machine learning* (Logistic Regression 3 kelas: positif, negatif, campuran).
 
-> **Website online:** https://capullet.vercel.app (frontend di **Vercel**; backend, MySQL, dan AI service di **Railway**). Susunan dan pengaturannya ada di bagian [Keamanan & Deploy](#keamanan--deploy).
+> **Catatan:** Versi 1.0 sudah lengkap, teruji, dan **siap di-deploy** ke hosting milik UMKM. Susunan yang sudah diuji tim adalah frontend di **Vercel** serta backend, MySQL, dan AI service di **Railway**; langkah dan pengaturannya ada di bagian [Keamanan & Deploy](#keamanan--deploy). Database awal tidak berisi data contoh, jadi penjualan, belanja, dan pesanan mulai dari kosong.
 
 ## Fitur Utama
 
@@ -85,7 +85,7 @@ File ini otomatis membuat database bernama `capullet` beserta tabel, data awal, 
 
 File ini **aman di-import berkali-kali**:
 * Database & tabel hanya dibuat bila belum ada, jadi data yang sudah ada **tidak terhapus**.
-* Data awal/contoh hanya diisi bila tabelnya masih kosong.
+* Data awal (admin, kategori, produk, FAQ, Tentang Kami, info toko) hanya diisi bila tabelnya masih kosong. Tidak ada data contoh; penjualan, belanja, dan pesanan mulai dari kosong.
 * Database versi lama otomatis disesuaikan, dan ulasan Google tidak akan dobel.
 
 > Ingin mengulang database dari nol? Hapus tanda `--` di depan baris `DROP DATABASE IF EXISTS capullet;` di bagian atas `capullet.sql`, import, lalu kembalikan tanda `--`-nya. ⚠️ Cara ini **menghapus semua data**.
@@ -253,7 +253,6 @@ Ulasan baru dari website langsung dianalisis saat dikirim. Untuk ulasan lama ata
 | Data | Sumber | Keterangan |
 | :--- | :--- | :--- |
 | Produk, kategori, FAQ, konten toko | Data usaha Capullet | Data awal di `database/capullet.sql` |
-| Penjualan, belanja, 4 ulasan dengan `sumber = 'dummy'` | **Data contoh (dummy)** | Hanya untuk menguji laporan & tampilan; dapat disembunyikan/dihapus admin |
 | 30 ulasan dengan `sumber = 'google'` | **Ulasan Google Maps Capullet**, diambil sekali dengan Outscraper (17 Des 2026) | Nama akun Google pengulas, rating, isi, dan waktu ulasan. 5 ulasan yang hanya berisi bintang tidak dimasukkan |
 | Ulasan dengan `sumber = 'asli'` | Form ulasan di website | Dianalisis otomatis, masuk **tersembunyi** sampai ditinjau admin |
 | Dataset pelatihan model sentimen | PRDECT-ID & Bittersweet by Najla | Lihat `ai-service/README.md` |
@@ -300,6 +299,8 @@ Yang sudah diterapkan:
 * Pratinjau link (WhatsApp, Facebook, Instagram): tag Open Graph di `frontend/index.html` dengan gambar `frontend/public/og-image.jpg` (1200×630). Gambarnya baru tampil setelah `VITE_SITE_URL` diisi di Vercel (lihat tabel di bawah).
 * Gambar contoh di `backend/uploads/images/` sudah dikecilkan (maks. 800 px). Foto hero beranda memakai `frontend/src/assets/hero-image.webp` (±44 KB). Foto yang diunggah admin otomatis dikecilkan di browser sebelum dikirim (maks. 800 px, 1200 px untuk Tentang Kami), lalu di server diubah ke WebP, jadi tidak perlu dikompres manual.
 * Font DM Sans & Bitter memakai format **WOFF2** (±59 KB + 27 KB).
+
+> 💡 **Alamat backend di `frontend/vercel.json`:** aturan *rewrites* untuk `/api`, `/uploads`, dan `/sitemap.xml` masih mengarah ke backend milik tim (`capullet-production.up.railway.app`). Ganti ketiganya dengan alamat backend Railway milik UMKM sebelum deploy frontend.
 
 Sebelum website online, pastikan variabel berikut sudah diisi.
 
@@ -352,6 +353,7 @@ Web bisa di-install sebagai **dua aplikasi** terpisah dari alamat yang sama:
 | **Capullet Admin** | panel admin (dashboard atau **Akun → Aplikasi admin**) | Dashboard admin | `frontend/public/manifest-admin.webmanifest` |
 
 * Manifest & ikon ditukar otomatis sesuai halaman (`frontend/src/utils/installApp.js`).
+* **iPhone/iPad:** Safari membaca manifest dari HTML pertama halaman, jadi saat build dibuat `admin.html` (manifest, ikon, dan nama "Capullet Admin"; lihat `frontend/vite.config.js`) dan `frontend/vercel.json` mengarahkan `/admin` serta `/admin/...` ke file itu. Pasang aplikasi admin lewat Safari dari halaman `/admin` (**Bagikan → Tambah ke Layar Utama**). Bila ikon lama masih membuka toko, hapus ikonnya lalu tambahkan ulang.
 * Kartu ajakan install muncul setelah 2,5 detik; tidak tampil di Keranjang, di browser bawaan Instagram/Facebook/TikTok, atau bila sudah terpasang. Setelah ditutup, kartu muncul lagi saat web dibuka ulang.
 * Service worker (`frontend/public/sw.js`, hanya di build produksi) memakai strategi *network-first*: selalu versi terbaru, cache hanya untuk offline. `/api` dan `/uploads` tidak pernah di-cache.
 

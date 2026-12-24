@@ -13,6 +13,7 @@ const { apiLimiter } = require('./middlewares/rateLimitMiddleware');
 const { auditTrail } = require('./config/activityLog');
 const { testConnection } = require('./config/db');
 const { ensureDefaultAdmin } = require('./controllers/authController');
+const { ensureContentSchema } = require('./controllers/contentController');
 
 const app = express();
 const PORT = Number(process.env.PORT) || 5000;
@@ -107,6 +108,12 @@ app.use((err, req, res, next) => {
     await testConnection();
     if (await ensureDefaultAdmin()) {
       console.log(`👤 Admin default dibuat: ${process.env.ADMIN_USERNAME || 'admin'} / ${process.env.ADMIN_PASSWORD || 'admin123'} (segera ganti kata sandinya)`);
+    }
+    // kolom baru untuk database lama; gagal (mis. user DB tanpa hak ALTER) tidak menghentikan server
+    try {
+      if (await ensureContentSchema()) console.log('🛠️  Kolom pengaturan_toko.keunggulan ditambahkan ke database');
+    } catch (err) {
+      console.warn(`⚠️  Kolom pengaturan_toko.keunggulan belum ada dan gagal ditambahkan otomatis (${err.message}). Jalankan ALTER TABLE di README.`);
     }
     app.listen(PORT, () => console.log(`✅ Capullet API berjalan di http://localhost:${PORT}/api`));
   } catch (err) {

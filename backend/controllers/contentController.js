@@ -4,6 +4,7 @@
  *  - faq: pertanyaan yang sering diajukan
  *  - tentang_kami: section halaman Tentang Kami
  *  - pengaturan_toko.privacy_policy: isi halaman Kebijakan Privasi (JSON [{ title, content }])
+ *  - pengaturan_toko.keunggulan: poin "Kenapa Capullet?" di halaman Tentang (JSON [{ icon, title, text }])
  */
 const { query } = require('../config/db');
 const {
@@ -29,6 +30,43 @@ const SETTING_KEYS = [...Object.keys(TEXT_KEYS), 'hours'];
 
 // Kebijakan Privasi: maks. 20 bagian; judul ≤ 120, isi ≤ 4000 karakter; total JSON ≤ 60.000 (kolom TEXT)
 const PRIVACY = { maxSections: 20, title: 120, content: 4000, total: 60000 };
+
+// "Kenapa Capullet?": 1–6 poin; judul ≤ 30, keterangan ≤ 60 karakter.
+// Kunci ikon harus sama dengan WHY_ICONS di frontend/src/utils/whyCapullet.js
+const WHY = { min: 1, max: 6, title: 30, text: 60, column: 1500 };
+const WHY_ICON_KEYS = ['shield', 'check', 'package', 'star', 'heart', 'award', 'thumbs-up', 'clock', 'truck', 'smile'];
+
+/** Validasi & rapikan poin "Kenapa Capullet?". null = kembali ke poin bawaan website. */
+function parseWhy(value, errors) {
+  if (value === null || value === '') return null;
+  let list = value;
+  if (typeof value === 'string') {
+    try {
+      list = JSON.parse(value);
+    } catch {
+      errors.keunggulan = 'Format data tidak valid';
+      return null;
+    }
+  }
+  if (!Array.isArray(list)) {
+    errors.keunggulan = 'Format data tidak valid';
+    return null;
+  }
+  const items = list.map((it) => ({
+    icon: String(it?.icon ?? ''),
+    title: String(it?.title ?? '').trim(),
+    text: String(it?.text ?? '').trim(),
+  }));
+  if (items.length < WHY.min) errors.keunggulan = `Isi minimal ${WHY.min} poin`;
+  else if (items.length > WHY.max) errors.keunggulan = `Maksimal ${WHY.max} poin`;
+  else if (items.some((it) => !it.title)) errors.keunggulan = 'Setiap poin wajib punya judul';
+  else if (items.some((it) => it.title.length > WHY.title)) errors.keunggulan = `Judul poin maksimal ${WHY.title} karakter`;
+  else if (items.some((it) => it.text.length > WHY.text)) errors.keunggulan = `Keterangan poin maksimal ${WHY.text} karakter`;
+  else if (items.some((it) => !WHY_ICON_KEYS.includes(it.icon))) errors.keunggulan = 'Ikon tidak dikenal';
+  const json = JSON.stringify(items);
+  if (!errors.keunggulan && json.length > WHY.column) errors.keunggulan = 'Isi poin terlalu panjang';
+  return json;
+}
 
 /** Validasi & rapikan isi Kebijakan Privasi. null = kembali ke teks bawaan website. */
 function parsePrivacy(value, errors) {
@@ -83,10 +121,17 @@ const readSettings = async () => {
   } catch {
     privacy = null; // isi rusak → frontend memakai teks bawaan
   }
+  let why = null;
+  try {
+    why = row.keunggulan ? JSON.parse(row.keunggulan) : null;
+  } catch {
+    why = null; // isi rusak → frontend memakai poin bawaan
+  }
   return {
     ...Object.fromEntries(SETTING_KEYS.map((key) => [key, row[key] ?? ''])),
     privacy_policy: Array.isArray(privacy) ? privacy : null,
     privacy_updated_at: toIso(row.privacy_updated_at),
+    keunggulan: Array.isArray(why) ? why : null,
   };
 };
 
@@ -136,6 +181,7 @@ exports.update = async (req, res) => {
     updates.privacy_policy = parsePrivacy(b.privacy_policy, errors);
     updates.privacy_updated_at = updates.privacy_policy === null ? null : nowSql();
   }
+  if (b.keunggulan !== undefined) updates.keunggulan = parseWhy(b.keunggulan, errors);
   if (updates.whatsapp !== undefined) {
     if (!isValidPhone(updates.whatsapp)) errors.whatsapp = 'Nomor WhatsApp tidak valid';
     else updates.whatsapp = normalizePhone(updates.whatsapp);
@@ -145,7 +191,7 @@ exports.update = async (req, res) => {
   if (updates.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(updates.email)) errors.email = 'Email tidak valid';
   assertValid(errors, 'Periksa kembali isian konten');
 
-  const keys = Object.keys(updates); // nama key sudah pasti dari daftar di atas (TEXT_KEYS, hours, privacy_*), aman dipakai sebagai nama kolom
+  const keys = Object.keys(updates); // nama key sudah pasti dari daftar di atas (TEXT_KEYS, hours, privacy_*, keunggulan), aman dipakai sebagai nama kolom
   if (keys.length) {
     const values = keys.map((k) => (updates[k] === '' && k !== 'whatsapp' ? null : updates[k])); // privacy_policy null = teks bawaan
     const [exists] = await query('SELECT id_pengaturan FROM pengaturan_toko WHERE id_pengaturan = 1');
@@ -157,6 +203,20 @@ exports.update = async (req, res) => {
     }
   }
   ok(res, await readSettings(), 'Pengaturan toko diperbarui');
+};
+
+/**
+ * Dipanggil saat server start: tambahkan kolom pengaturan_toko.keunggulan bila database dibuat
+ * dengan capullet.sql versi lama (mis. database online), agar tidak perlu menjalankan ulang file SQL.
+ * Mengembalikan true bila kolom baru saja ditambahkan.
+ */
+exports.ensureContentSchema = async () => {
+  const [{ ada }] = await query(
+    "SELECT COUNT(*) AS ada FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'pengaturan_toko' AND COLUMN_NAME = 'keunggulan'",
+  );
+  if (Number(ada) > 0) return false;
+  await query(`ALTER TABLE pengaturan_toko ADD COLUMN keunggulan VARCHAR(${WHY.column}) NULL AFTER footer_description`);
+  return true;
 };
 
 // ---------- FAQ ----------

@@ -4,6 +4,7 @@ import { withImage } from './formData';
 import { DEFAULT_CONTENT } from '../utils/config';
 import { DEFAULT_PRIVACY } from '../utils/privacyPolicy';
 import { normalizeHours } from '../utils/openingHours';
+import { DEFAULT_WHY, normalizeWhy } from '../utils/whyCapullet';
 
 export const contentApi = {
   /** Publik: pengaturan toko + faq[] + about[] (section Tentang Kami) */
@@ -29,7 +30,8 @@ export const aboutApi = {
 };
 
 /** Normalisasi konten dari server: hours = JSON string (→ 7 hari, lihat utils/openingHours.js), faq & about = array dari tabel,
- *  privacy_policy = array bagian Kebijakan Privasi (null/kosong → teks bawaan). */
+ *  privacy_policy = array bagian Kebijakan Privasi (null/kosong → teks bawaan),
+ *  keunggulan = poin "Kenapa Capullet?" di halaman Tentang (null/kosong → poin bawaan). */
 export function parseContent(raw = {}) {
   const merged = { ...DEFAULT_CONTENT, ...raw };
   // 7 hari Senin–Minggu; format lama (teks bebas) ikut dikonversi
@@ -38,7 +40,9 @@ export function parseContent(raw = {}) {
   const about = Array.isArray(raw.about) && raw.about.length ? raw.about : DEFAULT_CONTENT.about;
   const privacyCustom = Array.isArray(raw.privacy_policy) && raw.privacy_policy.length > 0;
   const privacy = privacyCustom ? raw.privacy_policy : DEFAULT_PRIVACY;
-  return { ...merged, hours, faq, about, privacy, privacyCustom, privacyUpdatedAt: raw.privacy_updated_at || null };
+  const customWhy = normalizeWhy(raw.keunggulan);
+  const why = customWhy || DEFAULT_WHY;
+  return { ...merged, hours, faq, about, privacy, privacyCustom, privacyUpdatedAt: raw.privacy_updated_at || null, why, whyCustom: Boolean(customWhy) };
 }
 
 // cache sederhana agar konten hanya diambil sekali per kunjungan

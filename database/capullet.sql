@@ -3,11 +3,12 @@
 --
 -- Aman dijalankan kapan saja (MySQL 8):
 --   * Database & tabel hanya dibuat bila BELUM ADA  -> data yang sudah ada tidak terhapus.
---   * Data awal/contoh (admin, kategori, produk, FAQ, dll.) hanya diisi bila tabelnya MASIH KOSONG.
+--   * Data awal (admin, kategori, produk, FAQ, Tentang Kami, info toko) hanya diisi bila tabelnya MASIH KOSONG.
+--     Tidak ada data contoh: penjualan, belanja, dan pesanan mulai kosong.
 --   * Database lama otomatis disesuaikan: kolom testimoni.sumber boleh 'google', testimoni.sentimen boleh 'campuran',
 --     tabel testimoni utf8mb4,
 --     kolom admin.password_changed_at, tabel token_dicabut & log_aktivitas (keamanan), tabel riwayat_ai,
---     serta kolom Kebijakan Privasi di pengaturan_toko.
+--     serta kolom Kebijakan Privasi dan "Kenapa Capullet?" (keunggulan) di pengaturan_toko.
 --   * 30 ulasan Google Maps dimasukkan tanpa dobel (dicek per isi ulasan).
 --
 -- Ingin MENGULANG DARI NOL (semua data hilang!)? Hapus tanda -- pada baris DROP DATABASE di bawah.
@@ -134,6 +135,7 @@ CREATE TABLE IF NOT EXISTS pengaturan_toko (
     email VARCHAR(100),                                                                     -- (tambahan, tidak di ERD)
     maps_name VARCHAR(200),                                                                 -- (tambahan, tidak di ERD)
     footer_description VARCHAR(500),                                                        -- (tambahan, tidak di ERD)
+    keunggulan VARCHAR(1500) NULL,                  -- (tambahan) JSON poin "Kenapa Capullet?" [{ "icon", "title", "text" }]; NULL = poin bawaan website
     privacy_policy TEXT NULL,                       -- (tambahan) JSON isi Kebijakan Privasi [{ "title", "content" }]; NULL = teks bawaan website
     privacy_updated_at TIMESTAMP NULL,              -- (tambahan) kapan Kebijakan Privasi terakhir diubah admin
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
@@ -344,62 +346,6 @@ FROM testimoni
 WHERE is_aktif = TRUE;
 
 -- ========================================
--- DATA DUMMY (untuk uji laporan; tanpa data pelanggan)
--- ========================================
-SET @seed_penjualan := (@seed_produk AND @seed_admin AND NOT EXISTS (SELECT 1 FROM penjualan));
-INSERT INTO penjualan (id_penjualan, id_admin, tanggal_transaksi, total, catatan)
-SELECT * FROM (
-    SELECT 1 AS id_penjualan, 1 AS id_admin, '2026-11-23' AS tanggal_transaksi, 395000 AS total, 'Data dummy' AS catatan
-    UNION ALL SELECT 2, 1, '2026-11-24', 340000, 'Data dummy'
-    UNION ALL SELECT 3, 1, '2026-11-25', 525000, 'Data dummy'
-) AS seed WHERE @seed_penjualan;
-
-SET @seed_detail_penjualan := (@seed_penjualan);
-INSERT INTO detail_penjualan (id_penjualan, id_produk, harga_satuan, jumlah, subtotal)
-SELECT * FROM (
-    SELECT 1 AS id_penjualan, 1 AS id_produk, 23000 AS harga_satuan, 10 AS jumlah, 230000 AS subtotal
-    UNION ALL SELECT 1, 3, 33000, 5, 165000
-    UNION ALL SELECT 2, 2, 25000, 8, 200000
-    UNION ALL SELECT 2, 5, 7000, 20, 140000
-    UNION ALL SELECT 3, 4, 35000, 6, 210000
-    UNION ALL SELECT 3, 6, 20000, 10, 200000
-    UNION ALL SELECT 3, 1, 23000, 5, 115000
-) AS seed WHERE @seed_detail_penjualan;
-
-SET @seed_belanja := (@seed_produk AND @seed_admin AND NOT EXISTS (SELECT 1 FROM belanja));
-INSERT INTO belanja (id_belanja, id_admin, tanggal_belanja, total, catatan)
-SELECT * FROM (
-    SELECT 1 AS id_belanja, 1 AS id_admin, '2026-11-22' AS tanggal_belanja, 145000 AS total, 'Data dummy (format mengikuti buku kas UMKM)' AS catatan
-    UNION ALL SELECT 2, 1, '2026-11-23', 156000, 'Data dummy'
-    UNION ALL SELECT 3, 1, '2026-11-24', 245000, 'Data dummy'
-) AS seed WHERE @seed_belanja;
-
--- id_produk terisi hanya bila barang jelas untuk satu produk; jumlah/satuan boleh kosong
-SET @seed_detail_belanja := (@seed_belanja);
-INSERT INTO detail_belanja (id_belanja, id_produk, nama_barang, jumlah, satuan, subtotal)
-SELECT * FROM (
-    SELECT 1 AS id_belanja, 3 AS id_produk, 'Smokebeef' AS nama_barang, 2 AS jumlah, 'pack' AS satuan, 63000 AS subtotal
-    UNION ALL SELECT 1, 3, 'Anchor mozarella', NULL, NULL, 35000
-    UNION ALL SELECT 1, 3, 'Mayonaise', NULL, NULL, 27000
-    UNION ALL SELECT 1, NULL, 'Telur', NULL, NULL, 20000
-    UNION ALL SELECT 2, NULL, 'Thinwall', NULL, NULL, 30000
-    UNION ALL SELECT 2, NULL, 'Saos tomat', NULL, NULL, 16000
-    UNION ALL SELECT 2, NULL, 'Minyak goreng', NULL, NULL, 110000
-    UNION ALL SELECT 3, NULL, 'Dada ayam', 2, 'kg', 98000
-    UNION ALL SELECT 3, 2, 'Kulit ayam', 4, 'kg', 147000
-) AS seed WHERE @seed_detail_belanja;
-
--- Ulasan dummy untuk toko (sumber = 'dummy', dicantumkan di README)
-SET @seed_testimoni := (NOT EXISTS (SELECT 1 FROM testimoni));
-INSERT INTO testimoni (nama_pemberi, rating, sumber, isi_testimoni, sentimen)
-SELECT * FROM (
-    SELECT 'Pelanggan A' AS nama_pemberi, 5 AS rating, 'dummy' AS sumber, 'Produknya enak dan pelayanannya ramah, bakal pesan lagi.' AS isi_testimoni, 'positif' AS sentimen
-    UNION ALL SELECT 'Pelanggan B', 2, 'dummy', 'Pesanan datang agak lama dan kemasannya kurang rapi.', 'negatif'
-    UNION ALL SELECT 'Pelanggan C', 5, 'dummy', 'Risolnya isiannya melimpah, harga sepadan dengan rasanya.', 'positif'
-    UNION ALL SELECT 'Pelanggan D', 2, 'dummy', 'Rasanya terlalu asin untuk selera saya.', 'negatif'
-) AS seed WHERE @seed_testimoni;
-
--- ========================================
 -- TOKEN_DICABUT (tambahan, tidak di ERD)
 -- Token login (JWT) yang sudah dicabut karena admin logout. Baris otomatis dibersihkan
 -- oleh backend setelah token kedaluwarsa, jadi tabel ini tetap kecil.
@@ -495,6 +441,13 @@ SET @ada_kolom := (SELECT COUNT(*) FROM information_schema.COLUMNS
                    WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'pengaturan_toko' AND COLUMN_NAME = 'privacy_policy');
 SET @sql := IF(@ada_kolom > 0, 'DO 0',
     'ALTER TABLE pengaturan_toko ADD COLUMN privacy_policy TEXT NULL AFTER footer_description, ADD COLUMN privacy_updated_at TIMESTAMP NULL AFTER privacy_policy');
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+-- d2. Kolom poin "Kenapa Capullet?" yang bisa diedit di Konten toko → Tentang (pengaturan_toko.keunggulan)
+--     (backend juga menambahkannya otomatis saat start bila belum ada)
+SET @ada_kolom := (SELECT COUNT(*) FROM information_schema.COLUMNS
+                   WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'pengaturan_toko' AND COLUMN_NAME = 'keunggulan');
+SET @sql := IF(@ada_kolom > 0, 'DO 0', 'ALTER TABLE pengaturan_toko ADD COLUMN keunggulan VARCHAR(1500) NULL AFTER footer_description');
 PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
 
 -- e. CHECK kolom testimoni.sentimen: versi lama hanya 'positif','negatif' → ganti agar menerima 'campuran'

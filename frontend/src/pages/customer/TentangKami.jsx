@@ -1,23 +1,19 @@
-import { FiTarget, FiUsers, FiShield, FiCheckCircle, FiPackage, FiStar } from 'react-icons/fi';
+import { FiTarget, FiUsers, FiStar } from 'react-icons/fi';
 import { Page, Section, SectionHead } from '../../components/customer/PublicUI';
 import { card, cn, eyebrow, tag } from '../../utils/ui';
 import { assetUrl } from '../../utils/config';
 import { useContent } from '../../services/contentService';
+import { whyIcon } from '../../utils/whyCapullet';
 import productImg from '../../assets/about-product.jpg';
 import processImg from '../../assets/proses-produksi.jpg';
 
-const WHY = [
-  { icon: FiShield, title: 'Higienis', text: 'Produksi bersih' },
-  { icon: FiCheckCircle, title: 'Kualitas terjaga', text: 'Dicek ketat' },
-  { icon: FiPackage, title: 'Kemasan rapi', text: 'Tiba aman' },
-];
 const prose = 'text-[15px] leading-relaxed text-muted lg:text-[17px] lg:leading-[1.7]';
 const paragraphs = (text = '') => text.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
 const cardIcon = (title = '') => (/visi/i.test(title) ? FiTarget : /misi/i.test(title) ? FiUsers : FiStar);
 
 /** Halaman Tentang Kami – isi dari tabel tentang_kami (urutan pertama = kisah utama, sisanya kartu). */
 export default function TentangKami() {
-  const { about } = useContent();
+  const { about, why } = useContent();
   const [story, ...cards] = about;
   const [first, ...rest] = paragraphs(story?.content);
   return (
@@ -63,17 +59,21 @@ export default function TentangKami() {
           <Section className="pt-9 lg:pt-10">
             <SectionHead title="Kenapa Capullet?" />
             <ul className={cn(card, 'divide-y divide-line-3 overflow-hidden rounded-2xl')}>
-              {WHY.map(({ icon: Icon, title, text }) => (
-                <li key={title} className="flex items-center gap-3.5 px-4 py-3.5">
-                  <span className="grid size-11 shrink-0 place-items-center rounded-full bg-sky-soft text-xl text-link">
-                    <Icon aria-hidden />
-                  </span>
-                  <span>
-                    <strong className="block text-[15px] font-semibold">{title}</strong>
-                    <span className="text-sm text-muted">{text}</span>
-                  </span>
-                </li>
-              ))}
+              {/* isi dari Konten toko → Tentang → "Kenapa Capullet?" (pengaturan_toko.keunggulan) */}
+              {why.map(({ icon, title, text }, i) => {
+                const Icon = whyIcon(icon);
+                return (
+                  <li key={`${i}-${title}`} className="flex items-center gap-3.5 px-4 py-3.5">
+                    <span className="grid size-11 shrink-0 place-items-center rounded-full bg-sky-soft text-xl text-link">
+                      <Icon aria-hidden />
+                    </span>
+                    <span>
+                      <strong className="block text-[15px] font-semibold">{title}</strong>
+                      {text && <span className="text-sm text-muted">{text}</span>}
+                    </span>
+                  </li>
+                );
+              })}
             </ul>
           </Section>
         </div>

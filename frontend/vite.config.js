@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
@@ -22,6 +24,28 @@ export default defineConfig(({ mode }) => {
       const lines = ['User-agent: *', 'Allow: /', 'Disallow: /admin', ''];
       if (siteUrl) lines.push(`Sitemap: ${siteUrl}/sitemap.xml`, '');
       this.emitFile({ type: 'asset', fileName: 'robots.txt', source: lines.join('\n') });
+    },
+    // admin.html = index.html dengan manifest, ikon, dan nama "Capullet Admin" sejak HTML pertama.
+    // Safari iPhone membaca manifest dari HTML halaman, jadi pertukaran lewat JavaScript (app-mode.js)
+    // tidak cukup: tanpa ini "Tambah ke Layar Utama" di /admin bisa membuat aplikasi yang membuka toko.
+    // vercel.json mengarahkan /admin dan /admin/... ke file ini.
+    writeBundle(options) {
+      const dir = options.dir || 'dist';
+      const html = fs.readFileSync(path.join(dir, 'index.html'), 'utf8');
+      const swaps = [
+        ['href="/manifest.webmanifest"', 'href="/manifest-admin.webmanifest"'],
+        ['href="/apple-touch-icon.png"', 'href="/apple-touch-icon-admin.png"'],
+        ['href="/favicon.ico"', 'href="/favicon-admin.ico"'],
+        ['href="/favicon-32.png"', 'href="/favicon-admin-32.png"'],
+        ['name="apple-mobile-web-app-title" content="Capullet"', 'name="apple-mobile-web-app-title" content="Capullet Admin"'],
+        ['<meta name="color-scheme"', '<meta name="robots" content="noindex, nofollow" />\n    <meta name="color-scheme"'],
+      ];
+      let admin = html;
+      for (const [from, to] of swaps) {
+        if (!admin.includes(from)) this.error(`admin.html: teks "${from}" tidak ditemukan di index.html`);
+        admin = admin.replace(from, to);
+      }
+      fs.writeFileSync(path.join(dir, 'admin.html'), admin);
     },
   };
   return {

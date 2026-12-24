@@ -98,7 +98,8 @@ export default function SidebarAdmin({ open, onClose, pending = 0, user, onLogou
               to={to}
               end={end}
               className={({ isActive }) =>
-                cn('flex h-[42px] items-center gap-3 rounded-xl px-3 text-[12.5px] text-navy transition', isActive ? 'bg-sky font-bold' : 'font-medium hover:bg-bg')
+                // shrink-0: di layar pendek (mis. iPhone dengan bilah Safari) tombol tidak boleh menipis; daftar menu digulir
+                cn('flex h-11 shrink-0 items-center gap-3 rounded-xl px-3 text-[12.5px] text-navy transition lg:h-[42px]', isActive ? 'bg-sky font-bold' : 'font-medium hover:bg-bg')
               }
             >
               <Icon aria-hidden className="shrink-0 text-[17px]" />

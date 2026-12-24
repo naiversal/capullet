@@ -156,6 +156,8 @@ Nama key = nama kolom `pengaturan_toko`. `status` = `buka | tutup`. `whatsapp` d
 
 **Kebijakan Privasi** disimpan di `pengaturan_toko.privacy_policy` (JSON). `GET /content` mengembalikan `privacy_policy: [{ title, content }] | null` (null = website memakai teks bawaan) dan `privacy_updated_at` (ISO).
 `PUT /content` 🔒 menerima `privacy_policy`: array `[{ title, content }]` (maks. 20 bagian, judul ≤ 120, isi ≤ 4000 karakter) atau `null` untuk kembali ke teks bawaan; `privacy_updated_at` diisi otomatis.
+
+**Kenapa Capullet?** (poin keunggulan di halaman Tentang) disimpan di `pengaturan_toko.keunggulan` (JSON). `GET /content` mengembalikan `keunggulan: [{ icon, title, text }] | null` (null = website memakai poin bawaan). `PUT /content` 🔒 menerima `keunggulan`: array 1–6 poin (judul wajib ≤ 30, keterangan ≤ 60 karakter, `icon` salah satu dari `shield`, `check`, `package`, `star`, `heart`, `award`, `thumbs-up`, `clock`, `truck`, `smile`) atau `null` untuk kembali ke poin bawaan. Kolom ini ditambahkan otomatis saat backend start bila database dibuat dengan `capullet.sql` versi lama.
 Format isi: baris kosong = paragraf, baris diawali `- ` = poin, `**teks**` = tebal, serta `{nama_toko} {whatsapp} {email} {alamat} {instagram}` yang diganti dari pengaturan toko.
 
 ## 9. Laporan & dashboard

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { FiSave, FiPhone, FiClock, FiInfo, FiHelpCircle, FiPlus, FiTrash2, FiEdit2, FiImage, FiUpload, FiX, FiEyeOff, FiShield, FiArrowUp, FiArrowDown, FiExternalLink, FiRotateCcw, FiAlertTriangle, FiCopy } from 'react-icons/fi';
+import { FiSave, FiPhone, FiClock, FiInfo, FiHelpCircle, FiPlus, FiTrash2, FiEdit2, FiImage, FiUpload, FiX, FiEyeOff, FiShield, FiArrowUp, FiArrowDown, FiExternalLink, FiRotateCcw, FiAlertTriangle, FiCopy, FiThumbsUp } from 'react-icons/fi';
 import { contentApi, faqApi, aboutApi } from '../../services';
 import { invalidateContent, parseContent } from '../../services/contentService';
 import { useFetch } from '../../utils/useFetch';
@@ -16,6 +16,8 @@ import { readImageFile } from '../../utils/image';
 import { assetUrl } from '../../utils/config';
 import { btn, cardPad, cn, inputCls } from '../../utils/ui';
 import { PRIVACY_PLACEHOLDERS } from '../../utils/privacyPolicy';
+import { WHY_ICONS, WHY_LIMITS, whyIcon } from '../../utils/whyCapullet';
+import Select from '../../components/common/Select';
 import { useDiscardGuard } from '../../utils/useDiscardGuard';
 import { focusFirstInvalid } from '../../utils/focusFirstInvalid';
 
@@ -61,7 +63,12 @@ export default function KelolaKonten() {
       />
       <div id="konten-panel" role="tabpanel" aria-labelledby={tabId('konten', tab)}>
         {tab === 'toko' && <StoreSettings onDirtyChange={setDirty} />}
-        {tab === 'tentang' && <AboutSections />}
+        {tab === 'tentang' && (
+          <div className="flex flex-col gap-3">
+            <AboutSections />
+            <WhyEditor onDirtyChange={setDirty} />
+          </div>
+        )}
         {tab === 'faq' && <FaqManager />}
         {tab === 'privasi' && <PrivacyEditor onDirtyChange={setDirty} />}
       </div>
@@ -435,6 +442,196 @@ function PrivacyEditor({ onDirtyChange }) {
         onConfirm={() => {
           setConfirmReset(false);
           save(null, 'Kebijakan Privasi kembali ke teks bawaan');
+        }}
+        onClose={() => setConfirmReset(false)}
+      />
+    </form>
+  );
+}
+
+/* ---------------- Kenapa Capullet? (pengaturan_toko.keunggulan) ---------------- */
+const whyRows = (list) => list.map((it, i) => ({ ...it, key: `w${i}-${Date.now()}` }));
+const WHY_ICON_OPTIONS = Object.entries(WHY_ICONS).map(([value, { label }]) => ({ value, label }));
+
+function WhyEditor({ onDirtyChange }) {
+  const toast = useToast();
+  const { data, loading, error, reload } = useFetch(() => contentApi.get());
+  const [items, setItems] = useState(null);
+  const [isCustom, setIsCustom] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [errors, setErrors] = useState({});
+  const [confirmReset, setConfirmReset] = useState(false);
+
+  useEffect(() => {
+    if (!data) return;
+    const parsed = parseContent(data);
+    setItems(whyRows(parsed.why));
+    setIsCustom(parsed.whyCustom);
+  }, [data]);
+
+  // "key" hanya penanda baris untuk React, tidak dihitung sebagai perubahan
+  const guard = useDiscardGuard(items && items.map(({ icon, title, text }) => ({ icon, title, text })), { ready: items !== null });
+  useEffect(() => {
+    onDirtyChange?.(guard.dirty);
+  }, [guard.dirty, onDirtyChange]);
+  useEffect(() => () => onDirtyChange?.(false), [onDirtyChange]);
+
+  if (loading && !items) return <Loader />;
+  if (error) return <ErrorState error={error} onRetry={reload} />;
+  if (!items) return null;
+
+  const update = (i, field, value) => {
+    setItems((list) => list.map((it, idx) => (idx === i ? { ...it, [field]: value } : it)));
+    setErrors((e) => ({ ...e, [`${field}-${i}`]: undefined, form: undefined }));
+  };
+  const move = (i, dir) =>
+    setItems((list) => {
+      const j = i + dir;
+      if (j < 0 || j >= list.length) return list;
+      const next = [...list];
+      [next[i], next[j]] = [next[j], next[i]];
+      return next;
+    });
+  const remove = (i) => {
+    setItems((list) => list.filter((_, idx) => idx !== i));
+    setErrors({});
+  };
+  const add = () => setItems((list) => [...list, { icon: 'star', title: '', text: '', key: `n${Date.now()}` }]);
+
+  const save = async (payload, message) => {
+    setSaving(true);
+    try {
+      const saved = await contentApi.update({ keunggulan: payload });
+      invalidateContent();
+      const parsed = parseContent(saved);
+      setItems(whyRows(parsed.why));
+      setIsCustom(parsed.whyCustom);
+      setErrors({});
+      guard.markClean();
+      toast.success(message);
+    } catch (err) {
+      setErrors({ form: err.errors?.keunggulan || err.message });
+      toast.error(err.message);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const submit = (e) => {
+    e.preventDefault();
+    const errs = {};
+    items.forEach((it, i) => {
+      if (!it.title.trim()) errs[`title-${i}`] = 'Judul wajib diisi';
+    });
+    if (Object.keys(errs).length) {
+      setErrors(errs);
+      focusFirstInvalid();
+      return;
+    }
+    save(
+      items.map(({ icon, title, text }) => ({ icon, title: title.trim(), text: text.trim() })),
+      '"Kenapa Capullet?" disimpan',
+    );
+  };
+
+  return (
+    <form className={cardPad} onSubmit={submit} noValidate>
+      <CardTitle
+        icon={FiThumbsUp}
+        title="Kenapa Capullet?"
+        subtitle={isCustom ? `Poin keunggulan di halaman Tentang (${items.length}/${WHY_LIMITS.max})` : 'Memakai poin bawaan website'}
+        action={
+          <a href="/tentang" target="_blank" rel="noopener noreferrer" className={btn('soft', 'sm')}>
+            <FiExternalLink /> Lihat halaman
+          </a>
+        }
+      />
+      {errors.form && (
+        <p className="mb-3 text-xs font-medium text-danger" role="alert">
+          {errors.form}
+        </p>
+      )}
+      <div className="flex flex-col gap-2">
+        {items.map((it, i) => {
+          const Icon = whyIcon(it.icon);
+          return (
+            <fieldset key={it.key} className="rounded-xl border border-line-3 p-3">
+              <legend className="sr-only">Poin {i + 1}</legend>
+              <div className="mb-2 flex items-center justify-between gap-2">
+                <span className="flex items-center gap-2.5">
+                  <span className="grid size-9 shrink-0 place-items-center rounded-full bg-sky-soft text-lg text-link" aria-hidden>
+                    <Icon />
+                  </span>
+                  <strong className="text-[13px] text-muted">Poin {i + 1}</strong>
+                </span>
+                <div className="flex">
+                  <IconBtn label={`Pindahkan poin ${i + 1} ke atas`} onClick={() => move(i, -1)}>
+                    <FiArrowUp />
+                  </IconBtn>
+                  <IconBtn label={`Pindahkan poin ${i + 1} ke bawah`} onClick={() => move(i, 1)}>
+                    <FiArrowDown />
+                  </IconBtn>
+                  {items.length > WHY_LIMITS.min && (
+                    <IconBtn label={`Hapus poin ${i + 1}`} danger onClick={() => remove(i)}>
+                      <FiTrash2 />
+                    </IconBtn>
+                  )}
+                </div>
+              </div>
+              <div className="grid gap-x-3 sm:grid-cols-[10rem_1fr]">
+                <Field label="Ikon" htmlFor={`why-icon-${i}`} className="mb-3 sm:mb-0">
+                  <Select id={`why-icon-${i}`} value={it.icon} onChange={(e) => update(i, 'icon', e.target.value)} options={WHY_ICON_OPTIONS} aria-label={`Ikon poin ${i + 1}`} />
+                </Field>
+                <div className="grid gap-x-3 sm:grid-cols-2">
+                  <Field label="Judul" error={errors[`title-${i}`]} hint={`${it.title.length}/${WHY_LIMITS.title}`} htmlFor={`why-title-${i}`} className="mb-3 sm:mb-0">
+                    <input
+                      className={inputCls}
+                      id={`why-title-${i}`}
+                      value={it.title}
+                      maxLength={WHY_LIMITS.title}
+                      onChange={(e) => update(i, 'title', e.target.value)}
+                      placeholder="Mis. Tanpa pengawet"
+                    />
+                  </Field>
+                  <Field label="Keterangan" optional hint={`${it.text.length}/${WHY_LIMITS.text}`} htmlFor={`why-text-${i}`} className="mb-0">
+                    <input
+                      className={inputCls}
+                      id={`why-text-${i}`}
+                      value={it.text}
+                      maxLength={WHY_LIMITS.text}
+                      onChange={(e) => update(i, 'text', e.target.value)}
+                      placeholder="Mis. Bahan alami pilihan"
+                    />
+                  </Field>
+                </div>
+              </div>
+            </fieldset>
+          );
+        })}
+      </div>
+      <div className="mt-3 flex flex-wrap gap-2">
+        <button type="button" className={btn('soft', 'md')} onClick={add} disabled={items.length >= WHY_LIMITS.max}>
+          <FiPlus /> Tambah poin
+        </button>
+        {isCustom && (
+          <button type="button" className={btn('outline', 'md')} onClick={() => setConfirmReset(true)} disabled={saving}>
+            <FiRotateCcw /> Kembalikan poin bawaan
+          </button>
+        )}
+        <button type="submit" className={btn('dark', 'md', 'sm:ml-auto')} disabled={saving}>
+          <FiSave /> {saving ? 'Menyimpan…' : 'Simpan poin'}
+        </button>
+      </div>
+      <ConfirmDialog
+        open={confirmReset}
+        title="Kembalikan poin bawaan?"
+        message="Poin yang sudah diubah akan diganti dengan Higienis, Kualitas terjaga, dan Kemasan rapi."
+        confirmText="Kembalikan"
+        danger={false}
+        icon={FiRotateCcw}
+        onConfirm={() => {
+          setConfirmReset(false);
+          save(null, 'Poin "Kenapa Capullet?" kembali ke bawaan');
         }}
         onClose={() => setConfirmReset(false)}
       />
