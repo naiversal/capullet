@@ -83,11 +83,13 @@ export default function Footer() {
               Kebijakan Privasi
             </Link>
           </p>
-          {/* Akses panel admin: sengaja kecil & pudar agar tidak mengganggu pembeli. /admin → login bila belum masuk. */}
-          <Link to="/admin" className="-my-3.5 inline-flex shrink-0 items-center gap-1 py-3.5 text-subtle-dark no-underline transition hover:text-white">
+          {/* Akses panel admin: sengaja kecil & pudar agar tidak mengganggu pembeli. /admin → login bila belum masuk.
+              Sengaja <a> biasa (muat ulang penuh), bukan <Link>: Safari iPhone membaca manifest dari HTML yang dimuat,
+              jadi pindah lewat React akan memasang aplikasi toko, bukan Capullet Admin. */}
+          <a href="/admin" className="-my-3.5 inline-flex shrink-0 items-center gap-1 py-3.5 text-subtle-dark no-underline transition hover:text-white">
             <FiLock aria-hidden className="text-[11px]" />
             Masuk admin
-          </Link>
+          </a>
         </div>
       </div>
     </footer>

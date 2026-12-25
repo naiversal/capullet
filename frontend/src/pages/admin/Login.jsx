@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { FiUser, FiLock, FiEye, FiEyeOff, FiArrowLeft } from 'react-icons/fi';
 import { SESSION_EXPIRED_KEY, useAuth } from '../../components/common/AuthContext';
 import { useToast } from '../../components/common/ToastContext';
@@ -71,13 +71,14 @@ export default function LoginPage() {
         <header className="relative overflow-hidden bg-[linear-gradient(160deg,var(--color-sky)_0%,var(--color-sky-2)_100%)] px-5 pt-4 pb-16 text-center text-navy">
           <span aria-hidden className="absolute -top-16 -right-12 size-44 rounded-full bg-white/25" />
           <span aria-hidden className="absolute top-24 -left-16 size-36 rounded-full bg-white/20" />
-          <Link
-            to="/"
+          {/* <a> biasa (muat ulang penuh): halaman toko harus dimuat dengan manifest toko, lihat utils/installApp.js */}
+          <a
+            href="/"
             className="relative grid size-11 place-items-center rounded-full text-xl text-navy transition hover:bg-white/40"
             aria-label="Kembali ke toko"
           >
             <FiArrowLeft />
-          </Link>
+          </a>
           <span className="relative mx-auto mt-1 grid size-16 place-items-center rounded-2xl bg-white shadow-sm">
             <img src="/logo-header.webp" alt={STORE.name} className="h-9 w-12 object-contain" />
           </span>
